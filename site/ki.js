@@ -13,6 +13,24 @@
    als eines allein). Ergebnis gemerkt: Lernen 12 Stunden, Vorhersage 3 Stunden. */
 export const KI_M = ["ecmwf_ifs", "ecmwf_aifs025_single", "icon_seamless", "gfs_seamless", "meteofrance_seamless", "ukmo_seamless", "gem_seamless", "jma_seamless"];
 export const KI_N = { ecmwf_ifs: "ECMWF IFS", ecmwf_aifs025_single: "ECMWF AIFS (KI-Modell)", icon_seamless: "DWD ICON", gfs_seamless: "NOAA GFS", meteofrance_seamless: "Météo-France", ukmo_seamless: "UK Met Office", gem_seamless: "Kanada GEM", jma_seamless: "Japan JMA" };
+/* Ensembles (viele Rechenläufe je Modell, jeweils leicht verändert gestartet): ab übermorgen zusätzlich deren Mittelwert,
+   ausgebessert mit dem gelernten Fehler des passenden Einzelmodells. Ab Tag 4 zählt ein Ensemble-Mittel 1,5-mal so viel wie
+   ein Einzellauf (es ist dann meist genauer). Die Streuung der Läufe macht die Spanne (±) und die Regenwahrscheinlichkeit
+   ehrlicher. Geprüft am 29.11.2026: alle liefern Tageswerte je Lauf über die Ensemble-API von Open-Meteo. */
+const ENS = { ecmwf_ifs025: "ecmwf_ifs", gfs025: "gfs_seamless", icon_seamless: "icon_seamless", gem_global: "gem_seamless", ukmo_global_ensemble_20km: "ukmo_seamless" };
+const ENS_N = { ecmwf_ifs025: "ECMWF-Ensemble", gfs025: "NOAA-GFS-Ensemble", icon_seamless: "DWD-ICON-Ensemble", gem_global: "Kanada-GEM-Ensemble", ukmo_global_ensemble_20km: "UK-Met-Office-Ensemble" };
+async function ensDaily(h, la, lo) {
+  const r = await h.tfetch("https://ensemble-api.open-meteo.com/v1/ensemble?latitude=" + la + "&longitude=" + lo + "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=16&timezone=auto&models=" + Object.keys(ENS).join(","), 25000);
+  if (!r.ok) throw new Error("ensemble " + r.status);
+  const J = await r.json(), D = J.daily || {}, E = {};
+  for (const k of Object.keys(D)) {
+    const m = /^(temperature_2m_max|temperature_2m_min|precipitation_sum)(?:_member\d+)?_(.+?)(?:_ensemble)?$/.exec(k);
+    if (!m || !ENS[m[2]] || !Array.isArray(D[k])) continue;
+    const e = (E[m[2]] = E[m[2]] || { time: D.time || [], hi: [], lo: [], p: [] }), f = m[1] === "temperature_2m_max" ? "hi" : m[1] === "temperature_2m_min" ? "lo" : "p";
+    e[f].push(D[k]);
+  }
+  return E;
+}
 const OM = "https://api.open-meteo.com/v1/forecast", PR = "https://previous-runs-api.open-meteo.com/v1/forecast";
 const km = (a, b, c, d) => { const r = Math.PI / 180; return 6371 * Math.hypot((d - b) * r * Math.cos(((a + c) / 2) * r), (c - a) * r); };
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -98,7 +116,7 @@ async function kiLearn(h, kv, la, lo) {
 
 export async function bfKI(la, lo, h, kv) {
   /* Vorhersage je Ort (1 km), Gelerntes je Gegend (etwa 5 km, hängt nur an der Messstation) */
-  const g5 = (v) => (Math.round(v * 20) / 20).toFixed(2), key = "ki:" + la.toFixed(2) + ":" + lo.toFixed(2), lk = "kil:" + g5(la) + ":" + g5(lo);
+  const g5 = (v) => (Math.round(v * 20) / 20).toFixed(2), key = "ki2:" + la.toFixed(2) + ":" + lo.toFixed(2), lk = "kil:" + g5(la) + ":" + g5(lo);
   if (kv) { const c = await kv.get(key); if (c) return c; }
   let L = kv ? JSON.parse((await kv.get(lk)) || "null") : null;
   if (!L) {
@@ -107,9 +125,12 @@ export async function bfKI(la, lo, h, kv) {
   }
   if (L && L.none) L = null;
   const dv = "temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,weather_code,sunshine_duration";
+  const ensP = ensDaily(h, la, lo).catch((e) => { console.error("Ensembles", e && e.message); return null; });
   const r = await h.tfetch(OM + "?latitude=" + la + "&longitude=" + lo + "&daily=" + dv + "&forecast_days=16&timezone=auto&models=" + KI_M.join(","), 25000);
   if (!r.ok) throw new Error("forecast " + r.status);
-  const F = await r.json(), D = F.daily || {}, days = [], used = new Set();
+  const F = await r.json(), D = F.daily || {}, days = [], used = new Set(), usedE = new Set(), EN = (await ensP) || {};
+  /* Läufe eines Ensembles für einen Tag (nur vollständige Werte) */
+  const ensDay = (e, f, date) => { const i = e.time.indexOf(date); if (i < 0) return []; return e[f].map((a) => a[i]).filter((v) => v != null); };
   (D.time || []).forEach((date, k) => {
     const lead = Math.max(1, Math.min(7, k)), far = k > 7;
     const row = { d: date };
@@ -127,16 +148,32 @@ export async function bfKI(la, lo, h, kv) {
       if (!vals.length) return null;
       const known = vals.filter((x) => x.w != null).map((x) => x.w).sort((a, b) => a - b), wm = known.length ? known[known.length >> 1] : 1;
       for (const x of vals) { const w = x.w != null ? x.w : wm; sw += w; sv += w * x.v; n++; used.add(x.m); }
+      /* Ensembles ab übermorgen: Mittel der Läufe, Fehler und Gewicht vom passenden Einzelmodell */
+      const es = [];
+      if (k >= 2) for (const em of Object.keys(EN)) {
+        const L2 = ensDay(EN[em], sk === "hi" ? "hi" : "lo", date);
+        if (L2.length < 5) continue;
+        const cp = ENS[em], s = L && L.S[cp] && L.S[cp][lead - 1] && L.S[cp][lead - 1][sk];
+        let w = s ? 1 / (s[1] * s[1] + 0.3) : wm, b = s ? s[0] : 0;
+        if (far) { b *= 0.5; if (s) w = Math.sqrt(w); }
+        w *= k >= 4 ? 1.5 : 1;
+        const mu = L2.reduce((a, x) => a + x, 0) / L2.length - b;
+        sw += w; sv += w * mu; usedE.add(em + ":" + L2.length);
+        es.push(Math.sqrt(L2.reduce((a, x) => a + (x - b - mu) ** 2, 0) / L2.length));
+      }
       const mean = sv / sw;
-      let sq = 0;
+      let sq = 0, sq2 = 0;
       for (const x of vals) sq += (x.w != null ? x.w : wm) * (x.v - mean) ** 2;
-      return { v: mean, s: Math.sqrt(sq / sw), n };
+      for (const x of vals) sq2 += x.w != null ? x.w : wm;
+      const ms = Math.sqrt(sq / sq2), ens = es.length ? es.reduce((a, x) => a + x, 0) / es.length : 0;
+      /* Spanne: die größere aus „Modelle untereinander“ und „Läufe der Ensembles“ */
+      return { v: mean, s: Math.max(ms, ens), n };
     };
     const hi = comb("temperature_2m_max", "hi"), lo2 = comb("temperature_2m_min", "lo");
     if (!hi || !lo2) return;
     row.hi = r1(hi.v); row.lo = r1(Math.min(lo2.v, hi.v)); row.s = r1((hi.s + lo2.s) / 2); row.n = hi.n;
     /* Niederschlag: Menge gewichtet nach dem mittleren Mengenfehler, Wahrscheinlichkeit = gewichteter Anteil der Modelle ab 0,5 mm */
-    let sw = 0, sp = 0, swet = 0, ssd = 0, nsd = 0, ssn = 0;
+    let sw = 0, sp = 0, swet = 0, ssd = 0, nsd = 0, ssn = 0, np = 0;
     const codes = {};
     for (const m of KI_M) {
       const p = D["precipitation_sum_" + m] && D["precipitation_sum_" + m][k];
@@ -144,13 +181,26 @@ export async function bfKI(la, lo, h, kv) {
       const s = L && L.S[m] && L.S[m][lead - 1], pm = s && s.p != null ? s.p : null;
       let w = pm != null ? 1 / (pm + 0.5) ** 2 : 1;
       if (far) w = Math.sqrt(w);
-      sw += w; sp += w * p; if (p >= 0.5) swet += w;
+      sw += w; sp += w * p; np++; if (p >= 0.5) swet += w;
       const sn = D["snowfall_sum_" + m] && D["snowfall_sum_" + m][k]; if (sn != null) ssn += w * sn;
       const sd = D["sunshine_duration_" + m] && D["sunshine_duration_" + m][k]; if (sd != null) { ssd += sd; nsd++; }
       const c = D["weather_code_" + m] && D["weather_code_" + m][k]; if (c != null) codes[c] = (codes[c] || 0) + w;
     }
+    /* Ensembles: Menge als weiteres Modell, Wahrscheinlichkeit = Anteil der Läufe ab 0,5 mm (halb Modelle, halb Läufe) */
+    let ep = 0, en = 0, ewet = 0, epw = 0;
+    if (k >= 2 && sw) for (const em of Object.keys(EN)) {
+      const P2 = ensDay(EN[em], "p", date);
+      if (P2.length < 5) continue;
+      const s = L && L.S[ENS[em]] && L.S[ENS[em]][lead - 1], pm = s && s.p != null ? s.p : null;
+      let w = pm != null ? 1 / (pm + 0.5) ** 2 : sw / Math.max(1, np);
+      if (far) w = Math.sqrt(w);
+      w *= k >= 4 ? 1.5 : 1;
+      ep += w * (P2.reduce((a, x) => a + x, 0) / P2.length); epw += w;
+      ewet += P2.filter((x) => x >= 0.5).length; en += P2.length;
+    }
     if (sw) {
-      row.p = r1(sp / sw); row.pw = Math.round((swet / sw) * 100); row.sn = r1(ssn / sw);
+      const pw0 = swet / sw;
+      row.p = r1((sp + ep) / (sw + epw)); row.pw = Math.round((en ? (pw0 + ewet / en) / 2 : pw0) * 100); row.sn = r1(ssn / sw);
       /* Wetter-Symbol: passend zur Wahrscheinlichkeit aus den Modellen mit bzw. ohne Niederschlag, das meistgewichtete */
       const wetC = Object.keys(codes).filter((c) => +c >= 51), dryC = Object.keys(codes).filter((c) => +c < 51), pick = (L2) => L2.sort((a, b) => codes[b] - codes[a] || b - a)[0];
       const c = row.pw >= 50 && wetC.length ? pick(wetC) : dryC.length ? pick(dryC) : pick(Object.keys(codes));
@@ -159,7 +209,9 @@ export async function bfKI(la, lo, h, kv) {
     if (nsd) row.sd = Math.round(ssd / nsd);
     days.push(row);
   });
-  const out = JSON.stringify({ at: Math.round(Date.now() / 1000), days, m: [...used].map((m) => KI_N[m] || m), st: L ? L.st : null, nd: L ? L.nd : 0 });
+  const eN = {};
+  for (const x of usedE) { const [em, c] = x.split(":"); eN[em] = Math.max(eN[em] || 0, +c); }
+  const out = JSON.stringify({ at: Math.round(Date.now() / 1000), days, m: [...used].map((m) => KI_N[m] || m), e: Object.keys(eN).map((em) => ENS_N[em] + " (" + eN[em] + " Läufe)"), st: L ? L.st : null, nd: L ? L.nd : 0 });
   if (kv) await kv.put(key, out, { expirationTtl: 3 * 3600 });
   return out;
 }

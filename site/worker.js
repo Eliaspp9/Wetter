@@ -679,9 +679,57 @@ function metarCover(x) {
   if (c == null && /CAVOK/.test(String(x.rawOb || ""))) c = 0;
   return c;
 }
+/* Zusätzliche Messstationen für die Bewertung der Modelle (neben den Flughäfen, die es weltweit gibt):
+   - Österreich: GeoSphere TAWES (rund 280 Stationen, alle 10 Minuten), die 3 nächsten bis 35 km in ähnlicher Höhe wie der Ort
+     (höchstens 250 m Unterschied; 15 m Höhenunterschied zählen wie 1 km Entfernung). Damit wird in Österreich am genauesten bewertet.
+   - Deutschland: die nächste DWD-Station bis 40 km (über Bright Sky, stündlich, auch mit Bewölkung).
+   Format wie bei den Flughäfen: {id, la, lo, h, d, ob:[{t, T, W (km/h), R (nass ja/nein), C (Wolken %)}]} */
+async function tawesObs(env, la, lo, el) {
+  if (!(la >= 46.3 && la <= 49.1 && lo >= 9.4 && lo <= 17.2)) return [];
+  const kv = env && env.GM;
+  let meta = kv ? JSON.parse((await kv.get("ki:meta")) || "null") : null;
+  if (!meta) {
+    const m = await (await tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min/metadata", 20000)).json();
+    meta = (m.stations || []).filter((x) => x.is_active !== false && x.altitude != null).map((x) => [x.id, x.name, +x.lat, +x.lon, +x.altitude]);
+    if (kv) await kv.put("ki:meta", JSON.stringify(meta), { expirationTtl: 7 * 86400 });
+  }
+  const kmf = (a, b) => Math.hypot((a - la) * 111, (b - lo) * 111 * Math.cos((la * Math.PI) / 180));
+  const C = meta.map((x) => ({ x, d: kmf(x[2], x[3]) })).filter((o) => o.d <= 35 && (el == null || Math.abs(o.x[4] - el) <= 250))
+    .sort((a, b) => a.d + (el == null ? 0 : Math.abs(a.x[4] - el) / 15) - (b.d + (el == null ? 0 : Math.abs(b.x[4] - el) / 15))).slice(0, 3);
+  if (!C.length) return [];
+  const end = Math.floor(Date.now() / 3600000) * 3600, start = end - 49 * 3600;
+  const j = await (await tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL,FF,RR&station_ids=" + C.map((o) => o.x[0]).join(",") + "&start=" + isoM(start) + "&end=" + isoM(end), 30000)).json();
+  const ts = (j.timestamps || []).map((t) => Date.parse(t) / 1000);
+  return (j.features || []).map((f) => {
+    const id = String(f.properties.station), o = C.find((c) => String(c.x[0]) === id);
+    if (!o) return null;
+    const P = f.properties.parameters, TL = (P.TL && P.TL.data) || [], FF = (P.FF && P.FF.data) || [], RR = (P.RR && P.RR.data) || [];
+    const ob = [];
+    ts.forEach((t, i) => {
+      if (t % 3600 || TL[i] == null) return;
+      let rr = 0, nr = 0;
+      for (let k = i; k > i - 6 && k >= 0; k--) if (RR[k] != null) { rr += RR[k]; nr++; }
+      ob.push({ t, T: TL[i], W: FF[i] != null ? FF[i] * 3.6 : null, R: nr >= 5 ? rr >= 0.1 : null, C: null });
+    });
+    return { id: o.x[1], la: o.x[2], lo: o.x[3], h: o.x[4], d: o.d, ob };
+  }).filter((o) => o && o.ob.length >= 20);
+}
+async function dwdObs(la, lo) {
+  if (!(la >= 47.2 && la <= 55.1 && lo >= 5.8 && lo <= 15.1)) return [];
+  const end = Math.floor(Date.now() / 3600000) * 3600, start = end - 49 * 3600;
+  const j = await (await tfetch("https://api.brightsky.dev/weather?lat=" + la.toFixed(3) + "&lon=" + lo.toFixed(3) + "&max_dist=40000&date=" + new Date(start * 1000).toISOString() + "&last_date=" + new Date(end * 1000).toISOString() + "&tz=Etc/UTC", 20000)).json();
+  const src = (j.sources || []).filter((x) => x.observation_type !== "forecast").sort((a, b) => (a.distance || 0) - (b.distance || 0))[0];
+  if (!src || src.height == null) return [];
+  const ob = (j.weather || []).filter((x) => x.source_id === src.id && x.temperature != null).map((x) => ({ t: Date.parse(x.timestamp) / 1000, T: x.temperature, W: x.wind_speed, R: x.precipitation != null ? x.precipitation >= 0.1 : null, C: x.cloud_cover }));
+  return ob.length >= 20 ? [{ id: "DWD " + src.station_name, la: src.lat, lo: src.lon, h: src.height, d: (src.distance || 0) / 1000, ob }] : [];
+}
 async function bfSK(la, lo, models, g, env) {
   const SK_KV = env && env.GM;
-  const dla = 0.55, dlo = Math.min(2.5, 0.8 / Math.max(0.2, Math.cos((la * Math.PI) / 180)));
+  /* Höhe des Orts (für die Auswahl von Stationen in ähnlicher Höhe) und die zusätzlichen Stationen gleich mit anfragen */
+  const elP = tfetch("https://api.open-meteo.com/v1/elevation?latitude=" + la.toFixed(4) + "&longitude=" + lo.toFixed(4), 8000).then((x) => (x.ok ? x.json() : null)).then((x) => (x && Array.isArray(x.elevation) ? +x.elevation[0] : null)).catch(() => null);
+  const xP = elP.then((el) => Promise.all([tawesObs(env, la, lo, el).catch(() => []), dwdObs(la, lo).catch(() => [])])).then((a) => a[0].concat(a[1]));
+  /* Flughäfen bis 100 km (weltweit); näher und in ähnlicher Höhe zuerst */
+  const dla = 0.95, dlo = Math.min(4, 1.4 / Math.max(0.2, Math.cos((la * Math.PI) / 180)));
   const bb = [la - dla, lo - dlo, la + dla, lo + dlo].map((x) => x.toFixed(2)).join(",");
   let a = [];
   try {
@@ -693,12 +741,15 @@ async function bfSK(la, lo, models, g, env) {
   const st = new Map();
   for (const x of a) {
     if (!x || typeof x.lat !== "number" || typeof x.lon !== "number" || typeof x.obsTime !== "number") continue;
-    if (km(x) > 60) continue;
+    if (km(x) > 100) continue;
     let o = st.get(x.icaoId);
     if (!o) st.set(x.icaoId, (o = { id: x.icaoId, la: x.lat, lo: x.lon, h: typeof x.elev === "number" ? x.elev : null, d: km(x), ob: [] }));
     o.ob.push({ t: x.obsTime, T: typeof x.temp === "number" ? x.temp : null, W: typeof x.wspd === "number" ? x.wspd * 1.852 : null, R: /(^|\s)[-+]?(VC)?(SH|TS)?(RA|DZ|SN|SG|PL|GR|GS)/.test(String(x.wxString || "")), C: metarCover(x) });
   }
-  const S = [...st.values()].filter((o) => o.ob.length >= 20 && o.h != null).sort((x, y) => x.d - y.d).slice(0, 3);
+  const el = await elP, XS = await xP, sc = (o) => o.d + (el == null ? 0 : Math.abs(o.h - el) / 15);
+  /* Flughäfen: bis 60 km immer, weiter weg nur, wenn es näher zu wenige gibt; mit eigenen Stationen höchstens 2 (für die Wolken) */
+  const MS = [...st.values()].filter((o) => o.ob.length >= 20 && o.h != null).sort((x, y) => sc(x) - sc(y)), MN = MS.filter((o) => o.d <= 60);
+  const S = XS.concat((MN.length >= 2 ? MN : MS).slice(0, XS.length ? 2 : 4));
   if (!S.length) return bfJson({ n: 0, st: [] });
   /* in Österreich zusätzlich der Ort selbst (letzter Punkt), für den Vergleich mit dem gemessenen Niederschlag von INCA */
   const PL = g ? [{ la, lo, h: null }] : [], P2 = S.concat(PL);
@@ -727,7 +778,7 @@ async function bfSK(la, lo, models, g, env) {
         const T = g("temperature_2m"), W = g("wind_speed_10m"), P = g("precipitation");
         if (T != null && ob.T != null) { q.tE += Math.abs(T - ob.T); q.tB = (q.tB || 0) + (T - ob.T); q.tN++; }
         if (W != null && ob.W != null) { q.wE += Math.abs(W - ob.W); q.wN++; }
-        if (P != null) { q.rN++; if ((P >= 0.1) !== ob.R) q.rE++; }
+        if (P != null && ob.R != null) { q.rN++; if ((P >= 0.1) !== ob.R) q.rE++; }
         const CLo = g("cloud_cover_low"), CMi = g("cloud_cover_mid");
         if (ob.C != null && CLo != null && CMi != null) { q.cE += Math.abs(Math.max(CLo, CMi) - ob.C); q.cN++; }
       }
