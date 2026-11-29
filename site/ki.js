@@ -25,7 +25,10 @@ async function ensDaily(h, la, lo) {
   const J = await r.json(), D = J.daily || {}, E = {};
   for (const k of Object.keys(D)) {
     const m = /^(temperature_2m_max|temperature_2m_min|precipitation_sum)(?:_member\d+)?_(.+?)(?:_ensemble)?$/.exec(k);
-    if (!m || !ENS[m[2]] || !Array.isArray(D[k])) continue;
+    /* die Antwort nennt manche Ensembles anders als die Anfrage */
+    const id = m && ({ ncep_gefs025: "gfs025", icon_seamless_eps: "icon_seamless" }[m[2]] || m[2]);
+    if (!m || !ENS[id] || !Array.isArray(D[k])) continue;
+    m[2] = id;
     const e = (E[m[2]] = E[m[2]] || { time: D.time || [], hi: [], lo: [], p: [] }), f = m[1] === "temperature_2m_max" ? "hi" : m[1] === "temperature_2m_min" ? "lo" : "p";
     e[f].push(D[k]);
   }
