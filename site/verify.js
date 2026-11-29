@@ -1,0 +1,111 @@
+/* ============ Jetzt-Korrektur und eigene Treffer-Kontrolle (Temperatur) ============
+   1. Messung am Ort: die passendste Station in der Nähe und ähnlicher Höhe (höchstens 150 m Unterschied):
+      - Österreich: GeoSphere TAWES bis 25 km (alle 10 Minuten),
+      - Deutschland: DWD über Bright Sky bis 30 km (stündlich),
+      - sonst weltweit: Flughafen (METAR) bis 40 km.
+      Der Höhenunterschied wird mit 0,65 °C je 100 m ausgeglichen.
+   2. /bf/vf: Die App schickt höchstens alle 3 Stunden ihre fertige Stundenvorhersage (Temperatur, 48 Stunden, vor den
+      Korrekturen) für den Ort. Gemerkt 4 Tage (KV vf:<Ort>).
+   3. /bf/now: liefert die letzte Messung (für die Jetzt-Korrektur in der App) und den gelernten typischen Fehler der eigenen
+      Vorhersage je Vorlauf (0–5, 6–17, 18–29, 30–47 Stunden), aus dem Vergleich der gemerkten Vorhersagen mit der Messung.
+      Vorsichtig: bei wenigen Vergleichen nur ein Teil (n / (n + 24)), höchstens 2,5 °C. */
+const km = (a, b, c, d) => Math.hypot((c - a) * 111, (d - b) * 111 * Math.cos((a * Math.PI) / 180));
+const isoM = (t) => new Date(t * 1000).toISOString().slice(0, 16);
+const BK = [6, 18, 30, 48];
+const bucket = (lead) => BK.findIndex((x) => lead < x);
+
+async function elev(h, kv, la, lo) {
+  const k = "el:" + la.toFixed(2) + ":" + lo.toFixed(2);
+  const c = kv ? await kv.get(k) : null;
+  if (c != null) return +c;
+  const r = await h.tfetch("https://api.open-meteo.com/v1/elevation?latitude=" + la.toFixed(4) + "&longitude=" + lo.toFixed(4), 8000);
+  const j = r.ok ? await r.json() : null, v = j && Array.isArray(j.elevation) ? +j.elevation[0] : null;
+  if (v != null && isFinite(v) && kv) await kv.put(k, String(v), { expirationTtl: 30 * 86400 });
+  return v;
+}
+
+/* Stundenwerte der letzten 72 Stunden an der passendsten Station: {st:{n,d,h,src}, pts: Map(unix-Stunde → °C, auf die Höhe des Orts umgerechnet), last:{t,T}} */
+async function stationSeries(h, kv, la, lo, el) {
+  const end = Math.floor(Date.now() / 600000) * 600, start = end - 72 * 3600, adj = (T, hs) => T + 0.0065 * (hs - el);
+  if (la >= 46.3 && la <= 49.1 && lo >= 9.4 && lo <= 17.2) {
+    let meta = kv ? JSON.parse((await kv.get("ki:meta")) || "null") : null;
+    if (!meta) {
+      const m = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min/metadata", 20000)).json();
+      meta = (m.stations || []).filter((x) => x.is_active !== false && x.altitude != null).map((x) => [x.id, x.name, +x.lat, +x.lon, +x.altitude]);
+      if (kv) await kv.put("ki:meta", JSON.stringify(meta), { expirationTtl: 7 * 86400 });
+    }
+    const b = meta.map((x) => ({ x, d: km(la, lo, x[2], x[3]) })).filter((o) => o.d <= 25 && Math.abs(o.x[4] - el) <= 150).sort((p, q) => p.d + Math.abs(p.x[4] - el) / 15 - (q.d + Math.abs(q.x[4] - el) / 15))[0];
+    if (b) {
+      const j = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL&station_ids=" + b.x[0] + "&start=" + isoM(start) + "&end=" + isoM(end), 25000)).json();
+      const TL = (j.features && j.features[0] && j.features[0].properties.parameters.TL.data) || [], pts = new Map();
+      let last = null;
+      (j.timestamps || []).forEach((t, i) => { const u = Date.parse(t) / 1000; if (TL[i] == null) return; const v = adj(TL[i], b.x[4]); last = { t: u, T: v }; if (u % 3600 === 0) pts.set(u, v); });
+      if (pts.size >= 12) return { st: { n: b.x[1], d: b.d, h: b.x[4], src: "GeoSphere" }, pts, last };
+    }
+  }
+  if (la >= 47.2 && la <= 55.1 && lo >= 5.8 && lo <= 15.1) {
+    try {
+      const j = await (await h.tfetch("https://api.brightsky.dev/weather?lat=" + la.toFixed(3) + "&lon=" + lo.toFixed(3) + "&max_dist=30000&date=" + new Date(start * 1000).toISOString() + "&last_date=" + new Date(end * 1000).toISOString() + "&tz=Etc/UTC", 20000)).json();
+      const src = (j.sources || []).filter((x) => x.observation_type !== "forecast" && x.height != null && Math.abs(x.height - el) <= 150).sort((a, b) => (a.distance || 0) - (b.distance || 0))[0];
+      if (src) {
+        const pts = new Map();
+        let last = null;
+        for (const x of j.weather || []) if (x.source_id === src.id && x.temperature != null) { const u = Date.parse(x.timestamp) / 1000, v = adj(x.temperature, src.height); pts.set(u, v); last = { t: u, T: v }; }
+        if (pts.size >= 12) return { st: { n: src.station_name, d: (src.distance || 0) / 1000, h: src.height, src: "DWD" }, pts, last };
+      }
+    } catch (e) {}
+  }
+  const bb = [la - 0.4, lo - 0.6, la + 0.4, lo + 0.6].map((x) => x.toFixed(2)).join(",");
+  const r = await h.tfetch("https://aviationweather.gov/api/data/metar?format=json&hours=72&bbox=" + bb, 12000);
+  const a = r.ok && r.status !== 204 ? await r.json() : [];
+  const by = new Map();
+  for (const x of Array.isArray(a) ? a : []) {
+    if (!x || typeof x.temp !== "number" || typeof x.elev !== "number" || typeof x.obsTime !== "number") continue;
+    const d = km(la, lo, x.lat, x.lon);
+    if (d > 40 || Math.abs(x.elev - el) > 150) continue;
+    let o = by.get(x.icaoId);
+    if (!o) by.set(x.icaoId, (o = { n: x.name || x.icaoId, d, h: x.elev, ob: [] }));
+    o.ob.push([x.obsTime, x.temp]);
+  }
+  const b = [...by.values()].filter((o) => o.ob.length >= 24).sort((p, q) => p.d + Math.abs(p.h - el) / 15 - (q.d + Math.abs(q.h - el) / 15))[0];
+  if (!b) return null;
+  const pts = new Map();
+  let last = null;
+  b.ob.sort((p, q) => p[0] - q[0]).forEach(([t, T]) => { const v = adj(T, b.h), hr = Math.round(t / 3600) * 3600; if (Math.abs(hr - t) <= 1200) pts.set(hr, v); last = { t, T: v }; });
+  return { st: { n: String(b.n).replace(/,.*$/, ""), d: b.d, h: b.h, src: "Flughafen" }, pts, last };
+}
+
+const pk = (la, lo) => la.toFixed(2) + ":" + lo.toFixed(2);
+
+export async function bfNow(la, lo, h, kv) {
+  const ck = "now:" + pk(la, lo);
+  if (kv) { const c = await kv.get(ck); if (c) return c; }
+  const el = await elev(h, kv, la, lo);
+  let out = { ok: 0 };
+  if (el != null) {
+    const S = await stationSeries(h, kv, la, lo, el).catch((e) => { console.error("Messung", e && e.message); return null; });
+    if (S && S.last) {
+      /* eigene Treffer-Kontrolle: gemerkte Vorhersagen gegen die Messung */
+      const V = kv ? JSON.parse((await kv.get("vf:" + pk(la, lo))) || "[]") : [], now = Date.now() / 1000;
+      const se = BK.map(() => 0), sn = BK.map(() => 0);
+      for (const s of V) s.T.forEach((v, i) => { const u = s.h0 + i * 3600, o = S.pts.get(u); if (v == null || o == null || u > now) return; const b = bucket(i); if (b < 0) return; se[b] += v - o; sn[b]++; });
+      const bias = se.map((e, b) => (sn[b] >= 12 ? Math.max(-2.5, Math.min(2.5, Math.round(((e / sn[b]) * sn[b]) / (sn[b] + 24) * 100) / 100)) : 0));
+      out = { ok: 1, st: { n: S.st.n, d: Math.round(S.st.d * 10) / 10, h: S.st.h, src: S.st.src }, el, T: Math.round(S.last.T * 10) / 10, t: S.last.t, b: bias, nb: sn, bk: BK };
+    }
+  }
+  const txt = JSON.stringify(out);
+  if (kv) await kv.put(ck, txt, { expirationTtl: 600 });
+  return txt;
+}
+
+export async function bfVf(la, lo, url, kv) {
+  const h0 = +url.searchParams.get("h0"), T = String(url.searchParams.get("T") || "").split(",").slice(0, 48).map((x) => (x === "" ? null : Math.round(+x * 10) / 10));
+  const now = Date.now() / 1000;
+  if (!kv || !(h0 % 3600 === 0 && Math.abs(h0 - now) < 2 * 3600) || T.length < 12 || T.some((x) => x != null && !(x > -80 && x < 60))) return JSON.stringify({ ok: 0 });
+  const k = "vf:" + pk(la, lo), V = JSON.parse((await kv.get(k)) || "[]");
+  if (V.length && V[V.length - 1].h0 > h0 - 3 * 3600) return JSON.stringify({ ok: 1, skip: 1 });
+  const keep = V.filter((s) => s.h0 > now - 4 * 86400);
+  keep.push({ h0, T });
+  await kv.put(k, JSON.stringify(keep), { expirationTtl: 5 * 86400 });
+  return JSON.stringify({ ok: 1 });
+}

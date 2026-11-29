@@ -2,7 +2,7 @@
 <html lang="de" class="locked">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-DEbu+QN8ttCHI/Iv/FUX4SuHncor97utTYKpWg4TKIo=' 'sha256-fIR0VcdyCRXlaMgR15urik4+90rkKbZPKmZqnF4Fay4=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-DEbu+QN8ttCHI/Iv/FUX4SuHncor97utTYKpWg4TKIo=' 'sha256-SF2Mcr+qNQNLsgDPyYk/0pNhEWf93ADg3elWYKlB6VU=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="119">
+<meta name="app-build" content="120">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Die Vorhersage ist genauer. Heute und morgen werden alle Wettermodelle für deinen Ort gemischt (in Österreich 17, sonst weltweit mindestens 10), nach ihrer Trefferquote gewichtet. Ab übermorgen kommen 5 Ensembles mit vielen Rechenläufen dazu, das macht die weiteren Tage ruhiger und die Spanne ehrlicher. Die Modelle werden an mehr Messstationen geprüft: in Österreich an den GeoSphere-Stationen in ähnlicher Höhe wie dein Ort, in Deutschland an DWD-Stationen, weltweit an mehr Flughäfen. Karte: eigene, gut lesbare Ortsnamen und ein schärferes Satellitenbild.">
+<meta name="app-notes" content="Neu: Jetzt-Korrektur – die nächsten Stunden werden an die aktuelle Messung einer Station in deiner Nähe angeglichen (z. B. bei Nebel oder kalter Nacht). Eigene Treffer-Kontrolle – die App merkt sich ihre Vorhersage, vergleicht sie später mit dem echten Wetter und bessert typische Fehler selbst aus. Außerdem: ab übermorgen 5 Ensembles mit vielen Rechenläufen, Modelle werden an mehr Messstationen geprüft (Österreich: GeoSphere-Stationen in ähnlicher Höhe, Deutschland: DWD, weltweit mehr Flughäfen).">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -1616,6 +1616,42 @@ function honest(j){
   D.weather_code[k]=sunCode(f);
  });
 }
+/* ============ Jetzt-Korrektur und eigene Treffer-Kontrolle (Server: site/verify.js) ============
+   vfSend: die fertige Stundenvorhersage (Temperatur, 48 Stunden) höchstens alle 3 Stunden an den Server, der sie später mit
+   der Messung vergleicht. nowFix: 1. den dort gelernten typischen Fehler je Vorlauf abziehen (z. B. „in den nächsten
+   6 Stunden meist 0,8 °C zu warm“), 2. die nächsten Stunden an die aktuelle Messung der Station in der Nähe angleichen:
+   der Unterschied jetzt zählt voll und klingt über etwa 6 Stunden ab (nach 4 Stunden noch gut ein Drittel). */
+function vfI0(j){const H=j.hourly,c=j.current;if(!H||!H.time||!c||!c.time)return -1;return H.time.indexOf(String(c.time).slice(0,13)+":00")}
+function vfSend(j){
+ if(!BF_ON)return;const H=j.hourly,i0=vfI0(j);if(i0<0||!H.temperature_2m)return;
+ const k="wetter-vf|"+(+place.lat).toFixed(2)+","+(+place.lon).toFixed(2);
+ try{if(Date.now()-(+localStorage.getItem(k)||0)<3*3600000)return}catch(e){}
+ const h0=Math.round((Date.parse(H.time[i0]+":00Z")-(+j.utc_offset_seconds||0)*1000)/1000),T=H.temperature_2m.slice(i0,i0+48).map(v=>v==null?"":v);
+ if(!isFinite(h0)||T.length<12)return;
+ fetch(location.origin+"/bf/vf?la="+(+place.lat).toFixed(3)+"&lo="+(+place.lon).toFixed(3)+"&h0="+h0+"&T="+T.join(","),{credentials:"same-origin"}).then(r=>r.ok&&r.json()).then(o=>{if(o&&o.ok)try{localStorage.setItem(k,String(Date.now()))}catch(e){}}).catch(()=>{});
+}
+function nowFix(j,nw){
+ const H=j.hourly,D=j.daily,i0=vfI0(j);if(!nw||!nw.ok||i0<0||!H.temperature_2m)return;
+ const T=H.temperature_2m,AT=H.apparent_temperature,add=(i,d)=>{if(T[i]==null)return;T[i]=Math.round((T[i]+d)*10)/10;if(AT&&AT[i]!=null)AT[i]=Math.round((AT[i]+d)*10)/10};
+ /* 1. typischer Fehler der eigenen Vorhersage je Vorlauf */
+ let nb=0;
+ if(Array.isArray(nw.b)&&Array.isArray(nw.bk))for(let k=0;k<48&&i0+k<T.length;k++){const b=nw.bk.findIndex(x=>k<x),v=b>=0?+nw.b[b]||0:0;if(Math.abs(v)>=.1){add(i0+k,-v);nb++}}
+ /* 2. Angleichen an die Messung (nur frische Messung, höchstens 90 Minuten alt) */
+ let dl=0;
+ const age=Date.now()/1000-(+nw.t||0);
+ if(nw.T!=null&&age>=0&&age<=5400&&T[i0]!=null){
+  const fr=(new Date().getMinutes())/60,f0=T[i0]+((T[i0+1]!=null?T[i0+1]:T[i0])-T[i0])*fr;
+  dl=Math.max(-6,Math.min(6,nw.T-f0));
+  if(Math.abs(dl)>=.3){for(let k=0;k<=12&&i0+k<T.length;k++)add(i0+k,dl*Math.exp(-k/4));
+   if(j.current&&j.current.temperature_2m!=null){j.current.temperature_2m=Math.round((j.current.temperature_2m+dl)*10)/10;if(j.current.apparent_temperature!=null)j.current.apparent_temperature=Math.round((j.current.apparent_temperature+dl)*10)/10}}
+  else dl=0;
+ }
+ /* Höchst- und Tiefstwert von heute und morgen wieder aus den Stunden */
+ if((nb||dl)&&D&&D.time)[0,1].forEach(d=>{const ix=[];H.time.forEach((t,i)=>{if(t.slice(0,10)===D.time[d])ix.push(i)});const v=ix.map(i=>T[i]).filter(x=>x!=null);
+  if(v.length>=20){if(D.temperature_2m_max)D.temperature_2m_max[d]=Math.max(...v);if(D.temperature_2m_min)D.temperature_2m_min[d]=Math.min(...v)}});
+ j.nowfix={dl:Math.round(dl*10)/10,nb,st:nw.st&&nw.st.n,n:(nw.nb||[]).reduce((a,x)=>a+x,0)};
+}
+const nowFixTxt=j=>{const f=j.nowfix;if(!f)return"";let t="";if(f.dl&&f.st)t+=", die nächsten Stunden an die Messung in "+prettySt(f.st)+" angeglichen";if(f.nb)t+=", typische Fehler der eigenen Vorhersage ausgebessert ("+f.n+" Vergleiche)";return t};
 const lokName=j=>j&&j.lok?LOKN[j.lok]||j.lok:"";
 const lokText=j=>j.mixN>=3?"heute und morgen "+j.mixN+" Wettermodelle gemischt"+(j.lok||j.ruc?" (die vor Ort und die weltweiten)":"")+", gewichtet nach ihrer Trefferquote hier, danach ECMWF IFS (über Open-Meteo)":(j.ruc?"die nächsten 12 Stunden DWD ICON-D2-RUC, ":"")+(j.lok?"heute und morgen "+lokName(j)+", ":"")+"danach ECMWF IFS (über Open-Meteo)";
 const mixTxt=j=>j.mixN>=3?"heute und morgen "+j.mixN+" Wettermodelle (vor Ort und weltweit, nach Trefferquote gewichtet)":"heute und morgen die Modelle vor Ort";
@@ -1733,6 +1769,7 @@ async function loadWeather(auto){
   const lok=lokModels(),ruc=rucOn(),usedCC=ccNow();
   /* gleichzeitig vom eigenen Server: Ensembles und Güte der Modelle (höchstens 2,5 Sekunden darauf warten) */
   const kiP=bfGet("ki",30000,3*3600000).catch(()=>null);
+  const nowP=bfGet("now",9000,600000).catch(()=>null);
   const bfPP=bfGet("pp",9000,3600000),bfSK=bfGet("sk",40000,6*3600000,(ruc?[RUC]:[]).concat(lok,GLB,["ecmwf_ifs"]).join(",")+(gs1In()?"&g=1":""));
   const bfW=p=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),2500))]);
   const gsP=usedCC==="AT"||gs1In()?gs1Get().catch(()=>null):Promise.resolve(null);
@@ -1761,6 +1798,8 @@ async function loadWeather(auto){
   j.cc=usedCC;
   if(!pp)pp=await bfW(bfPP);
   if(pp)try{bfProb(j,pp)}catch(e){console.error(e)}
+  /* eigene Vorhersage merken (Treffer-Kontrolle), dann typische Fehler und die aktuelle Messung einrechnen */
+  try{vfSend(j);const nw=await bfW(nowP);if(nw)nowFix(j,nw)}catch(e){console.error(e)}
   if(my!==wSeq)return;
   if(auto)showErr("");
   wFail=0;
@@ -1858,7 +1897,7 @@ function renderAll(j,at){
  $("micon").innerHTML=ic(k);$("mname").textContent=place.name;$("mtemp").textContent=deg1(c.temperature_2m);
  $("desc").textContent=DESC[c.weather_code]||"Unbekannt";
  $("range").innerHTML=rangeHtml(j.daily.temperature_2m_max[0],j.daily.temperature_2m_min[0],"Höchstens","Tiefstens");
- $("hsrc").textContent=j.ki?"Werte: "+(j.ki.from>1?mixTxt(j)+", danach ":"")+kiLabel(j):j.src==="lok"?"Werte: "+lokText(j):j.src==="ecmwf"?"Werte: Wettermodell ECMWF IFS, 9 km (über Open-Meteo)":"Werte: Wettermodelle über Open-Meteo";
+ $("hsrc").textContent=(j.ki?"Werte: "+(j.ki.from>1?mixTxt(j)+", danach ":"")+kiLabel(j):j.src==="lok"?"Werte: "+lokText(j):j.src==="ecmwf"?"Werte: Wettermodell ECMWF IFS, 9 km (über Open-Meteo)":"Werte: Wettermodelle über Open-Meteo")+nowFixTxt(j);
  [()=>renderHours(j,c),()=>renderDays(j),()=>renderFacts(j,c),kcApplyHeader,heroStats,tnApply,heroSay,heroScene,()=>{renderTips(j).catch(()=>{})}].forEach(f=>{try{f()}catch(e){console.error(e)}});
 }
 /* Höchst- und Tiefstwert mit Pfeilen; Gefühlt, Wind und Regen als kleine Werte-Leiste */
@@ -8020,7 +8059,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=118,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=119,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */

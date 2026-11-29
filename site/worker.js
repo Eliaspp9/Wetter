@@ -9,6 +9,7 @@ import { snRun, skRun, ptServe } from "./nowcast.js";
 import { bfKI } from "./ki.js";
 import { bfSnow } from "./snow.js";
 import { plServe, plEnsure } from "./places.js";
+import { bfNow, bfVf } from "./verify.js";
 const COOKIE = "wt";
 const PAGE = new Set(["/", "/index.html"]);
 const SEC = {
@@ -1022,6 +1023,12 @@ async function bfServe(req, env, url) {
     /* KI-Vorhersage genau für den Ort (auf etwa 1 km gerundet, wegen der Höhe in den Bergen); gelernt wird je Gegend */
     /* Schneehöhe am Ort, selbst berechnet (siehe site/snow.js) */
     if (url.pathname === "/bf/snow") return new Response(await bfSnow(Math.round(+url.searchParams.get("la") * 100) / 100, Math.round(+url.searchParams.get("lo") * 100) / 100, { tfetch }, env.GM, +url.searchParams.get("el")), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=600" } });
+    /* Jetzt-Korrektur und eigene Treffer-Kontrolle (siehe site/verify.js), genau je Ort (0,01°) */
+    if (url.pathname === "/bf/now" || url.pathname === "/bf/vf") {
+      const la2 = Math.round(+url.searchParams.get("la") * 100) / 100, lo2 = Math.round(+url.searchParams.get("lo") * 100) / 100;
+      const body = url.pathname === "/bf/now" ? await bfNow(la2, lo2, { tfetch }, env.GM) : await bfVf(la2, lo2, url, env.GM);
+      return new Response(body, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+    }
     if (url.pathname === "/bf/ki") return new Response(await bfKI(Math.round(+url.searchParams.get("la") * 100) / 100, Math.round(+url.searchParams.get("lo") * 100) / 100, { tfetch }, env.GM), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=1800" } });
     if (url.pathname === "/bf/sk") {
       const models = String(url.searchParams.get("m") || "").split(",").filter((m) => BF_MOD.test(m)).slice(0, 20);
