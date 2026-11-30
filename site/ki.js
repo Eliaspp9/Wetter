@@ -17,8 +17,8 @@ export const KI_N = { ecmwf_ifs: "ECMWF IFS", ecmwf_aifs025_single: "ECMWF AIFS 
    ausgebessert mit dem gelernten Fehler des passenden Einzelmodells. Ab Tag 4 zählt ein Ensemble-Mittel 1,5-mal so viel wie
    ein Einzellauf (es ist dann meist genauer). Die Streuung der Läufe macht die Spanne (±) und die Regenwahrscheinlichkeit
    ehrlicher. Geprüft am 29.11.2026: alle liefern Tageswerte je Lauf über die Ensemble-API von Open-Meteo. */
-const ENS = { ecmwf_ifs025: "ecmwf_ifs", gfs025: "gfs_seamless", icon_seamless: "icon_seamless", gem_global: "gem_seamless", ukmo_global_ensemble_20km: "ukmo_seamless" };
-const ENS_N = { ecmwf_ifs025: "ECMWF-Ensemble", gfs025: "NOAA-GFS-Ensemble", icon_seamless: "DWD-ICON-Ensemble", gem_global: "Kanada-GEM-Ensemble", ukmo_global_ensemble_20km: "UK-Met-Office-Ensemble" };
+const ENS = { ecmwf_ifs025: "ecmwf_ifs", gfs025: "gfs_seamless", icon_seamless: "icon_seamless", gem_global: "gem_seamless", ukmo_global_ensemble_20km: "ukmo_seamless", ecmwf_aifs025: "ecmwf_aifs025_single" };
+const ENS_N = { ecmwf_ifs025: "ECMWF-Ensemble", gfs025: "NOAA-GFS-Ensemble", icon_seamless: "DWD-ICON-Ensemble", gem_global: "Kanada-GEM-Ensemble", ukmo_global_ensemble_20km: "UK-Met-Office-Ensemble", ecmwf_aifs025: "ECMWF-KI-Ensemble (AIFS)" };
 async function ensDaily(h, la, lo) {
   const r = await h.tfetch("https://ensemble-api.open-meteo.com/v1/ensemble?latitude=" + la + "&longitude=" + lo + "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=16&timezone=auto&models=" + Object.keys(ENS).join(","), 25000);
   if (!r.ok) throw new Error("ensemble " + r.status);
@@ -119,7 +119,7 @@ async function kiLearn(h, kv, la, lo) {
 
 export async function bfKI(la, lo, h, kv) {
   /* Vorhersage je Ort (1 km), Gelerntes je Gegend (etwa 5 km, hängt nur an der Messstation) */
-  const g5 = (v) => (Math.round(v * 20) / 20).toFixed(2), key = "ki2:" + la.toFixed(2) + ":" + lo.toFixed(2), lk = "kil:" + g5(la) + ":" + g5(lo);
+  const g5 = (v) => (Math.round(v * 20) / 20).toFixed(2), key = "ki3:" + la.toFixed(2) + ":" + lo.toFixed(2), lk = "kil:" + g5(la) + ":" + g5(lo);
   if (kv) { const c = await kv.get(key); if (c) return c; }
   let L = kv ? JSON.parse((await kv.get(lk)) || "null") : null;
   if (!L) {

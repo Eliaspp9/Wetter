@@ -1,1 +1,1 @@
-{"b": 121, "v": "1.0", "n": "Neu: Das Regenradar hebt die Messbilder nur noch 24 Stunden auf (statt 7 Tage), das spart Speicher auf dem Server. Zurückschauen geht weiter mit „−24 Std.“. Außerdem seit dem letzten Update: Jetzt-Korrektur an der Messung in deiner Nähe, eigene Treffer-Kontrolle, Ensembles ab übermorgen und mehr Messstationen zum Prüfen der Modelle."}
+{"b": 122, "v": "1.0", "n": "Neu: Ab übermorgen rechnet zusätzlich das KI-Ensemble von ECMWF (AIFS, 51 Rechenläufe) mit. Damit fließen jetzt 6 Ensembles mit zusammen rund 210 Rechenläufen in die Vorhersage ein."}
