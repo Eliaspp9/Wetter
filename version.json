@@ -1,1 +1,1 @@
-{"b": 123, "v": "1.0", "n": "Neu: Die Uhrzeit oben und die Messwerte der Station frischen sich jetzt jede Minute auf, auch während du scrollst oder tippst. Nur die Listen und das Radar warten kurz, bis du fertig bist, damit nichts unter deinem Finger springt."}
+{"b": 124, "v": "1.0", "n": "Neu: Die Temperatur oben wird jetzt viel schneller an den Messstationen ausgerichtet. Alle Abfragen laufen gleichzeitig und starten sofort beim Öffnen, nicht erst nach der Vorhersage."}
