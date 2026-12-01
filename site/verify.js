@@ -9,6 +9,7 @@
    3. /bf/now: liefert die letzte Messung (für die Jetzt-Korrektur in der App) und den gelernten typischen Fehler der eigenen
       Vorhersage je Vorlauf (0–5, 6–17, 18–29, 30–47 Stunden), aus dem Vergleich der gemerkten Vorhersagen mit der Messung.
       Vorsichtig: bei wenigen Vergleichen nur ein Teil (n / (n + 24)), höchstens 2,5 °C. */
+import { xstNear, xstSeries } from "./xst.js";
 const km = (a, b, c, d) => Math.hypot((c - a) * 111, (d - b) * 111 * Math.cos((a * Math.PI) / 180));
 const isoM = (t) => new Date(t * 1000).toISOString().slice(0, 16);
 const BK = [6, 18, 30, 48];
@@ -28,6 +29,10 @@ async function elev(h, kv, la, lo) {
 async function stationSeries(h, kv, la, lo, el) {
   const end = Math.floor(Date.now() / 600000) * 600, start = end - 72 * 3600, adj = (T, hs) => T + 0.0065 * (hs - el);
   if (la >= 46.3 && la <= 49.1 && lo >= 9.4 && lo <= 17.2) {
+    /* Landes-Stationen (NÖ, OÖ, Tirol): wenn eine näher und in ähnlicherer Höhe liegt als die beste GeoSphere-Station
+       und schon genug Stundenwerte gesammelt sind, wird sie genommen (siehe unten) */
+    const XS = kv ? (await xstNear(kv, la, lo, 25).catch(() => [])).filter((o) => o.h != null && Math.abs(o.h - el) <= 150) : [];
+    const xb = XS.sort((p, q) => p.d + Math.abs(p.h - el) / 15 - (q.d + Math.abs(q.h - el) / 15))[0];
     let meta = kv ? JSON.parse((await kv.get("ki:meta")) || "null") : null;
     if (!meta) {
       const m = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min/metadata", 20000)).json();
@@ -35,6 +40,11 @@ async function stationSeries(h, kv, la, lo, el) {
       if (kv) await kv.put("ki:meta", JSON.stringify(meta), { expirationTtl: 7 * 86400 });
     }
     const b = meta.map((x) => ({ x, d: km(la, lo, x[2], x[3]) })).filter((o) => o.d <= 25 && Math.abs(o.x[4] - el) <= 150).sort((p, q) => p.d + Math.abs(p.x[4] - el) / 15 - (q.d + Math.abs(q.x[4] - el) / 15))[0];
+    if (xb && (!b || xb.d + Math.abs(xb.h - el) / 15 < b.d + Math.abs(b.x[4] - el) / 15)) {
+      const raw = await xstSeries(kv, xb.id), pts = new Map();
+      for (const [u, v] of raw) pts.set(u, adj(v, xb.h));
+      if (pts.size >= 12) return { st: { n: xb.n, d: xb.d, h: xb.h, src: xb.src }, pts, last: { t: xb.t, T: adj(xb.T, xb.h) } };
+    }
     if (b) {
       const j = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL&station_ids=" + b.x[0] + "&start=" + isoM(start) + "&end=" + isoM(end), 25000)).json();
       const TL = (j.features && j.features[0] && j.features[0].properties.parameters.TL.data) || [], pts = new Map();

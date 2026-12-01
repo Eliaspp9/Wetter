@@ -10,6 +10,7 @@ import { bfKI } from "./ki.js";
 import { bfSnow } from "./snow.js";
 import { plServe, plEnsure } from "./places.js";
 import { bfNow, bfVf } from "./verify.js";
+import { xstRun, bfXst } from "./xst.js";
 const COOKIE = "wt";
 const PAGE = new Set(["/", "/index.html"]);
 const SEC = {
@@ -1024,6 +1025,10 @@ async function bfServe(req, env, url) {
     /* Schneehöhe am Ort, selbst berechnet (siehe site/snow.js) */
     if (url.pathname === "/bf/snow") return new Response(await bfSnow(Math.round(+url.searchParams.get("la") * 100) / 100, Math.round(+url.searchParams.get("lo") * 100) / 100, { tfetch }, env.GM, +url.searchParams.get("el")), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=600" } });
     /* Jetzt-Korrektur und eigene Treffer-Kontrolle (siehe site/verify.js), genau je Ort (0,01°) */
+    if (url.pathname === "/bf/xst") {
+      const la2 = Math.round(+url.searchParams.get("la") * 100) / 100, lo2 = Math.round(+url.searchParams.get("lo") * 100) / 100;
+      return new Response(await bfXst(la2, lo2, env.GM), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=120" } });
+    }
     if (url.pathname === "/bf/now" || url.pathname === "/bf/vf") {
       const la2 = Math.round(+url.searchParams.get("la") * 100) / 100, lo2 = Math.round(+url.searchParams.get("lo") * 100) / 100;
       const body = url.pathname === "/bf/now" ? await bfNow(la2, lo2, { tfetch }, env.GM) : await bfVf(la2, lo2, url, env.GM);
@@ -1071,6 +1076,8 @@ export default {
     if (mi % 5 === 3) ctx.waitUntil(pcPrewarm(env).catch((e) => console.error("pcPrewarm", e && e.message)));
     /* Kartenbilder des Radars vorladen */
     if (mi % 5 === 1) ctx.waitUntil(tpPrewarm(env).catch((e) => console.error("tpPrewarm", e && e.message)));
+    /* zusätzliche Messstationen der Bundesländer (NÖ, OÖ, Tirol) alle 10 Minuten (siehe site/xst.js) */
+    if (mi % 10 === 7) ctx.waitUntil(xstRun(env).catch((e) => console.error("xstRun", e && e.message)));
     /* Ortsnamen für die Karte einmalig aufbereiten (siehe site/places.js) */
     if (mi % 5 === 0) ctx.waitUntil(plEnsure(env).catch((e) => console.error("plEnsure", e && e.message)));
     /* eigene Kurzvorhersage (Europa-Radar, Regenmesser, Blitze), sobald ein neues Messbild da ist */
