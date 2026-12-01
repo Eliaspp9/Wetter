@@ -12,6 +12,64 @@
 const NOE = "https://www.noel.gv.at/wasserstand/kidata/maplist/MapList.json";
 const OOE = "https://hydro.ooe.gv.at/daten/internet/layers/6/index.json";
 const TIR = "https://static.avalanche.report/weather_stations/stations.geojson";
+/* Nachbarn und weitere Länder mit offenen, kostenlosen Daten ohne Anmeldung (geprüft am 1.12.2026):
+   - Schweiz: MeteoSchweiz SwissMetNet (opendata, data.geo.admin.ch), etwa 160 Stationen, alle 10 Minuten, mit Höhe
+   - Slowenien: ARSO (meteo.arso.gov.si), etwa 50 Stationen, alle 30 Minuten, mit Höhe
+   - Dänemark: DMI Open Data (opendataapi.dmi.dk, seit 2025 ohne Schlüssel), alle 10 Minuten, ohne Höhe
+   - Finnland: FMI Open Data (opendata.fmi.fi), alle 10 Minuten, ohne Höhe */
+const CH = "https://data.geo.admin.ch/ch.meteoschweiz.messwerte-aktuell/VQHA80.csv";
+const CHM = "https://data.geo.admin.ch/ch.meteoschweiz.messnetz-automatisch/ch.meteoschweiz.messnetz-automatisch_de.csv";
+const SI = "https://meteo.arso.gov.si/uploads/probase/www/observ/surface/text/sl/observationAms_si_latest.xml";
+const DK = "https://opendataapi.dmi.dk/v2/metObs/collections/observation/items?parameterId=temp_dry&period=latest-10-minutes&limit=2000";
+const FI = () => "https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature&storedquery_id=fmi::observations::weather::simple&bbox=19,59,32,71&parameters=t2m&starttime=" + new Date(Date.now() - 30 * 60000).toISOString().slice(0, 19) + "Z";
+const csvRow = (l) => l.split(";").map((x) => x.replace(/^"|"$/g, ""));
+/* MeteoSchweiz: Messwerte (Kürzel, Zeit JJJJMMTThhmm UTC, tre200s0 = Temperatur, ure200s0 = Feuchte) + Stationsliste */
+export function parseCH(now, meta) {
+  const M = {}, out = [];
+  const ml = meta.split(/\r?\n/), mh = csvRow(ml[0]), iA = mh.findIndex((x) => /^Abk/.test(x)), iH = mh.findIndex((x) => /Stationsh/.test(x)), iLa = mh.findIndex((x) => /Breitengrad/.test(x)), iLo = mh.findIndex((x) => /ngengrad/.test(x) && !/Breiten/.test(x));
+  for (const l of ml.slice(1)) { const r = csvRow(l); if (r[iA]) M[r[iA]] = { n: r[0], h: +r[iH], la: +r[iLa], lo: +r[iLo] }; }
+  const nl = now.split(/\r?\n/), nh = csvRow(nl[0]), iT = nh.indexOf("tre200s0"), iU = nh.indexOf("ure200s0");
+  for (const l of nl.slice(1)) {
+    const r = csvRow(l), m = M[r[0]], T = parseFloat(r[iT]);
+    if (!m || !isFinite(T) || !isFinite(m.la)) continue;
+    const d = r[1], t = Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), +d.slice(8, 10), +d.slice(10, 12)) / 1000, U = parseFloat(r[iU]);
+    out.push({ id: "ch:" + r[0], n: m.n, la: m.la, lo: m.lo, h: isFinite(m.h) ? m.h : null, T, RH: isFinite(U) ? U : undefined, t, src: "MeteoSchweiz" });
+  }
+  return out;
+}
+/* ARSO: je Station ein <metData> mit Name, Lage, Höhe, Zeit (UTC) und Temperatur */
+export function parseSI(xml) {
+  const out = [], g = (b, k) => { const m = new RegExp("<" + k + ">([^<]*)</" + k + ">").exec(b); return m ? m[1].trim() : ""; };
+  for (const b of xml.split("<metData>").slice(1)) {
+    const T = parseFloat(g(b, "t")), la = parseFloat(g(b, "domain_lat")), lo = parseFloat(g(b, "domain_lon")), h = parseFloat(g(b, "domain_altitude")), id = g(b, "domain_meteosiId") || g(b, "domain_title");
+    const ts = g(b, "tsValid_issued_RFC822"), t = Date.parse(ts) / 1000, RH = parseFloat(g(b, "rh"));
+    if (!isFinite(T) || !isFinite(la) || !isFinite(t)) continue;
+    out.push({ id: "si:" + id, n: g(b, "domain_longTitle") || g(b, "domain_title"), la, lo, h: isFinite(h) ? h : null, T, RH: isFinite(RH) ? RH : undefined, t, src: "ARSO" });
+  }
+  return out;
+}
+/* DMI: GeoJSON, jüngster Wert je Station */
+export function parseDK(j) {
+  const by = {};
+  for (const f of (j && j.features) || []) {
+    const p = f.properties || {}, c = (f.geometry && f.geometry.coordinates) || [], t = Date.parse(p.observed) / 1000;
+    if (typeof p.value !== "number" || !isFinite(t) || c.length < 2) continue;
+    if (!by[p.stationId] || by[p.stationId].t < t) by[p.stationId] = { id: "dk:" + p.stationId, n: "DMI " + p.stationId, la: +c[1], lo: +c[0], h: null, T: p.value, t, src: "DMI" };
+  }
+  return Object.values(by);
+}
+/* FMI: einfache WFS-Antwort, jüngster Wert je Ort */
+export function parseFI(xml) {
+  const by = {};
+  for (const b of xml.split("<BsWfs:BsWfsElement").slice(1)) {
+    const pos = /<gml:pos>([^<]+)<\/gml:pos>/.exec(b), tm = /<BsWfs:Time>([^<]+)</.exec(b), v = /<BsWfs:ParameterValue>([^<]+)</.exec(b);
+    if (!pos || !tm || !v) continue;
+    const [la, lo] = pos[1].trim().split(/\s+/).map(Number), T = parseFloat(v[1]), t = Date.parse(tm[1]) / 1000, k = la.toFixed(4) + "," + lo.toFixed(4);
+    if (!isFinite(T) || !isFinite(la)) continue;
+    if (!by[k] || by[k].t < t) by[k] = { id: "fi:" + k, n: "FMI " + k, la, lo, h: null, T, t, src: "FMI" };
+  }
+  return Object.values(by);
+}
 const km = (a, b, c, d) => Math.hypot((c - a) * 111.2, (d - b) * 111.2 * Math.cos((a * Math.PI) / 180));
 
 /* Gauß-Krüger M31 (MGI, Bessel 1841; Mittelmeridian 13°20' östlich, Rechtswert + 450 000 m, Hochwert − 5 000 000 m)
@@ -37,7 +95,13 @@ async function getJson(h, u, ms) {
 /* alle Quellen holen und vereinheitlichen: {id, n, la, lo, h, T, RH, HS, t (Unix-Sekunden), src} */
 async function fetchAll(h) {
   const out = [], now = Date.now() / 1000;
-  const [noe, ooe, tir] = await Promise.all([getJson(h, NOE).catch((e) => { console.error("xst NÖ", e.message); return null; }), getJson(h, OOE).catch((e) => { console.error("xst OÖ", e.message); return null; }), getJson(h, TIR).catch((e) => { console.error("xst Tirol", e.message); return null; })]);
+  const soft = (p, n) => p.catch((e) => { console.error("xst " + n, e && e.message); return null; });
+  const txt = async (u, enc) => { const r = await h.tfetch(u, 20000); if (!r.ok) throw new Error(u.split("/")[2] + " " + r.status); return enc ? new TextDecoder(enc).decode(await r.arrayBuffer()) : r.text(); };
+  const [noe, ooe, tir, chN, chM, si, dk, fi] = await Promise.all([soft(getJson(h, NOE), "NÖ"), soft(getJson(h, OOE), "OÖ"), soft(getJson(h, TIR), "Tirol"), soft(txt(CH), "CH"), soft(txt(CHM, "windows-1252"), "CH-Liste"), soft(txt(SI), "SI"), soft(getJson(h, DK), "DK"), soft(txt(FI()), "FI")]);
+  for (const [f, a, b] of [[parseCH, chN, chM], [parseSI, si], [parseDK, dk], [parseFI, fi]]) {
+    if (a == null || (f === parseCH && b == null)) continue;
+    try { out.push(...(f === parseCH ? f(a, b) : f(a))); } catch (e) { console.error("xst Auswertung", e && e.message); }
+  }
   if (Array.isArray(noe)) {
     const by = {};
     for (const x of noe) {
@@ -72,7 +136,7 @@ async function fetchAll(h) {
 /* fehlende Höhen von Open-Meteo (je Abfrage 100 Punkte), dauerhaft gemerkt */
 async function fillElev(h, kv, L) {
   const E = JSON.parse((await kv.get("xst:el")) || "{}");
-  const miss = L.filter((o) => o.h == null && E[o.id] == null).slice(0, 300);
+  const miss = L.filter((o) => o.h == null && E[o.id] == null).slice(0, 500);
   for (let i = 0; i < miss.length; i += 100) {
     const g = miss.slice(i, i + 100);
     try {
@@ -102,7 +166,9 @@ export async function xstRun(env) {
     if (keep > 0) H.ts.splice(0, keep);
     await kv.put("xst:hist", JSON.stringify(H), { expirationTtl: 4 * 86400 });
   }
-  console.log("Zusatzstationen:", now.length, "(NÖ", now.filter((o) => o.src === "NÖ").length + ", OÖ", now.filter((o) => o.src === "OÖ").length + ", Tirol", now.filter((o) => o.src === "Tirol").length + ")", Date.now() - t0, "ms");
+  const cnt = {};
+  for (const o of now) cnt[o.src] = (cnt[o.src] || 0) + 1;
+  console.log("Zusatzstationen:", now.length, JSON.stringify(cnt), Date.now() - t0, "ms");
 }
 
 /* Stationen bis r km um einen Ort (für die App und andere Teile des Servers) */

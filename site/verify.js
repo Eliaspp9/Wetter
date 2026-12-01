@@ -53,6 +53,15 @@ async function stationSeries(h, kv, la, lo, el) {
       if (pts.size >= 12) return { st: { n: b.x[1], d: b.d, h: b.x[4], src: "GeoSphere" }, pts, last };
     }
   }
+  /* außerhalb Österreichs: Zusatzstationen (Schweiz, Slowenien, Dänemark, Finnland), wenn eine passt und genug Stundenwerte da sind */
+  if (kv && !(la >= 46.3 && la <= 49.1 && lo >= 9.4 && lo <= 17.2)) {
+    const XS = (await xstNear(kv, la, lo, 25).catch(() => [])).filter((o) => o.h != null && Math.abs(o.h - el) <= 150).sort((p, q) => p.d + Math.abs(p.h - el) / 15 - (q.d + Math.abs(q.h - el) / 15));
+    for (const xb of XS.slice(0, 2)) {
+      const raw = await xstSeries(kv, xb.id), pts = new Map();
+      for (const [u, v] of raw) pts.set(u, adj(v, xb.h));
+      if (pts.size >= 12) return { st: { n: xb.n, d: xb.d, h: xb.h, src: xb.src }, pts, last: { t: xb.t, T: adj(xb.T, xb.h) } };
+    }
+  }
   if (la >= 47.2 && la <= 55.1 && lo >= 5.8 && lo <= 15.1) {
     try {
       const j = await (await h.tfetch("https://api.brightsky.dev/weather?lat=" + la.toFixed(3) + "&lon=" + lo.toFixed(3) + "&max_dist=30000&date=" + new Date(start * 1000).toISOString() + "&last_date=" + new Date(end * 1000).toISOString() + "&tz=Etc/UTC", 20000)).json();
