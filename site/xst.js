@@ -156,6 +156,14 @@ export async function xstRun(env) {
   const r1 = (v) => (v == null ? undefined : Math.round(v * 10) / 10);
   const now = L.map((o) => ({ id: o.id, n: o.n, la: Math.round(o.la * 1e4) / 1e4, lo: Math.round(o.lo * 1e4) / 1e4, h: o.h, T: r1(o.T), RH: r1(o.RH), HS: o.HS, t: Math.round(o.t), src: o.src }));
   await kv.put("xst:now", JSON.stringify({ at: Math.round(t0 / 1000), st: now }), { expirationTtl: 3 * 3600 });
+  /* für die Temperaturen auf der Radarkarte zusätzlich alle GeoSphere-Stationen und alle Flughäfen der Welt */
+  const geo = await tawesAll(h, kv).catch((e) => { console.error("xmap GeoSphere", e && e.message); return []; });
+  const met = await metarAll(h).catch((e) => { console.error("xmap METAR", e && e.message); return []; });
+  const M = now.concat(geo);
+  const seen = new Set(M.map((x) => Math.round(x.la * 50) + ":" + Math.round(x.lo * 35)));
+  for (const o of met) if (!seen.has(Math.round(o.la * 50) + ":" + Math.round(o.lo * 35))) M.push(o);
+  await kv.put("xmap:now", JSON.stringify({ at: Math.round(t0 / 1000), st: M.map((o) => [o.id, o.n, o.la, o.lo, o.T, o.t, o.src]) }), { expirationTtl: 3 * 3600 });
+  now.push(...geo);
   /* Verlauf: Temperatur zu jeder vollen Stunde (Wert, der höchstens 15 Minuten von der vollen Stunde entfernt gemessen wurde) */
   const H = JSON.parse((await kv.get("xst:hist")) || '{"ts":[],"v":{}}'), hr = Math.round(t0 / 3600000) * 3600;
   if (Math.abs(t0 / 1000 - hr) <= 15 * 60 && !H.ts.includes(hr)) {
@@ -169,6 +177,56 @@ export async function xstRun(env) {
   const cnt = {};
   for (const o of now) cnt[o.src] = (cnt[o.src] || 0) + 1;
   console.log("Zusatzstationen:", now.length, JSON.stringify(cnt), Date.now() - t0, "ms");
+}
+
+/* alle GeoSphere-Stationen (TAWES) mit dem neuesten Wert */
+async function tawesAll(h, kv) {
+  const meta = JSON.parse((await kv.get("ki:meta")) || "null");
+  if (!meta) return [];
+  const j = await getJson(h, "https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=TL&station_ids=" + meta.map((x) => x[0]).join(","), 25000);
+  const t = Date.parse((j.timestamps || [])[0]) / 1000, out = [];
+  for (const f of j.features || []) {
+    const id = String(f.properties.station), m = meta.find((x) => String(x[0]) === id), d = f.properties.parameters.TL && f.properties.parameters.TL.data, v = d && d[d.length - 1];
+    if (!m || v == null || !isFinite(t)) continue;
+    out.push({ id: "geo:" + id, n: m[1], la: m[2], lo: m[3], h: m[4], T: Math.round(v * 10) / 10, t, src: "GeoSphere" });
+  }
+  return out;
+}
+/* alle Flughäfen der Welt (aviationweather.gov, eine Datei, alle paar Minuten neu) */
+async function metarAll(h) {
+  const r = await h.tfetch("https://aviationweather.gov/data/cache/metars.cache.csv.gz", 25000);
+  if (!r.ok) throw new Error("METAR " + r.status);
+  const txt = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text();
+  const L = txt.split("\n"), hi = L.findIndex((l) => l.startsWith("raw_text"));
+  if (hi < 0) throw new Error("METAR Kopf");
+  const H = L[hi].split(","), iS = H.indexOf("station_id"), iT = H.indexOf("observation_time"), iLa = H.indexOf("latitude"), iLo = H.indexOf("longitude"), iC = H.indexOf("temp_c"), now = Date.now() / 1000, out = [];
+  for (const l of L.slice(hi + 1)) {
+    const c = l.split(","), T = parseFloat(c[iC]), la = +c[iLa], lo = +c[iLo], t = Date.parse(c[iT]) / 1000;
+    if (!isFinite(T) || !isFinite(la) || !isFinite(lo) || !isFinite(t) || now - t > 7200) continue;
+    out.push({ id: "mt:" + c[iS], n: c[iS], la: Math.round(la * 1e4) / 1e4, lo: Math.round(lo * 1e4) / 1e4, T, t, src: "Flughafen" });
+  }
+  return out;
+}
+
+/* Temperaturen für die Radarkarte in einem Ausschnitt: jetzt (xmap:now) oder zu einer vollen Stunde der letzten 3 Tage (xst:hist) */
+export async function bfXmap(url, kv) {
+  const b = String(url.searchParams.get("b") || "").split(",").map(Number), hr = +url.searchParams.get("h") || 0;
+  if (b.length !== 4 || b.some((x) => !isFinite(x))) return JSON.stringify({ ok: 0 });
+  const [S, W, N, E] = b, J = JSON.parse((await kv.get("xmap:now")) || "null");
+  if (!J) return JSON.stringify({ ok: 0 });
+  let st = J.st.filter((o) => o[2] >= S && o[2] <= N && o[3] >= W && o[3] <= E);
+  if (hr) {
+    const H = JSON.parse((await kv.get("xst:hist")) || "null"), i = H ? H.ts.indexOf(hr) : -1;
+    if (i < 0) return JSON.stringify({ ok: 1, h: hr, st: [] });
+    st = st.filter((o) => H.v[o[0]] && H.v[o[0]][i] != null).map((o) => [o[0], o[1], o[2], o[3], H.v[o[0]][i], hr, o[6]]);
+  }
+  /* höchstens 600 Stationen, gleichmäßig verteilt (Raster) */
+  if (st.length > 600) {
+    const g = new Map(), cs = Math.sqrt(((N - S) * (E - W)) / 600);
+    for (const o of st) { const k = Math.floor(o[2] / cs) + ":" + Math.floor(o[3] / cs); if (!g.has(k)) g.set(k, o); }
+    st = [...g.values()];
+  }
+  return JSON.stringify({ ok: 1, at: J.at, h: hr || null, st });
 }
 
 /* Stationen bis r km um einen Ort (für die App und andere Teile des Servers) */

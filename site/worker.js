@@ -10,7 +10,7 @@ import { bfKI } from "./ki.js";
 import { bfSnow } from "./snow.js";
 import { plServe, plEnsure } from "./places.js";
 import { bfNow, bfVf } from "./verify.js";
-import { xstRun, bfXst } from "./xst.js";
+import { xstRun, bfXst, bfXmap } from "./xst.js";
 const COOKIE = "wt";
 const PAGE = new Set(["/", "/index.html"]);
 const SEC = {
@@ -1025,6 +1025,7 @@ async function bfServe(req, env, url) {
     /* Schneehöhe am Ort, selbst berechnet (siehe site/snow.js) */
     if (url.pathname === "/bf/snow") return new Response(await bfSnow(Math.round(+url.searchParams.get("la") * 100) / 100, Math.round(+url.searchParams.get("lo") * 100) / 100, { tfetch }, env.GM, +url.searchParams.get("el")), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=600" } });
     /* Jetzt-Korrektur und eigene Treffer-Kontrolle (siehe site/verify.js), genau je Ort (0,01°) */
+    if (url.pathname === "/bf/xmap") return new Response(await bfXmap(url, env.GM), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=120" } });
     if (url.pathname === "/bf/xst") {
       const la2 = Math.round(+url.searchParams.get("la") * 100) / 100, lo2 = Math.round(+url.searchParams.get("lo") * 100) / 100;
       return new Response(await bfXst(la2, lo2, env.GM), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=120" } });
