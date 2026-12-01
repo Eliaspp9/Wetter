@@ -20,7 +20,7 @@ const TIR = "https://static.avalanche.report/weather_stations/stations.geojson";
 const CH = "https://data.geo.admin.ch/ch.meteoschweiz.messwerte-aktuell/VQHA80.csv";
 const CHM = "https://data.geo.admin.ch/ch.meteoschweiz.messnetz-automatisch/ch.meteoschweiz.messnetz-automatisch_de.csv";
 const SI = "https://meteo.arso.gov.si/uploads/probase/www/observ/surface/text/sl/observationAms_si_latest.xml";
-const DK = "https://opendataapi.dmi.dk/v2/metObs/collections/observation/items?parameterId=temp_dry&period=latest-10-minutes&limit=2000";
+const DK = "https://opendataapi.dmi.dk/v2/metObs/collections/observation/items?parameterId=temp_dry&period=latest-hour&limit=5000";
 const FI = () => "https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature&storedquery_id=fmi::observations::weather::simple&bbox=19,59,32,71&parameters=t2m&starttime=" + new Date(Date.now() - 30 * 60000).toISOString().slice(0, 19) + "Z";
 const csvRow = (l) => l.split(";").map((x) => x.replace(/^"|"$/g, ""));
 /* MeteoSchweiz: Messwerte (Kürzel, Zeit JJJJMMTThhmm UTC, tre200s0 = Temperatur, ure200s0 = Feuchte) + Stationsliste */
