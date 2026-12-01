@@ -2,7 +2,7 @@
 <html lang="de" class="locked">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-DEbu+QN8ttCHI/Iv/FUX4SuHncor97utTYKpWg4TKIo=' 'sha256-gsGKc9lu+spfQQfbUKyIzdj52z2ss1Yuq2Ofuf+Av4Q=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-DEbu+QN8ttCHI/Iv/FUX4SuHncor97utTYKpWg4TKIo=' 'sha256-YKRgyMIA1EpWbjOueL5YyDgvNif/1iQhoRxLHqVq/HM=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="126">
+<meta name="app-build" content="127">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Noch mehr Messstationen. In Österreich zusätzlich die Stationen der Hydrographischen Dienste Niederösterreich und Oberösterreich und aus Tirol (rund 430 Stationen mehr). Außerdem in der Schweiz (MeteoSchweiz), Slowenien (ARSO), Dänemark (DMI) und Finnland (FMI). Die Temperatur oben, die Jetzt-Korrektur und die Treffer-Kontrolle nutzen sie.">
+<meta name="app-notes" content="Neu: Die Temperaturen auf der Regenradar-Karte sind jetzt echte Messwerte. Für jetzt und die letzten 3 Tage zeigt die Karte die Temperatur der Messstationen weltweit: GeoSphere, Landesstationen, MeteoSchweiz, ARSO, DMI, FMI und alle Flughäfen. Für die Bilder in der Zukunft bleibt die Vorhersage bei den Orten.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -4141,10 +4141,38 @@ async function tmpLoad(g){
   tmpD[g]={at:Date.now(),m};return tmpD[g];
  }catch(e){console.warn("Temperaturen Orte:",e.message);return null}finally{tmpBusy[g]=0}
 }
+/* Gemessene Temperaturen für Jetzt und die Vergangenheit: alle Messstationen im Ausschnitt (eigener Server /bf/xmap:
+   GeoSphere, Landesstationen NÖ/OÖ/Tirol, MeteoSchweiz, ARSO, DMI, FMI und alle Flughäfen der Welt). Für die letzten
+   3 Tage gibt es die vollen Stunden (ohne Flughäfen). Für Bilder in der Zukunft bleibt die Vorhersage bei den Orten. */
+const tmxC={};
+async function tmxLoad(b,hr){
+ const k=b.join(",")+"|"+hr,c=tmxC[k];
+ if(c&&Date.now()-c.at<(hr?3600000:150000))return c.d;
+ try{const j=await getJ(location.origin+"/bf/xmap?b="+b.join(",")+(hr?"&h="+hr:""),8000);if(!j||!j.ok)return null;tmxC[k]={at:Date.now(),d:j.st||[]};return tmxC[k].d}catch(e){return null}
+}
+async function tmxShow(tt){
+ const now=Date.now()/1000;if(!AT_SRV||tt>now+15*60)return false;
+ const B=map.getBounds().pad(.1),r=v=>Math.round(v*2)/2,b=[r(B.getSouth())-.5,r(B.getWest())-.5,r(B.getNorth())+.5,r(B.getEast())+.5].map(v=>Math.max(-180,Math.min(180,v)));
+ const hr=tt<now-45*60?Math.round(tt/3600)*3600:0;
+ const st=await tmxLoad(b,hr);
+ if(!st||!st.length||!labOn||lay!=="rain")return false;
+ const placed=[],out=[],in2=map.getBounds();
+ for(const o of st){if(!in2.contains([o[2],o[3]]))continue;const p=map.latLngToContainerPoint([o[2],o[3]]);if(placed.some(q=>Math.abs(q.x-p.x)<44&&Math.abs(q.y-p.y)<28))continue;placed.push(p);out.push(o)}
+ const key="x"+hr+"|"+out.map(o=>o[0]+Math.round(o[4])).join(",")+"|"+map.getZoom();
+ if(key===tmpKey&&tmpL)return true;tmpKey=key;
+ if(!map.getPane("tmpp")){const p=map.createPane("tmpp");p.style.zIndex=355;p.style.pointerEvents="none"}
+ const g=L.layerGroup();
+ for(const o of out){const v=Math.round(o[4]);L.marker([o[2],o[3]],{pane:"tmpp",interactive:false,keyboard:false,icon:L.divIcon({className:"tmk",html:'<b class="'+(v<=0?"tc":"")+'" title="'+esc(o[1]+" ("+o[6]+")")+'">'+String(v).replace("-","−")+"</b>",iconSize:[34,18],iconAnchor:[17,9]})}).addTo(g)}
+ if(tmpL)map.removeLayer(tmpL);tmpL=g.addTo(map);
+ return true;
+}
 function tmpHide(){tmpKey="";if(tmpL){try{map.removeLayer(tmpL)}catch(e){}tmpL=null}}
 async function tmpShow(t){
  if(!map||!labOn||lay!=="rain"){tmpHide();return}
  if(t)tmpT=t;const tt=tmpT||Date.now()/1000,z=map.getZoom(),B=map.getBounds().pad(.05);
+ /* jetzt und vorher: gemessene Werte der Stationen; nur wenn es keine gibt, die Vorhersage bei den Orten */
+ if(await tmxShow(tt))return;
+ if(!map||!labOn||lay!=="rain")return;
  const need=TOWNS.filter(x=>B.contains([x.la,x.lo])&&(x.r===1||(x.r===2&&z>=7)||(x.r===3&&z>=9)));
  if(!need.length){tmpHide();return}
  const d1=await tmpLoad(1),d3=need.some(x=>x.r===3)?await tmpLoad(3):null;
@@ -8056,7 +8084,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=125,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=126,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */
