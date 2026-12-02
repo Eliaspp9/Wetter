@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="de" class="locked">
+<html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-DEbu+QN8ttCHI/Iv/FUX4SuHncor97utTYKpWg4TKIo=' 'sha256-wPAg3cicOkkRVAJl95bCQhik02vQ3Cv6+D8wC5J2yrY=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-DEbu+QN8ttCHI/Iv/FUX4SuHncor97utTYKpWg4TKIo=' 'sha256-km+fT7OvSc0gLzNS4I4DfbgATm11PUeIPo9YCXV33zE=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="128">
+<meta name="app-build" content="129">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Aufgeräumt. Die Quellen-Texte stehen nicht mehr in den einzelnen Karten, sondern gesammelt ganz unten unter „Quellen“. Das ist immer eingeklappt und klappt nach 10 Minuten von selbst wieder zu. Beim Regenradar steht weiter, wann die letzten Radarbilder kamen.">
+<meta name="app-notes" content="Neu: Neues Design „Himmelsfenster“. Die Farben des aktuellen Himmels laufen hinter der ganzen App weiter (Nacht tiefblau, Sonne hellblau, abends Abendrot), die Karten sind durchscheinende Glasflächen, unten schwebt die Leiste. Die Temperatur oben kommt nicht mehr von Kachelmann, sondern aus der eigenen Vorhersage, an den Messstationen ausgerichtet. Lernende Korrektur und die Zeiten der nächsten Wetterläufe stehen jetzt unten bei „Quellen“.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -848,6 +848,10 @@ html.noscroll .mini,html.noscroll .tabs{display:none}
 #h-fans{--hc:#8E5BEA;--hi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 20V12M10 20V6M16 20v-9M21 20H3%22/%3E%3Cpath d=%22M17.5 3.5l.9 1.9 2.1.3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.4 2.1-.3z%22/%3E%3C/svg%3E")}
 .s-fans .ch{margin-bottom:6px}
 #h-ki{--hc:#8E5BEA;--hi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.1%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M11 3.5l1.9 5.3 5.3 1.9-5.3 1.9L11 18l-1.9-5.4L3.8 10.7l5.3-1.9z%22/%3E%3Cpath d=%22M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z%22/%3E%3C/svg%3E")}
+#h-feel{--hc:#E8590C;--hi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z%22/%3E%3C/svg%3E")}
+#h-astro{--hc:#6E7FD6;--hi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z%22/%3E%3C/svg%3E")}
+#h-sun{--hc:#F08A24;--hi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%224%22/%3E%3Cpath d=%22M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4%22/%3E%3C/svg%3E")}
+#h-rank{--hc:#8E5BEA;--hi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 20V10M12 20V4M18 20v-7%22/%3E%3C/svg%3E")}
 .s-mtn.col .ch{margin-bottom:0}
 .pkf{display:inline-grid;place-items:center;border:0;background:transparent;color:var(--muted);width:32px;height:32px;padding:0;margin:-6px 0 -6px 2px;vertical-align:middle;cursor:pointer;border-radius:8px}
 .pkf svg{width:19px;height:19px}
@@ -962,6 +966,38 @@ html.locked body>*:not(#gate):not(.moved){display:none!important}
 #gate button:disabled{opacity:.6}
 #gate-err{margin:0;min-height:1.2em;color:#D12B33;font-size:14px}
 @media (prefers-color-scheme:dark){#gate button{color:#0A101C}#gate-err{color:#FF8A8F}}
+
+/* ============ Design „Himmelsfenster“ (Dezember 2026) ============
+   Die Idee: Der Himmel von oben trägt die ganze App. Die Farben des aktuellen Wetters (--a, --b, je nach Tageszeit und
+   Wetterlage) laufen hinter allen Karten weiter und werden nach unten hin tiefer, wie der Blick vom Himmel in die Nacht.
+   Die Karten sind dunkle, durchscheinende Glasflächen ohne Schatten; was wichtig ist (Radar), ist größer und runder,
+   kleine Kacheln sind kantiger. Unten eine schwebende Leiste statt einer festen Kante. */
+html.sky{color-scheme:dark;background:#060C1C;
+ --bg:transparent;--card:rgba(255,255,255,.075);--tile:rgba(255,255,255,.07);--ink:#F3F7FF;--muted:rgba(222,233,250,.66);--line:rgba(255,255,255,.11);
+ --accent:#A6C8FF;--rain:#7DB4FF;--snow:#CBA8FF;--cloud:#E7EEF9;--cloud2:#A9B8CE;--moon:#E3EAFF;--sh:none}
+html.sky body{background:transparent;position:relative}
+html.sky body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(120% 60% at 85% -10%,rgba(255,255,255,.16),transparent 60%),
+  linear-gradient(180deg,rgb(var(--a)) 0,rgb(var(--b)) 34%,color-mix(in oklab,rgb(var(--b)) 38%,#081226) 68%,#060C1C 100%)}
+html.sky .hero{background:transparent;padding-bottom:34px}
+html.sky .temp{font-size:124px;font-weight:300;letter-spacing:-.065em;text-shadow:0 10px 40px rgba(0,0,0,.18)}
+html.sky .place{font-size:24px;letter-spacing:-.02em}
+html.sky main{margin-top:-14px}
+html.sky .grid{gap:14px}
+html.sky .card{background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.055));border:1px solid rgba(255,255,255,.13);border-radius:24px;padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+html.sky .card.s-radar{border-radius:30px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.06))}
+html.sky .ch h2{font-size:18px;font-weight:600;letter-spacing:-.015em;padding-left:30px}
+html.sky .ch h2::before{display:none}
+html.sky .ch h2::after{left:0;width:20px;height:20px;margin-top:-10px;background:var(--hc,var(--accent));opacity:.95}
+html.sky .muted,html.sky .small{color:var(--muted)}
+/* schwebende Leiste unten */
+html.sky .tabs{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);border:1px solid rgba(255,255,255,.14);border-radius:24px;background:rgba(8,16,36,.62);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);padding:6px;box-shadow:0 14px 40px -12px rgba(0,0,0,.6)}
+html.sky .tabs a{color:rgba(222,233,250,.62);border-radius:18px;transition:background .25s,color .25s}
+html.sky .tabs a.on{color:#fff;background:rgba(255,255,255,.14)}
+html.sky body{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 22px)}
+html.sky .foot{color:var(--muted)}
+html.sky .qbtn{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){html.sky .tabs a{transition:none}}
 </style>
 </head>
 <body>
@@ -1094,7 +1130,7 @@ html.locked body>*:not(#gate):not(.moved){display:none!important}
     <div class="hl-src"><div class="kc-btns kc-src" id="kcsrc"><button type="button" data-s="icon">ICON-D2</button><button type="button" data-s="kach">Kachelmann</button></div></div>
     <div id="kc"><p class="muted">Wird geladen …</p></div>
    </div>
-   <p class="small klnote" id="kl-h" hidden></p>
+   <p class="small klnote srcf" id="kl-h" hidden></p>
   </section>
 
   <section class="card s-ice" id="sec-ice" aria-labelledby="h-ice" hidden>
@@ -1104,10 +1140,10 @@ html.locked body>*:not(#gate):not(.moved){display:none!important}
 
   <section class="card s-days" id="sec-days" aria-labelledby="h-days">
    <div class="ch"><h2 id="h-days">7 Tage</h2></div>
-   <div id="runs" class="runs" hidden></div>
+   <div id="runs" class="runs srcf" hidden></div>
    <div id="days"></div>
    <button type="button" class="srcbtn" aria-label="Quellen der Daten zeigen oder verbergen">Quelle</button><p class="small srcf" id="days-src"></p>
-   <p class="small klnote" id="kl-d" hidden></p>
+   <p class="small klnote srcf" id="kl-d" hidden></p>
   </section>
 
   <section class="card s-trend" id="sec-trend" aria-labelledby="h-trend">
@@ -5712,7 +5748,7 @@ $("pp").onclick=()=>{toggle();if(timer&&!wallOn)calmPin(true);if(wallOn){try{loc
 try{localStorage.removeItem("wetter-src")}catch(e){}
 {const b=$("qbtn"),box=$("qbox");let tm=0,iv=0;
  const fill=()=>{const out=[],seen=new Set();
-  const add=(title,el)=>{const t=(el&&el.textContent||"").trim();if(!t||seen.has(t))return;seen.add(t);out.push("<h3>"+esc(title)+"</h3><p>"+esc(t)+"</p>")};
+  const add=(title,el)=>{if(!el||el.hidden)return;const L=el.id==="runs"?el.innerHTML.split("<br>").map(x=>x.replace(/<[^>]*>/g,"").replace(/&amp;/g,"&").trim()).filter(Boolean):[(el.textContent||"").trim()];const t=L.join(" ");if(!t||seen.has(t))return;seen.add(t);out.push("<h3>"+esc(el.id==="runs"?"Wann die nächsten Wetterläufe kommen":title)+"</h3>"+L.map(x=>"<p>"+esc(x)+"</p>").join(""))};
   add("Aktuelles Wetter",$("hsrc"));
   document.querySelectorAll("main section.card").forEach(sec=>{if(sec.hidden)return;const h=sec.querySelector("h2");const ti=h?h.textContent.trim():"";
    if(sec.id==="sec-radar")add(ti||"Regenradar",$("fnote"));
@@ -5930,15 +5966,13 @@ function kcApplyHeader(){
  const j=lastJ;if(!j||!kcActive())return;
  const c=j.current,x=kcAt(Date.now());if(!x||x.T==null)return;
  const day=x.D!=null?x.D:!!(c.is_day==null?1:c.is_day),k=kcKind(x,c.weather_code,day);
- tempSet(x.T);
- setHeroIcon(k);$("micon").innerHTML=ic(k);$("mtemp").textContent=deg1(x.T);
+ /* Temperatur oben kommt nicht mehr von Kachelmann, sondern aus der eigenen Vorhersage, an den Messstationen ausgerichtet */
+ setHeroIcon(k);$("micon").innerHTML=ic(k);
  $("desc").textContent=kcDescOf(x,c.weather_code,day);
  setSky(skyKey(k,day));$("top").dataset.fx=k==="rain"?"rain":k==="snow"?"snow":"";
  const off=(+j.utc_offset_seconds||0)*1000,today=j.daily.time[0],now=Date.now();
  const rest=kcDaily.h1.filter(r=>r.T!=null&&r.d.getTime()>=now-30*60000&&new Date(r.d.getTime()+off).toISOString().slice(0,10)===today).map(r=>r.T);
- if(rest.length>=2)$("range").innerHTML=rangeHtml(Math.max(...rest),Math.min(...rest),"Heute noch bis","Tiefstens");
- $("hsrc").textContent="Werte: KachelmannWetter (Super HD)";
- {const hb=document.querySelector("#hours .hc.now b");if(hb)hb.textContent=deg(x.T)}
+ void rest;
  heroStats();
  try{heroScene()}catch(e){console.error(e)}
  tnApply();
@@ -7003,7 +7037,7 @@ function skillHtml(corr){
  h+='<p class="small">Zahl: so viel lag das Modell im Schnitt daneben.'+(pr?" Bei der Regenmenge lag "+esc(pr.nm)+" am besten (im Schnitt "+fmt(pr.pmae)+" mm pro Tag daneben).":"")+"</p>";
  if(corr){
   const av=(a,b)=>{let s=0,c=0;for(let i=a;i<=b;i++){s+=corr[i];c++}return s/c},sg=v=>Math.abs(v)<0.05?"0°":(v>0?"+":"−")+fmt(Math.abs(v))+"°";
-  h+='<p class="small">Lernende Anpassung: Aus den Abweichungen der letzten Tage rechnet die Seite für deinen Ort nachts '+sg(av(0,6))+" und nachmittags "+sg(av(12,17))+" in die gemeinsame Linie ein.</p>";
+  h+='<p class="small srcf">Lernende Anpassung: Aus den Abweichungen der letzten Tage rechnet die Seite für deinen Ort nachts '+sg(av(0,6))+" und nachmittags "+sg(av(12,17))+" in die gemeinsame Linie ein.</p>";
  }
  if(kcActive()&&!S.m.kc)h+='<p class="small">Kachelmann kommt in diese Liste, sobald dieses Gerät genug eigene Vergleichswerte gesammelt hat (ab etwa 2 Tagen; am schnellsten auf dem Tablet, das dauernd läuft).</p>';
  return h+"</div>";
@@ -8107,7 +8141,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=127,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=128,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */
