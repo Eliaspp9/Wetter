@@ -2,7 +2,7 @@
 <html lang="de" class="locked">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-DEbu+QN8ttCHI/Iv/FUX4SuHncor97utTYKpWg4TKIo=' 'sha256-SzOHNoTCkbjyAWk3pIobsZkSB4vf+v5LxH0tPKtR+qo=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-DEbu+QN8ttCHI/Iv/FUX4SuHncor97utTYKpWg4TKIo=' 'sha256-wPAg3cicOkkRVAJl95bCQhik02vQ3Cv6+D8wC5J2yrY=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -16,7 +16,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <meta name="app-build" content="128">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Aufgeräumt. Die Quellen-Texte stehen nicht mehr in den einzelnen Karten, sondern gesammelt ganz unten unter „Quellen“. Das ist immer eingeklappt und klappt nach 10 Minuten von selbst wieder zu. Beim Regenradar steht weiter, wann die letzte Messung kam.">
+<meta name="app-notes" content="Neu: Aufgeräumt. Die Quellen-Texte stehen nicht mehr in den einzelnen Karten, sondern gesammelt ganz unten unter „Quellen“. Das ist immer eingeklappt und klappt nach 10 Minuten von selbst wieder zu. Beim Regenradar steht weiter, wann die letzten Radarbilder kamen.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -2878,7 +2878,7 @@ function rvFail(why){
  if(why==="tiles"&&lxNat>7){lxNat=7}else{rvSrc=1;rvSrcT=Date.now()}
  rvLast=0;loadRadar();
 }
-function freshNote(t){const min=Math.round((Date.now()/1000-t)/60);$("fresh").textContent="Neuester Radarstand: "+new Date(t*1000).toLocaleTimeString("de-AT",{hour:"2-digit",minute:"2-digit"})+" Uhr"+(min>=0?" (vor "+min+" Min.)":"")}
+function freshNote(t){const min=Math.round((Date.now()/1000-t)/60);$("fresh").textContent="Letztes Radarbild: "+new Date(t*1000).toLocaleTimeString("de-AT",{hour:"2-digit",minute:"2-digit"})+" Uhr"+(min>=0?" (vor "+min+" Min.)":"")}
 async function loadRadar(){
  if(mode==="dwd")return loadDwd();
  if(mode==="at")return loadAt();
@@ -4109,11 +4109,11 @@ function atUse(d){
 }
 /* Beim Radar bleibt kurz stehen, wann die letzten Daten kamen; woher sie kommen, steht unten bei „Quellen“ (#freshsrc) */
 function atFresh(d){
- const min=Math.round(Date.now()/60000-d.ref/60),fs=$("freshsrc");
- if(d.sn&&d.sn.t0>d.ref){const m3=Math.round(Date.now()/60000-d.sn.t0/60);$("fresh").textContent="Letzte Messung: "+hmT(d.sn.t0)+" Uhr (vor "+Math.max(0,m3)+" Min.)";if(fs)fs.textContent="Letzte Messung: "+hmT(d.sn.t0)+" Uhr vom Europa-Radar mit Regenmessern, GeoSphere "+hmT(d.ref)+" Uhr, danach eigene Vorhersage.";return}
- const lx=atLxT>d.ref+60&&atBg.some(b=>b.lf),m2=Math.round(Date.now()/60000-atLxT/60);
- $("fresh").textContent=lx?"Letzte Messung: "+hmT(atLxT)+" Uhr (vor "+Math.max(0,m2)+" Min.)":"Letzte Messung: "+hmT(d.ref)+" Uhr"+(min>=0?" (vor "+min+" Min.)":"");
- if(fs)fs.textContent=lx?"Letzte Messung: "+hmT(atLxT)+" Uhr vom Europa-Radar, GeoSphere "+hmT(d.ref)+" Uhr, danach Vorhersage.":"Letzte Messung von GeoSphere, danach Vorhersage.";
+ const fs=$("freshsrc"),ago=t=>{const m=Math.round(Date.now()/60000-t/60);return m>=0?" (vor "+m+" Min.)":""};
+ /* neuestes Bild vom Europa-Radar (eigene Kurzvorhersage oder LibreWXR) und von GeoSphere (Österreich) */
+ const eu=d.sn&&d.sn.t0>d.ref?d.sn.t0:atLxT>d.ref+60&&atBg.some(b=>b.lf)?atLxT:0;
+ $("fresh").textContent=eu?"Letzte Radarbilder: "+hmT(eu)+" Uhr Europa"+ago(eu)+", "+hmT(d.ref)+" Uhr Österreich":"Letztes Radarbild: "+hmT(d.ref)+" Uhr"+ago(d.ref);
+ if(fs)fs.textContent=d.sn&&d.sn.t0>d.ref?"Europa-Radar (mit Regenmessern) und GeoSphere Austria, danach eigene Kurzvorhersage.":eu?"Europa-Radar und GeoSphere Austria, danach Vorhersage.":"GeoSphere Austria, danach Vorhersage.";
 }
 /* Jede Minute: „Jetzt“ rückt auf das Bild der aktuellen Viertelstunde weiter, auch bevor ein neuer Lauf da ist */
 function atTick(){
