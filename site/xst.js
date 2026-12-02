@@ -157,7 +157,10 @@ export async function xstRun(env) {
   const now = L.map((o) => ({ id: o.id, n: o.n, la: Math.round(o.la * 1e4) / 1e4, lo: Math.round(o.lo * 1e4) / 1e4, h: o.h, T: r1(o.T), RH: r1(o.RH), HS: o.HS, t: Math.round(o.t), src: o.src }));
   await kv.put("xst:now", JSON.stringify({ at: Math.round(t0 / 1000), st: now }), { expirationTtl: 3 * 3600 });
   /* für die Temperaturen auf der Radarkarte zusätzlich alle GeoSphere-Stationen und alle Flughäfen der Welt */
-  const geo = await tawesAll(h, kv).catch((e) => { console.error("xmap GeoSphere", e && e.message); return []; });
+  /* GeoSphere antwortet manchmal zu langsam: dann die Werte vom letzten Durchlauf nehmen (höchstens 30 Minuten alt) */
+  let geo = await tawesAll(h, kv).catch((e) => { console.warn("xmap GeoSphere", e && e.message); return null; });
+  if (geo && geo.length) await kv.put("xmap:geo", JSON.stringify({ at: Math.round(t0 / 1000), st: geo }), { expirationTtl: 3600 });
+  else { const o = JSON.parse((await kv.get("xmap:geo")) || "null"); geo = o && t0 / 1000 - o.at < 1800 ? o.st : []; }
   const met = await metarAll(h).catch((e) => { console.error("xmap METAR", e && e.message); return []; });
   const M = now.concat(geo);
   const seen = new Set(M.map((x) => Math.round(x.la * 50) + ":" + Math.round(x.lo * 35)));
@@ -183,7 +186,7 @@ export async function xstRun(env) {
 async function tawesAll(h, kv) {
   const meta = JSON.parse((await kv.get("ki:meta")) || "null");
   if (!meta) return [];
-  const j = await getJson(h, "https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=TL&station_ids=" + meta.map((x) => x[0]).join(","), 25000);
+  const j = await getJson(h, "https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=TL&station_ids=" + meta.map((x) => x[0]).join(","), 40000);
   const t = Date.parse((j.timestamps || [])[0]) / 1000, out = [];
   for (const f of j.features || []) {
     const id = String(f.properties.station), m = meta.find((x) => String(x[0]) === id), d = f.properties.parameters.TL && f.properties.parameters.TL.data, v = d && d[d.length - 1];
