@@ -2,7 +2,7 @@
 <html lang="de" class="locked">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-DEbu+QN8ttCHI/Iv/FUX4SuHncor97utTYKpWg4TKIo=' 'sha256-YKRgyMIA1EpWbjOueL5YyDgvNif/1iQhoRxLHqVq/HM=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-DEbu+QN8ttCHI/Iv/FUX4SuHncor97utTYKpWg4TKIo=' 'sha256-SzOHNoTCkbjyAWk3pIobsZkSB4vf+v5LxH0tPKtR+qo=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="127">
+<meta name="app-build" content="128">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Die Temperaturen auf der Regenradar-Karte sind jetzt echte Messwerte. Für jetzt und die letzten 3 Tage zeigt die Karte die Temperatur der Messstationen weltweit: GeoSphere, Landesstationen, MeteoSchweiz, ARSO, DMI, FMI und alle Flughäfen. Für die Bilder in der Zukunft bleibt die Vorhersage bei den Orten.">
+<meta name="app-notes" content="Neu: Aufgeräumt. Die Quellen-Texte stehen nicht mehr in den einzelnen Karten, sondern gesammelt ganz unten unter „Quellen“. Das ist immer eingeklappt und klappt nach 10 Minuten von selbst wieder zu. Beim Regenradar steht weiter, wann die letzte Messung kam.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -498,8 +498,13 @@ html.wall .upd{bottom:14px;z-index:3420}
 .nc-t{display:flex;justify-content:space-between;margin-top:6px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .nc-key{display:flex;gap:16px;margin-top:10px;font-size:13px;color:var(--muted)}
 .nc-src{margin:8px 0 0;font-size:12px;color:var(--muted)}
-/* Quellen-Texte: zuerst eingeklappt, ein Tippen auf „Quelle“ klappt alle auf (wird gemerkt) */
-html:not(.srcopen) .srcf{display:none!important}
+/* Quellen-Texte: nicht mehr in den Karten, sondern gesammelt ganz unten („Quellen“, eingeklappt) */
+.srcf,.srcbtn,#fnote{display:none!important}
+.qbtn{display:inline-flex;align-items:center;gap:6px;padding:8px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.qbtn span{display:inline-block;transition:transform .2s}
+.qbtn[aria-expanded="true"] span{transform:rotate(180deg)}
+.qbox h3{margin:14px 0 4px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.qbox p{margin:0}
 .srcbtn{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:4px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer;opacity:.9}
 .srcbtn::after{content:"▾";display:inline-block;transition:transform .2s}
 html.srcopen .srcbtn::after{transform:rotate(180deg)}
@@ -1063,7 +1068,7 @@ html.locked body>*:not(#gate):not(.moved){display:none!important}
    <div class="legend" id="legend"></div>
    <div class="rnote">
     <div id="rnr">
-    <p id="fresh"></p>
+    <p id="fresh"></p><p id="freshsrc" class="srcf"></p>
     <p id="fnote"></p>
     <button type="button" id="rmore" class="rmore" aria-expanded="false" aria-controls="rmorebox">Mehr Infos zum Radar <span aria-hidden="true">▾</span></button>
     <div id="rmorebox" hidden>
@@ -1179,8 +1184,13 @@ html.locked body>*:not(#gate):not(.moved){display:none!important}
 </main>
 
 <footer class="foot">
+ <button type="button" class="qbtn" id="qbtn" aria-expanded="false" aria-controls="qbox">Quellen <span aria-hidden="true">▾</span></button>
+ <div class="qbox" id="qbox" hidden>
+ <div id="qlist"></div>
+ <h3>Alle Datenquellen</h3>
  <p>Daten: Europäisches Zentrum für mittelfristige Wettervorhersage ECMWF (Vorhersage mit dem Modell IFS und KI-Modell AIFS, über Open-Meteo), Open-Meteo (Radar-Prognose, UV-Index und ICON-D2 des Deutschen Wetterdienstes), KachelmannWetter (stündliche Prognose für freigeschaltete Orte), LibreWXR (Radar weltweit, in Europa mit EUMETNET OPERA, teils NOAA Enterprise Rain Rate), RainViewer (Ersatz-Radar), Deutscher Wetterdienst (RADOLAN-Radar mit Radar-Vorhersage, Messwerte und Warnungen über Bright Sky), GeoSphere Austria (Warnungen und Messwerte), Copernicus CAMS über Open-Meteo (Luft und Pollen), BigDataCloud (Ortsname), EUMETSAT (Blitze vom Wettersatelliten MTG), Messwerte für die Treffer-Statistik von GeoSphere Austria und vom DWD. Temperatur- und Windkarte sowie Bergwetter: ECMWF IFS über Open-Meteo. Nullgrad- und Schneefallgrenze sowie die Vorhersage für die nächsten 2 Stunden: ICON des Deutschen Wetterdienstes über Open-Meteo. Zugbahnen von Gewittern: aus den Bildern des DWD-Radars und dem Nowcast von GeoSphere Austria berechnet. Radar „Österreich“: GeoSphere Austria (INCA-Nowcast, CC BY 4.0). Schneehöhe am Berg: GeoSphere Austria (SNOWGRID, CC BY 4.0). Warnungen anderer Länder: MeteoAlarm (EUMETNET, Regionsgrenzen CC BY 4.0, © EuroGeographics) und National Weather Service (USA), Übersetzung: MyMemory. Radar USA: NOAA NEXRAD über Iowa Environmental Mesonet. Radar Finnland: Ilmatieteen laitos (FMI, CC BY 4.0). Radar Niederlande: KNMI (CC BY 4.0). Radar Tschechien: ČHMÚ. Radar Kanada: Environment and Climate Change Canada (MSC GeoMet). Radar Japan: Japan Meteorological Agency.</p>
  <p>Karten und Bilder: © OpenStreetMap-Mitwirkende, Esri, Maxar, Earthstar Geographics, Sentinel-2 cloudless von EOX. Grenzen und Ortsnamen: Esri, Garmin, HERE. Wolken: Meteosat (EUMETSAT) über den Deutschen Wetterdienst.</p>
+ </div>
  <p>Version <span id="ver"></span></p>
  <p id="login-info"></p>
  <p><a href="#" id="wall-link">Wandanzeige</a> · <a href="#" id="upd-chk">Nach Updates suchen</a> · <a href="#" id="logout">Abmelden</a></p>
@@ -4097,12 +4107,13 @@ function atUse(d){
  atTrack(d,"at");
  atBgLoad();
 }
+/* Beim Radar bleibt kurz stehen, wann die letzten Daten kamen; woher sie kommen, steht unten bei „Quellen“ (#freshsrc) */
 function atFresh(d){
- const min=Math.round(Date.now()/60000-d.ref/60);
- if(d.sn&&d.sn.t0>d.ref){const m3=Math.round(Date.now()/60000-d.sn.t0/60);$("fresh").textContent="Letzte Messung: "+hmT(d.sn.t0)+" Uhr (vor "+Math.max(0,m3)+" Min., Europa-Radar mit Regenmessern), GeoSphere "+hmT(d.ref)+" Uhr, danach eigene Vorhersage";return}
+ const min=Math.round(Date.now()/60000-d.ref/60),fs=$("freshsrc");
+ if(d.sn&&d.sn.t0>d.ref){const m3=Math.round(Date.now()/60000-d.sn.t0/60);$("fresh").textContent="Letzte Messung: "+hmT(d.sn.t0)+" Uhr (vor "+Math.max(0,m3)+" Min.)";if(fs)fs.textContent="Letzte Messung: "+hmT(d.sn.t0)+" Uhr vom Europa-Radar mit Regenmessern, GeoSphere "+hmT(d.ref)+" Uhr, danach eigene Vorhersage.";return}
  const lx=atLxT>d.ref+60&&atBg.some(b=>b.lf),m2=Math.round(Date.now()/60000-atLxT/60);
- $("fresh").textContent=lx?"Letzte Messung: "+hmT(atLxT)+" Uhr (vor "+Math.max(0,m2)+" Min., Europa-Radar), GeoSphere "+hmT(d.ref)+" Uhr, danach Vorhersage":
-  "Letzte Messung: "+hmT(d.ref)+" Uhr"+(min>=0?" (vor "+min+" Min.)":"")+", danach Vorhersage";
+ $("fresh").textContent=lx?"Letzte Messung: "+hmT(atLxT)+" Uhr (vor "+Math.max(0,m2)+" Min.)":"Letzte Messung: "+hmT(d.ref)+" Uhr"+(min>=0?" (vor "+min+" Min.)":"");
+ if(fs)fs.textContent=lx?"Letzte Messung: "+hmT(atLxT)+" Uhr vom Europa-Radar, GeoSphere "+hmT(d.ref)+" Uhr, danach Vorhersage.":"Letzte Messung von GeoSphere, danach Vorhersage.";
 }
 /* Jede Minute: „Jetzt“ rückt auf das Bild der aktuellen Viertelstunde weiter, auch bevor ein neuer Lauf da ist */
 function atTick(){
@@ -5696,8 +5707,20 @@ $("pp").onclick=()=>{toggle();if(timer&&!wallOn)calmPin(true);if(wallOn){try{loc
 /* wo der Zug begann: davor an der Grenze anhalten (siehe fcEdge) */
 ["pointerdown","touchstart","mousedown"].forEach(ev=>$("sl").addEventListener(ev,()=>{slFrom=idx+(blT>0?.5:0)},{passive:true}));
 /* Quellen-Texte überall: ein Schalter für alle, gemerkt */
-try{if(localStorage.getItem("wetter-src")==="1")document.documentElement.classList.add("srcopen")}catch(e){}
-document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest(".srcbtn");if(!b)return;const o=document.documentElement.classList.toggle("srcopen");try{localStorage.setItem("wetter-src",o?"1":"0")}catch(x){}});
+/* Quellen ganz unten: immer zuerst eingeklappt; aufgeklappt zeigt es die Quellen jeder Karte (die Texte, die früher unter
+   „Quelle“ in den Karten standen) und alle Datenquellen. Klappt nach 10 Minuten von selbst wieder zu. */
+try{localStorage.removeItem("wetter-src")}catch(e){}
+{const b=$("qbtn"),box=$("qbox");let tm=0,iv=0;
+ const fill=()=>{const out=[],seen=new Set();
+  const add=(title,el)=>{const t=(el&&el.textContent||"").trim();if(!t||seen.has(t))return;seen.add(t);out.push("<h3>"+esc(title)+"</h3><p>"+esc(t)+"</p>")};
+  add("Aktuelles Wetter",$("hsrc"));
+  document.querySelectorAll("main section.card").forEach(sec=>{if(sec.hidden)return;const h=sec.querySelector("h2");const ti=h?h.textContent.trim():"";
+   if(sec.id==="sec-radar")add(ti||"Regenradar",$("fnote"));
+   sec.querySelectorAll(".srcf").forEach(el=>add(ti,el))});
+  $("qlist").innerHTML=out.join("")};
+ const set=o=>{box.hidden=!o;b.setAttribute("aria-expanded",o?"true":"false");clearTimeout(tm);clearInterval(iv);
+  if(o){fill();iv=setInterval(fill,60000);tm=setTimeout(()=>set(false),10*60000)}};
+ b.onclick=()=>set(box.hidden)}
 /* lange Texte unter dem Radar ein- und ausklappen (zuerst eingeklappt, wird gemerkt) */
 {const b=$("rmore"),box=$("rmorebox"),set=o=>{box.hidden=!o;b.setAttribute("aria-expanded",o?"true":"false");b.firstChild.textContent=o?"Weniger anzeigen ":"Mehr Infos zum Radar "};
  let o=false;try{o=localStorage.getItem("wetter-rmore")==="1"}catch(e){}set(o);
@@ -6848,7 +6871,7 @@ function renderAir(j){
   if(!any)h+='<p class="small">Pollendaten gibt es nur für Europa.</p>';
   else if(!rows.length)h+='<p class="small" style="margin-top:12px">Pollen: In den nächsten 24 Stunden ist kein nennenswerter Pollenflug zu erwarten.</p>';
   else{const bad=ptbBad();h+='<div class="pol">'+rows.map(([k,v])=>{const l=v<10?["gering","#7BC043"]:v<50?["mittel","#E8B923"]:v<200?["hoch","#F08A24"]:["sehr hoch","#E5484D"];return'<div class="pl"><span>'+POL[k]+(bad.has(k)?' <em class="pbad">stört dich</em>':"")+'</span><i style="--w:'+Math.min(100,Math.max(6,v/200*100)).toFixed(0)+"%;--c:"+l[1]+'"></i><b>'+l[0]+"</b></div>"}).join("")+"</div>"}
-  h+='<p class="small">Modelldaten des europäischen Copernicus-Dienstes (CAMS) über Open-Meteo. Pollen: höchster Wert der nächsten 24 Stunden.</p>';
+  h+='<p class="small srcf">Modelldaten des europäischen Copernicus-Dienstes (CAMS) über Open-Meteo. Pollen: höchster Wert der nächsten 24 Stunden.</p>';
   if(any)h+=ptbHtml(H,s0,String(c.time||T[s0]||"").slice(0,10));
   el.innerHTML=h;
  }
@@ -7325,7 +7348,7 @@ function renderAlpine(){
  if(fv.length)h+='<div class="pkl"><h3>Deine Berge</h3>'+fv.map(pkRow).join("")+"</div>";
  if(nr.length)h+='<div class="pkl"><h3>Gipfel in der Nähe</h3>'+nr.map(pkRow).join("")+"</div>";
  if(!h){sec.hidden=true;return}
- h+='<p class="small">Gipfel: Wettermodell ECMWF IFS über Open-Meteo. Nullgrad- und Schneefallgrenze: Modell ICON des Deutschen Wetterdienstes, weil ECMWF keine Schneefallgrenze liefert'+(alp&&alp.s&&alp.s.gs1sl?'; die Schneefallgrenze für die nächsten 2½ Tage kommt in Österreich vom 1-km-Modell von GeoSphere Austria':'')+'. Die Gipfelwerte sind auf die Höhe des Gipfels umgerechnet, am Gipfel selbst kann der Wind deutlich stärker sein. Schneehöhe in Österreich: Schneemodell SNOWGRID von GeoSphere Austria (1 km, einmal täglich), sonst Wettermodell. Das ist die Schneehöhe laut Modell, keine gemeldete Pistenhöhe der Skigebiete. Wo das Wettermodell keine Schneefallgrenze liefert, ist sie geschätzt: etwa 300 m unter der Nullgradgrenze. Mit dem Stern merkst du dir einen Berg.</p>';
+ h+='<p class="small srcf">Gipfel: Wettermodell ECMWF IFS über Open-Meteo. Nullgrad- und Schneefallgrenze: Modell ICON des Deutschen Wetterdienstes, weil ECMWF keine Schneefallgrenze liefert'+(alp&&alp.s&&alp.s.gs1sl?'; die Schneefallgrenze für die nächsten 2½ Tage kommt in Österreich vom 1-km-Modell von GeoSphere Austria':'')+'. Die Gipfelwerte sind auf die Höhe des Gipfels umgerechnet, am Gipfel selbst kann der Wind deutlich stärker sein. Schneehöhe in Österreich: Schneemodell SNOWGRID von GeoSphere Austria (1 km, einmal täglich), sonst Wettermodell. Das ist die Schneehöhe laut Modell, keine gemeldete Pistenhöhe der Skigebiete. Wo das Wettermodell keine Schneefallgrenze liefert, ist sie geschätzt: etwa 300 m unter der Nullgradgrenze. Mit dem Stern merkst du dir einen Berg.</p>';
  $("h-mtn").textContent=pk.length?"Berge und Schneefallgrenze":"Nullgrad- und Schneefallgrenze";
  el.innerHTML=h;sec.hidden=false;
 }
@@ -7471,7 +7494,7 @@ function renderKi(){
    h+='<div class="kil"><h3>KI-Prognose für die nächsten 24 Stunden</h3><p class="kin">Tiefstens <b>'+deg(mn.K)+"</b> gegen "+hh(mn)+" (Wettermodell: "+deg(mn.T)+"), höchstens <b>"+deg(mxx.K)+"</b> gegen "+hh(mxx)+" (Wettermodell: "+deg(mxx.T)+").</p>"+kiChart(ki.fc)+'<div class="slk"><span><i style="background:#8FA2BA"></i>Wettermodell</span><span><i style="background:#8E5BEA"></i>Mit KI-Korrektur</span></div></div>';
   }
  }else h+='<p class="small">Im Test war die Korrektur nicht besser als das Wettermodell selbst ('+(better>0?"nur "+better+" %":"kein Vorteil")+"). Deshalb zeigt die KI hier keine eigene Prognose. Mit mehr unterschiedlichen Wetterlagen lernt sie dazu.</p>";
- h+='<p class="small">Gelernt wird mit den Werten des Wettermodells ECMWF IFS (über Open-Meteo) und den Messwerten '+(ki.src==="Deutscher Wetterdienst"?"des Deutschen Wetterdienstes":"von "+esc(ki.src||"der Station"))+". Die Temperatur oben in der App bleibt die von Kachelmann bzw. dem Wettermodell, die KI-Korrektur steht hier zum Vergleich.</p>";
+ h+='<p class="small srcf">Gelernt wird mit den Werten des Wettermodells ECMWF IFS (über Open-Meteo) und den Messwerten '+(ki.src==="Deutscher Wetterdienst"?"des Deutschen Wetterdienstes":"von "+esc(ki.src||"der Station"))+". Die Temperatur oben in der App bleibt die von Kachelmann bzw. dem Wettermodell, die KI-Korrektur steht hier zum Vergleich.</p>";
  el.innerHTML=h;sec.hidden=false;
 }
 
@@ -7525,7 +7548,7 @@ async function loadIce(){
   el.innerHTML=(lvl?'<span class="ice-b" style="--c:'+C[lvl]+'">'+B[lvl]+"</span>":"")+'<p class="ice-l">'+line+'</p><p class="ice-s">'+sub+'</p><div class="ice-g">'+
    tile("Tiefstwert (2 m)",deg(tmin)+'<small style="font-size:12px;font-weight:500;color:var(--muted)"> '+(+T[imin].slice(11,13))+" Uhr</small>")+
    (gmin!=null?tile("Am Boden",deg(gmin)):"")+tile("Neuschnee 24 h",fmt(sn24)+" cm"+(snR&&snR.hi-snR.lo>=1?'<small class="ksp" style="display:block">Modelle '+fmt(snR.lo)+"–"+fmt(snR.hi)+" cm</small>":""))+tile("Schneehöhe",sdcm+" cm"+(sN?'<small class="ksp" style="display:block">'+esc(sN.short)+"</small>":""))+
-   '</div><p class="small">Glätte und Frost: Einschätzung aus dem Wettermodell (Open-Meteo), Temperatur in 2 m Höhe und am Boden, Niederschlag und Taupunkt. Neuschnee: Mitte aus '+(snR?snR.n:"mehreren")+' Wettermodellen. Schneehöhe: '+(sN?esc(sN.src):"Wettermodell")+'. Ersetzt keine amtliche Warnung.</p>';
+   '</div><p class="small srcf">Glätte und Frost: Einschätzung aus dem Wettermodell (Open-Meteo), Temperatur in 2 m Höhe und am Boden, Niederschlag und Taupunkt. Neuschnee: Mitte aus '+(snR?snR.n:"mehreren")+' Wettermodellen. Schneehöhe: '+(sN?esc(sN.src):"Wettermodell")+'. Ersetzt keine amtliche Warnung.</p>';
   sec.hidden=false;q.done();
   iceState={lvl,short:lvl>=2?B[lvl]+(at!=null?" ab "+(+T[at].slice(11,13))+" Uhr":""):lvl===1?"Frost bis "+deg(tmin):sn24>=0.5?fmt(sn24)+" cm Neuschnee":""};
  }catch(e){if(my===iceSeq&&q.ok()&&!q.keep()){sec.hidden=true;iceState=null}}
@@ -8084,7 +8107,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=126,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=127,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */
