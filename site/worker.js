@@ -11,6 +11,7 @@ import { bfSnow } from "./snow.js";
 import { plServe, plEnsure } from "./places.js";
 import { bfNow, bfVf } from "./verify.js";
 import { xstRun, bfXst, bfXmap } from "./xst.js";
+import { bfTn, tnPrewarm } from "./tnow.js";
 const COOKIE = "wt";
 const PAGE = new Set(["/", "/index.html"]);
 const SEC = {
@@ -1025,6 +1026,11 @@ async function bfServe(req, env, url) {
     /* Schneehöhe am Ort, selbst berechnet (siehe site/snow.js) */
     if (url.pathname === "/bf/snow") return new Response(await bfSnow(Math.round(+url.searchParams.get("la") * 100) / 100, Math.round(+url.searchParams.get("lo") * 100) / 100, { tfetch }, env.GM, +url.searchParams.get("el")), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=600" } });
     /* Jetzt-Korrektur und eigene Treffer-Kontrolle (siehe site/verify.js), genau je Ort (0,01°) */
+    if (url.pathname === "/bf/tn") {
+      const la2 = Math.round(+url.searchParams.get("la") * 100) / 100, lo2 = Math.round(+url.searchParams.get("lo") * 100) / 100;
+      if (!isFinite(la2) || !isFinite(lo2)) return new Response('{"ok":0}', { status: 400 });
+      return new Response(await bfTn(la2, lo2, env.GM, { tfetch }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+    }
     if (url.pathname === "/bf/xmap") return new Response(await bfXmap(url, env.GM), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=120" } });
     if (url.pathname === "/bf/xst") {
       const la2 = Math.round(+url.searchParams.get("la") * 100) / 100, lo2 = Math.round(+url.searchParams.get("lo") * 100) / 100;
@@ -1078,6 +1084,8 @@ export default {
     /* Kartenbilder des Radars vorladen */
     if (mi % 5 === 1) ctx.waitUntil(tpPrewarm(env).catch((e) => console.error("tpPrewarm", e && e.message)));
     /* zusätzliche Messstationen der Bundesländer (NÖ, OÖ, Tirol) alle 10 Minuten (siehe site/xst.js) */
+    /* Temperatur jetzt für die zuletzt gefragten Orte vorab rechnen (siehe site/tnow.js), 2 Minuten nach den Stationen */
+    if (mi % 5 === 4) ctx.waitUntil(tnPrewarm(env).catch((e) => console.error("tnPrewarm", e && e.message)));
     if (mi % 10 === 7) ctx.waitUntil(xstRun(env).catch((e) => console.error("xstRun", e && e.message)));
     /* Ortsnamen für die Karte einmalig aufbereiten (siehe site/places.js) */
     if (mi % 5 === 0) ctx.waitUntil(plEnsure(env).catch((e) => console.error("plEnsure", e && e.message)));

@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-DEbu+QN8ttCHI/Iv/FUX4SuHncor97utTYKpWg4TKIo=' 'sha256-km+fT7OvSc0gLzNS4I4DfbgATm11PUeIPo9YCXV33zE=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-DEbu+QN8ttCHI/Iv/FUX4SuHncor97utTYKpWg4TKIo=' 'sha256-/dc1iFg75852N9LLWsbVXVzk73ZFnlFmlA1XzxLtzPs=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="129">
+<meta name="app-build" content="130">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Neues Design „Himmelsfenster“. Die Farben des aktuellen Himmels laufen hinter der ganzen App weiter (Nacht tiefblau, Sonne hellblau, abends Abendrot), die Karten sind durchscheinende Glasflächen, unten schwebt die Leiste. Die Temperatur oben kommt nicht mehr von Kachelmann, sondern aus der eigenen Vorhersage, an den Messstationen ausgerichtet. Lernende Korrektur und die Zeiten der nächsten Wetterläufe stehen jetzt unten bei „Quellen“.">
+<meta name="app-notes" content="Neu: Die Temperatur oben ist sofort an den Messstationen ausgerichtet. Der Server rechnet sie für deine Orte alle 5 Minuten im Voraus, die App holt sie in einem Augenblick. Beim Öffnen steht außerdem gleich der letzte angepasste Wert da, bis der neue kommt.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -6176,6 +6176,9 @@ async function klSnap(){
    Nähe etwas meldet, zählt das Wettermodell (Open-Meteo best_match). Am 9.11.2026 mittags (Hochnebel um Linz) trafen
    ECMWF 59 %, das ECMWF-KI-Modell 55 %, der Mittelwert aller Modelle 55 % und best_match (ICON-D2) 77 % der Stationen. */
 let tnRes=null,tnBusy=false,tnFail=0,tnSeq=0;
+/* zuletzt angepasste Temperatur merken: beim Öffnen sofort zeigen (höchstens 30 Minuten alt), bis die neue da ist */
+try{const o=JSON.parse(localStorage.getItem("wetter-tn")||"null");if(o&&Date.now()-o.at<30*60000)tnRes=o}catch(e){}
+const tnSave=()=>{try{if(tnRes)localStorage.setItem("wetter-tn",JSON.stringify(tnRes))}catch(e){}};
 const tnMem={};
 function tnNow(){const g=tnRes;return g&&g.k===PK()&&Date.now()-g.at<30*60000?g:null}
 const tnT=()=>{const g=tnNow();return g&&g.T!=null?g:null};
@@ -6282,6 +6285,16 @@ async function loadTn(force){
   /* Alles gleichzeitig anfragen (früher nacheinander und erst nach der Vorhersage, das dauerte mehrere Sekunden):
      Land, Stationen (GeoSphere, DWD, Flughäfen), INCA am Ort und an den nächsten GeoSphere-Stationen, Geländehöhe, Modell */
   const soft=p=>p.catch(e=>{console.error(e);return null});
+  /* zuerst der schnelle Wert vom eigenen Server (dort im Voraus berechnet, siehe site/tnow.js); die App rechnet danach
+     selbst weiter für den Himmel (Bewölkung) und als Ersatz, falls der Server nichts hat */
+  const srvP=(AT_SRV?getJ(location.origin+"/bf/tn?la="+la.toFixed(3)+"&lo="+lo.toFixed(3),6000).catch(()=>null):Promise.resolve(null)).then(srv=>{
+   if(!(srv&&srv.ok&&Date.now()/1000-srv.at<15*60))return null;
+   if(my===tnSeq&&PK()===k&&tnBusy){
+    const prev=tnRes&&tnRes.k===k?tnRes:null,hs=srv.hk?", Höhe des Orts ausgeglichen ("+(srv.hk>0?"+":"−")+String(Math.abs(srv.hk)).replace(".",",")+" °C)":"";
+    tnRes={k,T:srv.T,txt:srv.n?srv.src+", an "+srv.n+" Messstation"+(srv.n===1?"":"en")+" angepasst"+hs:srv.src+" (keine Messstation in der Nähe)",at:Date.now(),n:srv.n,bias:srv.bias,sky:prev&&prev.sky,sdesc:prev&&prev.sdesc,day:prev&&prev.day,cc:prev&&prev.cc,srv:1};
+    tnSave();tnApply(true);
+   }
+   return srv});
   const ccP=soft(placeCC()).then(x=>(x&&x.cc)||ccNow()||"");
   const inAT=inBox2([46.3,49.1,9.5,17.2]),inDE=inBox2([47.2,55.1,5.8,15.1]);
   const dl=.0045,dn=.0067,GL=[],GO=[];for(const a of[-1,0,1])for(const b of[-1,0,1]){GL.push((la+a*dl).toFixed(4));GO.push((lo+b*dn).toFixed(4))}
@@ -6344,7 +6357,12 @@ async function loadTn(force){
   let txt=n?src+", an "+n+" "+nw+(n===1?"":"en")+" angepasst":src+" (keine Messstation in der Nähe)";
   if(hk)txt+=", Höhe des Orts ausgeglichen ("+(hk>0?"+":"−")+String(Math.abs(Math.round(hk*10)/10)).replace(".",",")+" °C)";
   if(sky)txt+=" · Himmel jetzt: "+skySrc;
-  tnRes={k,T:n||!kcActive()?base+bias:null,txt,at:Date.now(),n,bias,sky,sdesc,day,cc:ccv};tnFail=0;tnApply(true);
+  const srv=await Promise.race([srvP,new Promise(r=>setTimeout(()=>r(null),1500))]);
+  /* Temperatur vom Server bevorzugen (gleiches Verfahren, aber mit mehr Stationen und ohne Wartezeit), damit nichts springt */
+  if(srv)tnRes={k,T:srv.T,txt:tnRes&&tnRes.srv?tnRes.txt:txt,at:Date.now(),n:srv.n,bias:srv.bias,sky,sdesc,day,cc:ccv,srv:1};
+  else tnRes={k,T:n||!kcActive()?base+bias:null,txt,at:Date.now(),n,bias,sky,sdesc,day,cc:ccv};
+  if(sky&&tnRes.txt.indexOf("Himmel jetzt")<0)tnRes.txt+=" · Himmel jetzt: "+skySrc;
+  tnFail=0;tnSave();tnApply(true);
  }catch(e){console.error(e);tnFail=Date.now()}
  finally{if(my===tnSeq)tnBusy=false}
 }
@@ -8161,7 +8179,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=128,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=129,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */

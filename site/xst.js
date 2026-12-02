@@ -165,7 +165,7 @@ export async function xstRun(env) {
   const M = now.concat(geo);
   const seen = new Set(M.map((x) => Math.round(x.la * 50) + ":" + Math.round(x.lo * 35)));
   for (const o of met) if (!seen.has(Math.round(o.la * 50) + ":" + Math.round(o.lo * 35))) M.push(o);
-  await kv.put("xmap:now", JSON.stringify({ at: Math.round(t0 / 1000), st: M.map((o) => [o.id, o.n, o.la, o.lo, o.T, o.t, o.src]) }), { expirationTtl: 3 * 3600 });
+  await kv.put("xmap:now", JSON.stringify({ at: Math.round(t0 / 1000), st: M.map((o) => [o.id, o.n, o.la, o.lo, o.T, o.t, o.src, o.h == null ? null : o.h]) }), { expirationTtl: 3 * 3600 });
   now.push(...geo);
   /* Verlauf: Temperatur zu jeder vollen Stunde (Wert, der höchstens 15 Minuten von der vollen Stunde entfernt gemessen wurde) */
   const H = JSON.parse((await kv.get("xst:hist")) || '{"ts":[],"v":{}}'), hr = Math.round(t0 / 3600000) * 3600;
@@ -202,11 +202,11 @@ async function metarAll(h) {
   const txt = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text();
   const L = txt.split("\n"), hi = L.findIndex((l) => l.startsWith("raw_text"));
   if (hi < 0) throw new Error("METAR Kopf");
-  const H = L[hi].split(","), iS = H.indexOf("station_id"), iT = H.indexOf("observation_time"), iLa = H.indexOf("latitude"), iLo = H.indexOf("longitude"), iC = H.indexOf("temp_c"), now = Date.now() / 1000, out = [];
+  const H = L[hi].split(","), iS = H.indexOf("station_id"), iT = H.indexOf("observation_time"), iLa = H.indexOf("latitude"), iLo = H.indexOf("longitude"), iC = H.indexOf("temp_c"), iE = H.indexOf("elevation_m"), now = Date.now() / 1000, out = [];
   for (const l of L.slice(hi + 1)) {
     const c = l.split(","), T = parseFloat(c[iC]), la = +c[iLa], lo = +c[iLo], t = Date.parse(c[iT]) / 1000;
     if (!isFinite(T) || !isFinite(la) || !isFinite(lo) || !isFinite(t) || now - t > 7200) continue;
-    out.push({ id: "mt:" + c[iS], n: c[iS], la: Math.round(la * 1e4) / 1e4, lo: Math.round(lo * 1e4) / 1e4, T, t, src: "Flughafen" });
+    out.push({ id: "mt:" + c[iS], n: c[iS], la: Math.round(la * 1e4) / 1e4, lo: Math.round(lo * 1e4) / 1e4, h: iE >= 0 && c[iE] !== "" && isFinite(+c[iE]) ? +c[iE] : null, T, t, src: "Flughafen" });
   }
   return out;
 }
