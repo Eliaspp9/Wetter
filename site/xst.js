@@ -186,8 +186,10 @@ export async function xstRun(env) {
 async function tawesAll(h, kv) {
   const meta = JSON.parse((await kv.get("ki:meta")) || "null");
   if (!meta) return [];
-  const j = await getJson(h, "https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=TL&station_ids=" + meta.map((x) => x[0]).join(","), 40000);
-  const t = Date.parse((j.timestamps || [])[0]) / 1000, out = [];
+  /* ohne Zwischenspeicher abrufen: sonst lieferte Cloudflare stundenlang denselben alten Stand (gesehen am 3.12.2026) */
+  const r = await fetch("https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=TL&station_ids=" + meta.map((x) => x[0]).join(","), { signal: AbortSignal.timeout(40000), cache: "no-store" });
+  if (!r.ok) throw new Error("GeoSphere " + r.status);
+  const j = await r.json(), ts = j.timestamps || [], t = Date.parse(ts[ts.length - 1]) / 1000, out = [];
   for (const f of j.features || []) {
     const id = String(f.properties.station), m = meta.find((x) => String(x[0]) === id), d = f.properties.parameters.TL && f.properties.parameters.TL.data, v = d && d[d.length - 1];
     if (!m || v == null || !isFinite(t)) continue;

@@ -77,10 +77,23 @@ async function compute(la, lo, kv, h) {
     }
   }
   if (base == null) return { ok: 0 };
-  let num = 0, den = 0, n = 0;
-  st.forEach((x, i) => { if (bs[i] == null) return; const dh = he != null ? Math.abs(x.h - he) : 0, w = 1 / Math.pow(x.d + 5, 2) * Math.exp(-Math.pow(dh / 250, 2)); num += w * (x.T - bs[i]); den += w; n++; });
-  const bias = den ? Math.max(-6, Math.min(6, num / (den + 1 / 900))) : 0;
-  return { ok: 1, at: Math.round(now / 1000), T: Math.round((base + bias) * 100) / 100, n, src, hk: Math.round(hk * 10) / 10, bias: Math.round(bias * 100) / 100, st: st.filter((x, i) => bs[i] != null).map((x) => x.n + " (" + x.src + ", " + Math.round(x.d) + " km)") };
+  /* Messungen in der Nähe zählen am meisten: Mittel der Stationen (auf die Höhe des Orts umgerechnet, höchstens ±1,5 °C),
+     dazu nur ein Teil dessen, was INCA bzw. das Modell am Ort anders sieht als an den Stationen (z. B. kalte Senke).
+     Nahe Station (unter 5 km): 30 % davon, je weiter die nächste Station, desto mehr (ab 35 km ganz).
+     Grund: Am 3.12.2026 früh zeigte INCA am Ort −9,6 °C, die Stationen rundherum aber −6 bis −8 °C. */
+  let sw = 0, sT = 0, sI = 0, n = 0, dmin = 99;
+  st.forEach((x, i) => {
+    if (bs[i] == null) return;
+    const dh = he != null ? Math.abs(x.h - he) : 0, w = 1 / Math.pow(x.d + 5, 2) * Math.exp(-Math.pow(dh / 250, 2));
+    const lap = he != null ? Math.max(-1.5, Math.min(1.5, 0.0065 * (x.h - he))) : 0;
+    sw += w; sT += w * (x.T + lap); sI += w * bs[i]; n++; dmin = Math.min(dmin, x.d);
+  });
+  let T = base, bias = 0;
+  if (sw) {
+    const Tst = sT / sw, A = Math.max(-4, Math.min(4, base - sI / sw)), f = 0.3 + 0.7 * Math.max(0, Math.min(1, (dmin - 5) / 30));
+    T = Tst + f * A; bias = T - base;
+  }
+  return { ok: 1, at: Math.round(now / 1000), T: Math.round(T * 100) / 100, n, src, hk: Math.round(hk * 10) / 10, bias: Math.round(bias * 100) / 100, st: st.filter((x, i) => bs[i] != null).map((x) => x.n + " (" + x.src + ", " + Math.round(x.d) + " km)") };
 }
 
 export async function bfTn(la, lo, kv, h) {

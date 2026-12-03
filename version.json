@@ -1,1 +1,1 @@
-{"b": 131, "v": "1.0", "n": "Neu: Die gemessene Temperatur steht oben jetzt auch dann sofort, wenn die Vorhersage noch lädt (zum Beispiel am Morgen beim ersten Öffnen)."}
+{"b": 132, "v": "1.0", "n": "Neu: Die Temperatur oben richtet sich jetzt stärker nach den Messstationen in deiner Nähe. Außerdem kamen die GeoSphere-Stationen für die Karte und die Temperatur teils veraltet an, das ist behoben."}
