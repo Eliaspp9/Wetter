@@ -167,19 +167,28 @@ export async function xstRun(env) {
   for (const o of met) if (!seen.has(Math.round(o.la * 50) + ":" + Math.round(o.lo * 35))) M.push(o);
   await kv.put("xmap:now", JSON.stringify({ at: Math.round(t0 / 1000), st: M.map((o) => [o.id, o.n, o.la, o.lo, o.T, o.t, o.src, o.h == null ? null : o.h]) }), { expirationTtl: 3 * 3600 });
   now.push(...geo);
-  /* Verlauf: Temperatur zu jeder vollen Stunde (Wert, der höchstens 15 Minuten von der vollen Stunde entfernt gemessen wurde) */
-  const H = JSON.parse((await kv.get("xst:hist")) || '{"ts":[],"v":{}}'), hr = Math.round(t0 / 3600000) * 3600;
-  if (Math.abs(t0 / 1000 - hr) <= 15 * 60 && !H.ts.includes(hr)) {
-    H.ts.push(hr);
-    const keep = H.ts.length - 72;
-    for (const o of now) { const a = (H.v[o.id] = H.v[o.id] || []); while (a.length < H.ts.length - 1) a.push(null); a.push(Math.abs(o.t - hr) <= 15 * 60 ? o.T : null); }
-    for (const id of Object.keys(H.v)) { const a = H.v[id]; while (a.length < H.ts.length) a.push(null); if (keep > 0) a.splice(0, keep); if (a.every((v) => v == null)) delete H.v[id]; }
-    if (keep > 0) H.ts.splice(0, keep);
-    await kv.put("xst:hist", JSON.stringify(H), { expirationTtl: 4 * 86400 });
+  /* Verlauf: Temperatur zu jeder vollen Stunde der letzten 3 Tage. Jeder Wert kommt in die Stunde, zu der er gemessen
+     wurde (höchstens 15 Minuten daneben), egal bei welchem Durchlauf er ankommt (manche Quellen liefern mit 20 bis 40
+     Minuten Verspätung; früher wurde nur beim ersten Durchlauf je Stunde gespeichert, dadurch fehlten die meisten). */
+  const H = JSON.parse((await kv.get("xst:hist")) || '{"ts":[],"v":{}}'), cur = Math.floor(t0 / 3600000) * 3600;
+  let last = H.ts.length ? H.ts[H.ts.length - 1] : cur - 3600;
+  while (last < cur) { last += 3600; H.ts.push(last); }
+  const keep = H.ts.length - 72;
+  if (keep > 0) { H.ts.splice(0, keep); for (const id of Object.keys(H.v)) H.v[id].splice(0, keep); }
+  const ix = new Map(H.ts.map((t, i) => [t, i]));
+  let put = 0;
+  for (const o of now) {
+    const slot = Math.round(o.t / 3600) * 3600, i = ix.get(slot);
+    if (i == null || Math.abs(o.t - slot) > 15 * 60 || o.T == null) continue;
+    const a = (H.v[o.id] = H.v[o.id] || []);
+    while (a.length < H.ts.length) a.push(null);
+    if (a[i] == null) { a[i] = o.T; put++; }
   }
+  for (const id of Object.keys(H.v)) { const a = H.v[id]; while (a.length < H.ts.length) a.push(null); if (a.length > H.ts.length) a.splice(0, a.length - H.ts.length); if (a.every((v) => v == null)) delete H.v[id]; }
+  await kv.put("xst:hist", JSON.stringify(H), { expirationTtl: 4 * 86400 });
   const cnt = {};
   for (const o of now) cnt[o.src] = (cnt[o.src] || 0) + 1;
-  console.log("Zusatzstationen:", now.length, JSON.stringify(cnt), Date.now() - t0, "ms");
+  console.log("Zusatzstationen:", now.length, JSON.stringify(cnt), "Verlauf neu:", put, Date.now() - t0, "ms");
 }
 
 /* alle GeoSphere-Stationen (TAWES) mit dem neuesten Wert */

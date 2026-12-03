@@ -106,10 +106,14 @@ export async function bfNow(la, lo, h, kv) {
     if (S && S.last) {
       /* eigene Treffer-Kontrolle: gemerkte Vorhersagen gegen die Messung */
       const V = kv ? JSON.parse((await kv.get("vf:" + pk(la, lo))) || "[]") : [], now = Date.now() / 1000;
-      const se = BK.map(() => 0), sn = BK.map(() => 0);
-      for (const s of V) s.T.forEach((v, i) => { const u = s.h0 + i * 3600, o = S.pts.get(u); if (v == null || o == null || u > now) return; const b = bucket(i); if (b < 0) return; se[b] += v - o; sn[b]++; });
-      const bias = se.map((e, b) => (sn[b] >= 12 ? Math.max(-2.5, Math.min(2.5, Math.round(((e / sn[b]) * sn[b]) / (sn[b] + 24) * 100) / 100)) : 0));
-      out = { ok: 1, st: { n: S.st.n, d: Math.round(S.st.d * 10) / 10, h: S.st.h, src: S.st.src }, el, T: Math.round(S.last.T * 10) / 10, t: S.last.t, b: bias, nb: sn, bk: BK };
+      /* zusätzlich nach Tageszeit getrennt (tagsüber 8 bis 18 Uhr Ortszeit oder nachts): im Winter liegt die Vorhersage
+         z. B. am Nachmittag oft zu warm, in der Nacht weniger (gesehen Ende November 2026: nachmittags +1 °C) */
+      const tz = Math.round(lo / 15) * 3600, part = (u) => { const hh = new Date((u + tz) * 1000).getUTCHours(); return hh >= 8 && hh < 18 ? 1 : 0; };
+      const se = BK.map(() => 0), sn = BK.map(() => 0), pe = [0, 0, 0, 0, 0, 0, 0, 0], pn = [0, 0, 0, 0, 0, 0, 0, 0];
+      for (const s of V) s.T.forEach((v, i) => { const u = s.h0 + i * 3600, o = S.pts.get(u); if (v == null || o == null || u > now) return; const b = bucket(i); if (b < 0) return; se[b] += v - o; sn[b]++; const k = b * 2 + part(u); pe[k] += v - o; pn[k]++; });
+      const shrink = (e, n) => (n >= 12 ? Math.max(-2.5, Math.min(2.5, Math.round((e / (n + 24)) * 100) / 100)) : 0);
+      const bias = se.map((e, b) => shrink(e, sn[b])), bp = pe.map((e, k) => (pn[k] >= 12 ? shrink(e, pn[k]) : bias[k >> 1]));
+      out = { ok: 1, st: { n: S.st.n, d: Math.round(S.st.d * 10) / 10, h: S.st.h, src: S.st.src }, el, T: Math.round(S.last.T * 10) / 10, t: S.last.t, b: bias, nb: sn, bk: BK, bp, tz };
     }
   }
   const txt = JSON.stringify(out);
