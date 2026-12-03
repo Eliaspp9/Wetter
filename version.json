@@ -1,1 +1,1 @@
-{"b": 130, "v": "1.0", "n": "Neu: Die Temperatur oben ist sofort an den Messstationen ausgerichtet. Der Server rechnet sie für deine Orte alle 5 Minuten im Voraus, die App holt sie in einem Augenblick. Beim Öffnen steht außerdem gleich der letzte angepasste Wert da, bis der neue kommt."}
+{"b": 131, "v": "1.0", "n": "Neu: Die gemessene Temperatur steht oben jetzt auch dann sofort, wenn die Vorhersage noch lädt (zum Beispiel am Morgen beim ersten Öffnen)."}
