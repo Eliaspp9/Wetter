@@ -13,6 +13,7 @@ import { bfNow, bfVf } from "./verify.js";
 import { xstRun, bfXst, bfXmap } from "./xst.js";
 import { bfTn, tnPrewarm } from "./tnow.js";
 import { bfLw } from "./lawine.js";
+import { bfSnowX } from "./snowx.js";
 const COOKIE = "wt";
 const PAGE = new Set(["/", "/index.html"]);
 const SEC = {
@@ -1041,6 +1042,8 @@ async function bfServe(req, env, url) {
     if (url.pathname === "/bf/rq") return await bfRQ(la, lo, env);
     /* KI-Vorhersage genau für den Ort (auf etwa 1 km gerundet, wegen der Höhe in den Bergen); gelernt wird je Gegend */
     /* Schneehöhe am Ort, selbst berechnet (siehe site/snow.js) */
+    /* Schneehöhe in Deutschland und der Schweiz: gemessen, mit Wettermodellen dazwischen (siehe site/snowx.js) */
+    if (url.pathname === "/bf/snx") { const el = url.searchParams.get("el"); return new Response(await bfSnowX(Math.round(+url.searchParams.get("la") * 100) / 100, Math.round(+url.searchParams.get("lo") * 100) / 100, el != null && el !== "" && isFinite(+el) ? +el : null, env.GM, { tfetch }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=600" } }); }
     if (url.pathname === "/bf/snow") return new Response(await bfSnow(Math.round(+url.searchParams.get("la") * 100) / 100, Math.round(+url.searchParams.get("lo") * 100) / 100, { tfetch }, env.GM, +url.searchParams.get("el")), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=600" } });
     /* Jetzt-Korrektur und eigene Treffer-Kontrolle (siehe site/verify.js), genau je Ort (0,01°) */
     if (url.pathname === "/bf/tn") {
