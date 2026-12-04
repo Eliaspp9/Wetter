@@ -19,8 +19,8 @@ async function compute(la, lo, kv, h) {
   if (!E) {
     const dl = 0.0045, dn = 0.0067, GL = [], GO = [];
     for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { GL.push((la + a * dl).toFixed(4)); GO.push((lo + b * dn).toFixed(4)); }
-    const r = await h.tfetch("https://api.open-meteo.com/v1/elevation?latitude=" + GL.join(",") + "&longitude=" + GO.join(","), 8000);
-    const j = r.ok ? await r.json() : null;
+    let j = null;
+    try { const r = await h.tfetch("https://api.open-meteo.com/v1/elevation?latitude=" + GL.join(",") + "&longitude=" + GO.join(","), 8000); j = r.ok ? await r.json() : null; } catch (e) {}
     E = j && Array.isArray(j.elevation) ? j.elevation : [];
     if (E.length === 9) await kv.put(ek, JSON.stringify(E), { expirationTtl: 60 * 86400 });
   }
@@ -42,8 +42,10 @@ async function compute(la, lo, kv, h) {
   let base = null, bs = [], src = "", hk = 0;
   if (inAT(la, lo)) {
     const pts = [[la, lo]].concat(st.map((x) => [x.la, x.lo]));
-    const r = await h.tfetch("https://dataset.api.hub.geosphere.at/v1/timeseries/forecast/nowcast-v1-15min-1km?parameters=t2m&output_format=geojson&" + pts.map((p) => "lat_lon=" + p[0].toFixed(4) + "," + p[1].toFixed(4)).join("&"), 20000);
-    if (r.ok) {
+    /* antwortet INCA nicht in 8 Sekunden, weiter mit Open-Meteo (unten) statt ganz ohne Wert */
+    let r = null;
+    try { r = await h.tfetch("https://dataset.api.hub.geosphere.at/v1/timeseries/forecast/nowcast-v1-15min-1km?parameters=t2m&output_format=geojson&" + pts.map((p) => "lat_lon=" + p[0].toFixed(4) + "," + p[1].toFixed(4)).join("&"), 8000); } catch (e) { r = null; }
+    if (r && r.ok) {
       const j = await r.json(), ts = (j.timestamps || []).map((x) => Date.parse(x));
       const v = (j.features || []).map((f) => {
         const d = f.properties && f.properties.parameters && f.properties.parameters.t2m && f.properties.parameters.t2m.data;
@@ -61,8 +63,9 @@ async function compute(la, lo, kv, h) {
   }
   if (base == null) {
     const pts = [{ la, lo, h: he }].concat(st);
-    const r = await h.tfetch("https://api.open-meteo.com/v1/forecast?latitude=" + pts.map((p) => p.la.toFixed(4)).join(",") + "&longitude=" + pts.map((p) => p.lo.toFixed(4)).join(",") + "&elevation=" + pts.map((p) => (p.h == null ? "nan" : Math.round(p.h))).join(",") + "&minutely_15=temperature_2m&past_minutely_15=4&forecast_minutely_15=4&timezone=GMT", 15000);
-    if (r.ok) {
+    let r = null;
+    try { r = await h.tfetch("https://api.open-meteo.com/v1/forecast?latitude=" + pts.map((p) => p.la.toFixed(4)).join(",") + "&longitude=" + pts.map((p) => p.lo.toFixed(4)).join(",") + "&elevation=" + pts.map((p) => (p.h == null ? "nan" : Math.round(p.h))).join(",") + "&minutely_15=temperature_2m&past_minutely_15=4&forecast_minutely_15=4&timezone=GMT", 15000); } catch (e) { r = null; }
+    if (r && r.ok) {
       const jj = await r.json(), A = Array.isArray(jj) ? jj : [jj];
       const v = A.map((x) => {
         const m = x && x.minutely_15;

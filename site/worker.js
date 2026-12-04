@@ -12,6 +12,7 @@ import { plServe, plEnsure } from "./places.js";
 import { bfNow, bfVf } from "./verify.js";
 import { xstRun, bfXst, bfXmap } from "./xst.js";
 import { bfTn, tnPrewarm } from "./tnow.js";
+import { bfLw } from "./lawine.js";
 const COOKIE = "wt";
 const PAGE = new Set(["/", "/index.html"]);
 const SEC = {
@@ -360,7 +361,7 @@ async function pcPrewarm(env) {
   const hot = JSON.parse((await env.GM.get("pc:hot")) || "{}"), now = Date.now() / 1000;
   let n = 0;
   for (const [h, e] of Object.entries(hot)) {
-    if (now - e.used > 6 * 3600 || n >= 30) continue;
+    if (now - e.used > 14 * 3600 || n >= 30) continue;
     const m = await env.GM.getWithMetadata("pc:" + h, { type: "stream" });
     try { if (m.value) await m.value.cancel(); } catch (x) {}
     if (m.metadata && now - m.metadata.at < pcTtl(e.u) - 90) continue;
@@ -396,7 +397,7 @@ async function preServe(req, env, ctx) {
   let done = false;
   await Promise.race([all.then(() => { done = true; }), new Promise((r) => setTimeout(r, PRE_MS))]);
   if (!done) {
-    const slow = L.filter((u) => !out[u]).map((u) => { try { return new URL(u).hostname + new URL(u).pathname.slice(0, 40); } catch (e) { return "?"; } });
+    const slow = L.filter((u) => !out[u] && !/^https:\/\/wetter\./.test(u)).map((u) => { try { return new URL(u).hostname + new URL(u).pathname.slice(0, 40); } catch (e) { return "?"; } });
     console.log("Paket nach " + (Date.now() - t0) + " ms ohne: " + slow.join(", "));
     try { if (ctx) ctx.waitUntil(all.catch(() => {})); } catch (e) {}
   }
@@ -956,8 +957,11 @@ async function omPrewarm(env) {
   if (!env.GM) return;
   const hot = JSON.parse((await env.GM.get("om:hot")) || "{}"), now = Date.now() / 1000, t0 = Date.now();
   let n = 0;
+  /* die Haupt-Vorhersage der zwei zuletzt benutzten Orte 14 Stunden lang (über Nacht: morgens beim Öffnen sofort frisch),
+     alles andere 6 Stunden */
+  const main = Object.entries(hot).filter(([, e]) => /forecast_days=7&current=/.test(e.u)).sort((a, b) => b[1].used - a[1].used).slice(0, 2).map(([h]) => h);
   for (const [h, e] of Object.entries(hot)) {
-    if (now - e.used > 6 * 3600 || n >= 30 || Date.now() - t0 > 4 * 60000) continue;
+    if (now - e.used > (main.includes(h) ? 14 : 6) * 3600 || n >= 30 || Date.now() - t0 > 4 * 60000) continue;
     const old = await env.GM.getWithMetadata("om:" + h, { type: "stream" });
     try { if (old.value) await old.value.cancel(); } catch (x) {}
     const at = old.metadata && old.metadata.at || 0;
@@ -1026,6 +1030,8 @@ async function bfServe(req, env, url) {
   if (!(await valid(env, getCookie(req, COOKIE)))) return bfJson({ error: "Nicht angemeldet" }, 401);
   if (url.pathname === "/bf/log" && req.method === "POST") { try { const b = await req.json(); console.log("APPFEHLER", JSON.stringify(b).slice(0, 1600)); } catch (e) {} return bfJson({ ok: 1 }); }
   if (url.pathname === "/bf/tip" && req.method === "POST") { try { return await bfTip(req, env); } catch (e) { return bfJson({ t: [] }); } }
+  /* Lawinenwarnstufe bei den Gipfeln (siehe site/lawine.js) */
+  if (url.pathname === "/bf/lw") { try { return new Response(await bfLw(url, env.GM, { tfetch }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=600" } }); } catch (e) { return bfJson({ error: String((e && e.message) || e).slice(0, 80) }, 502); } }
   /* Ortsnamen für die Karte (siehe site/places.js) */
   if (url.pathname === "/bf/pl") { try { return await plServe(env, url); } catch (e) { return bfJson({ error: String((e && e.message) || e).slice(0, 80) }, 502); } }
   const la = Math.round(+url.searchParams.get("la") * 20) / 20, lo = Math.round(+url.searchParams.get("lo") * 20) / 20;

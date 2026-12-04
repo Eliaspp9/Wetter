@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-C0i00wu3jFib9s84tpJHeNmZ3p8lcjMOEZCacD/qGWM=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-DDSnXZRzdvLxDAeBzKKJhOCMo8f3+FUix2SpAKmCaTQ=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -860,6 +860,9 @@ html.noscroll .mini,html.noscroll .tabs{display:none}
 .pkf.on{color:#F2B200}.pkf.on svg{fill:currentColor}
 .pkn .pksn{color:var(--ink)}
 .pksn b{font-weight:600}
+.pklw{display:flex;align-items:center;gap:6px;color:var(--ink)}.pklw b{font-weight:600}
+.pklw i{font-style:normal;font-weight:700;font-size:12px;line-height:18px;width:18px;text-align:center;border-radius:4px;color:#000;flex:none}
+.pklw .lw1{background:#CCFF66}.pklw .lw2{background:#FFFF00}.pklw .lw3{background:#FF9900}.pklw .lw4{background:#FF0000;color:#fff}.pklw .lw5{background:repeating-linear-gradient(45deg,#000 0 4px,#FF0000 4px 8px);color:#fff}
 .pks{position:relative;margin-top:14px}
 .pks[hidden]{display:none}
 .pks input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--tile);color:var(--ink)}
@@ -7393,7 +7396,8 @@ async function loadAlpine(){
   catch(e){return Promise.all(P.map(p=>getJc60(pU([p])).catch(()=>getJc60(pU([p]).replace("&models=ecmwf_ifs","")).catch(()=>null))))}
  };
  const atP=P.filter(p=>AT_REG.test(p.reg));
- const [s,pk,sg]=await Promise.all([snow().catch(()=>null),peaks().catch(()=>[]),atP.length?sgLoad(atP).catch(()=>null):Promise.resolve(null)]);
+ const lwP=BF_ON&&P.length?getJ(location.origin+"/bf/lw?p="+P.map(p=>(+p.la).toFixed(3)+","+(+p.lo).toFixed(3)).join(";"),20000).catch(()=>null):Promise.resolve(null);
+ const [s,pk,sg,lw]=await Promise.all([snow().catch(()=>null),peaks().catch(()=>[]),atP.length?sgLoad(atP).catch(()=>null):Promise.resolve(null),lwP]);
  if(!q.ok())return;
  /* in Österreich: Schneefallgrenze vom 1-km-Modell von GeoSphere (snowlmt) statt geschätzt, so weit es reicht */
  try{if(s&&s.hourly&&gs1In()){const g=await gs1Get(),P0=g&&g.features&&g.features[0]&&g.features[0].properties.parameters,SL=P0&&P0.snowlmt&&P0.snowlmt.data;
@@ -7402,7 +7406,7 @@ async function loadAlpine(){
    if(n)s.gs1sl=1}}}catch(e){}
  const okS=!!(s&&s.hourly&&s.hourly.freezing_level_height),okP=(pk||[]).some(x=>x&&x.current);
  if(!okS&&!okP){if(!q.keep()){alp=null;renderAlpine()}return}
- alp={s:okS?s:null,P,nFav:FP.length,pk:pk||[],sg:sg||{},ts:Date.now()};
+ alp={s:okS?s:null,P,nFav:FP.length,pk:pk||[],sg:sg||{},lw:lw&&Array.isArray(lw.r)&&lw.r.length===P.length?lw:null,ts:Date.now()};
  q.done();
  try{renderAlpine()}catch(e){console.error(e)}
  try{if(lastJ)renderFacts(lastJ,lastJ.current)}catch(e){}
@@ -7453,6 +7457,15 @@ function alpChart(hs,me){
  return s+"</svg>";
 }
 function sgDate(t){const d=new Date(t);return isNaN(d.getTime())?"":d.toLocaleDateString("de-AT",{day:"numeric",month:"numeric"})}
+/* Lawinenwarnstufe (amtliche Lawinenwarndienste, siehe site/lawine.js): am Gipfel die Stufe oberhalb der Höhengrenze,
+   dazu die Stufe darunter, wenn sie anders ist, und ab 17 Uhr die für morgen, wenn sie sich ändert */
+const LW_T=["","gering","mäßig","erheblich","groß","sehr groß"];
+function lwLine(w){
+ if(!w||!w.t)return"";
+ const top=o=>o?(o.h!=null?o.h:o.m):null,v=top(w.t);if(!(v>=1&&v<=5))return"";
+ const lo=w.t.l!=null&&w.t.l!==v&&w.t.l>=1?w.t.l:null,nx=w.n?top(w.n):null;
+ return'<span class="pklw"><i class="lw'+v+'">'+v+"</i>Lawinengefahr <b>"+LW_T[v]+"</b>"+(lo?", weiter unten "+LW_T[lo]:"")+(nx>=1&&nx!==v?" · morgen "+LW_T[nx]+" ("+nx+")":"")+"</span>";
+}
 function pkRow(x){
  const c=x.r.current,D=x.r.daily||{},k=kind(c.weather_code,!!c.is_day),fav=mtnFav.indexOf(x.p.n)>=0;
  const cond=+c.relative_humidity_2m>=97&&+c.cloud_cover>=90?"In Wolken":DESC[c.weather_code]||"";
@@ -7463,7 +7476,7 @@ function pkRow(x){
  /* Schnee: zuerst das Schneemodell von GeoSphere (Österreich), sonst das Wettermodell */
  const sg=alp.sg&&alp.sg[x.p.n],om=c.snow_depth!=null&&isFinite(c.snow_depth)?+c.snow_depth*100:null;
  const sn=sg?'<span class="pksn">'+(sg.cm<1?"Kein Schnee":"Schnee: <b>"+Math.round(sg.cm)+" cm</b>")+" · Stand "+sgDate(sg.t)+"</span>":om!=null?'<span class="pksn">'+(om<1?"Kein Schnee":"Schnee: <b>etwa "+Math.round(om)+" cm</b>")+" (Wettermodell)</span>":"";
- return'<div class="pkr"><div class="pkn"><b>'+esc(x.p.n)+'</b><button type="button" class="pkf'+(fav?" on":"")+'" data-n="'+esc(x.p.n)+'" aria-pressed="'+(fav?"true":"false")+'" aria-label="'+(fav?esc(x.p.n)+" aus deinen Bergen entfernen":esc(x.p.n)+" zu deinen Bergen hinzufügen")+'">'+STAR+"</button><span>"+thou(x.p.e)+" m · "+Math.round(x.p.d)+" km entfernt"+(x.p.reg?" · "+esc(x.p.reg):"")+"</span><span>"+esc(cond)+" · Wind "+Math.round(c.wind_speed_10m)+" km/h"+wd+gu+"</span>"+sn+'</div><div class="pkt">'+ic(k,34)+deg(c.temperature_2m)+"</div>"+(d0?'<div class="pkd">Heute '+d0+(d1?" · Morgen "+d1:"")+"</div>":"")+"</div>";
+ return'<div class="pkr"><div class="pkn"><b>'+esc(x.p.n)+'</b><button type="button" class="pkf'+(fav?" on":"")+'" data-n="'+esc(x.p.n)+'" aria-pressed="'+(fav?"true":"false")+'" aria-label="'+(fav?esc(x.p.n)+" aus deinen Bergen entfernen":esc(x.p.n)+" zu deinen Bergen hinzufügen")+'">'+STAR+"</button><span>"+thou(x.p.e)+" m · "+Math.round(x.p.d)+" km entfernt"+(x.p.reg?" · "+esc(x.p.reg):"")+"</span><span>"+esc(cond)+" · Wind "+Math.round(c.wind_speed_10m)+" km/h"+wd+gu+"</span>"+sn+lwLine(x.lw)+'</div><div class="pkt">'+ic(k,34)+deg(c.temperature_2m)+"</div>"+(d0?'<div class="pkd">Heute '+d0+(d1?" · Morgen "+d1:"")+"</div>":"")+"</div>";
 }
 function renderAlpine(){
  const sec=$("sec-mtn"),el=$("mtn"),tg=$("mtn-t");
@@ -7472,7 +7485,7 @@ function renderAlpine(){
  if(!mtnOn){el.innerHTML="";$("h-mtn").textContent="Berge und Schneefallgrenze";sec.hidden=false;return}
  if(!alp){sec.hidden=!mtnFav.length;el.innerHTML=mtnFav.length?'<p class="muted">Wird geladen …</p>':"";return}
  const now=alpNow(),me=lastJ&&lastJ.elevation!=null?+lastJ.elevation:alp.s&&alp.s.elevation!=null?+alp.s.elevation:null;
- const pk=alp.P.map((p,i)=>({p,r:alp.pk[i]})).filter(x=>x.r&&x.r.current&&x.r.current.temperature_2m!=null);
+ const pk=alp.P.map((p,i)=>({p,r:alp.pk[i],lw:alp.lw&&alp.lw.r&&alp.lw.r[i]})).filter(x=>x.r&&x.r.current&&x.r.current.temperature_2m!=null);
  let h="";
  if(now){
   const in24=now.hs.filter(x=>x.t>Date.now()+23*3600000&&x.fz!=null)[0];
@@ -7495,7 +7508,7 @@ function renderAlpine(){
  if(fv.length)h+='<div class="pkl"><h3>Deine Berge</h3>'+fv.map(pkRow).join("")+"</div>";
  if(nr.length)h+='<div class="pkl"><h3>Gipfel in der Nähe</h3>'+nr.map(pkRow).join("")+"</div>";
  if(!h){sec.hidden=true;return}
- h+='<p class="small srcf">Gipfel: Wettermodell ECMWF IFS über Open-Meteo. Nullgrad- und Schneefallgrenze: Modell ICON des Deutschen Wetterdienstes, weil ECMWF keine Schneefallgrenze liefert'+(alp&&alp.s&&alp.s.gs1sl?'; die Schneefallgrenze für die nächsten 2½ Tage kommt in Österreich vom 1-km-Modell von GeoSphere Austria':'')+'. Die Gipfelwerte sind auf die Höhe des Gipfels umgerechnet, am Gipfel selbst kann der Wind deutlich stärker sein. Schneehöhe in Österreich: Schneemodell SNOWGRID von GeoSphere Austria (1 km, einmal täglich), sonst Wettermodell. Das ist die Schneehöhe laut Modell, keine gemeldete Pistenhöhe der Skigebiete. Wo das Wettermodell keine Schneefallgrenze liefert, ist sie geschätzt: etwa 300 m unter der Nullgradgrenze. Mit dem Stern merkst du dir einen Berg.</p>';
+ h+='<p class="small srcf">'+(alp.lw?"Lawinengefahr: amtliche Lawinenwarndienste der Länder (über die Europäische Lawinenwarndienste EAWS), Stufe 1 gering bis 5 sehr groß; am Gipfel gilt die Stufe oberhalb der Höhengrenze aus dem Lagebericht. Vor einer Tour immer den ganzen Lagebericht lesen. ":"")+'Gipfel: Wettermodell ECMWF IFS über Open-Meteo. Nullgrad- und Schneefallgrenze: Modell ICON des Deutschen Wetterdienstes, weil ECMWF keine Schneefallgrenze liefert'+(alp&&alp.s&&alp.s.gs1sl?'; die Schneefallgrenze für die nächsten 2½ Tage kommt in Österreich vom 1-km-Modell von GeoSphere Austria':'')+'. Die Gipfelwerte sind auf die Höhe des Gipfels umgerechnet, am Gipfel selbst kann der Wind deutlich stärker sein. Schneehöhe in Österreich: Schneemodell SNOWGRID von GeoSphere Austria (1 km, einmal täglich), sonst Wettermodell. Das ist die Schneehöhe laut Modell, keine gemeldete Pistenhöhe der Skigebiete. Wo das Wettermodell keine Schneefallgrenze liefert, ist sie geschätzt: etwa 300 m unter der Nullgradgrenze. Mit dem Stern merkst du dir einen Berg.</p>';
  $("h-mtn").textContent=pk.length?"Berge und Schneefallgrenze":"Nullgrad- und Schneefallgrenze";
  el.innerHTML=h;sec.hidden=false;
 }
