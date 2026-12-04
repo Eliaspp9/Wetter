@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-DEbu+QN8ttCHI/Iv/FUX4SuHncor97utTYKpWg4TKIo=' 'sha256-LkLEm4ZD4E6OyzLtJg0YEXU19r4q0oNZ5j0aZkWeWeg=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-g60kUZ6BW8Rwfl1yJELpPIgUQGebRnrSo1QMUbFC0wg=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="133">
+<meta name="app-build" content="134">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Feinschliff. Schneller beim Öffnen: Die App wartet nicht mehr bis zu 10 Sekunden auf Zusatzdaten, und beim Öffnen am Morgen steht sofort der letzte Stand vom Vorabend da, bis die neuen Daten kommen. Genauer: Die eigene Treffer-Kontrolle lernt jetzt getrennt für Tag und Nacht (am Nachmittag lag die Vorhersage zuletzt oft zu warm), und ein Fehler beim Speichern der Messwerte der Landesstationen ist behoben.">
+<meta name="app-notes" content="Neu: Die App startet schneller. Beim Öffnen wartete die Vorhersage bisher oft bis zu 12 Sekunden auf einen langsamen Wetterdienst. Jetzt wartet sie höchstens 1,5 Sekunden, und was langsamer ist, wird gleich danach nachgeladen.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -44,6 +44,8 @@ if(window.__redir)location.replace(location.pathname.replace(/wetter2\.html$/i,"
       wird einzeln geholt */
    var own=location.hostname==="wetter.elias-ziegler.workers.dev",BU=own?P.u.filter(function(e){return!e[1]&&!e[2]}).map(function(e){return e[0]}):[];
    var B=BU.length?fetch(location.origin+"/pre",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({u:BU}),signal:ac?ac.signal:undefined}).then(function(r){return r.ok?r.json():null}).then(function(j){return j&&j.r||null},function(){return null}):null;
+   /* kommt das Paket nicht binnen 2,5 Sekunden, holt jede Abfrage ihre Antwort selbst */
+   if(B)B=Promise.race([B,new Promise(function(r){setTimeout(function(){r(null)},2500)})]);
    P.u.forEach(function(e){
     try{
      /* Antwort liegt noch frisch im eigenen Zwischenspeicher der App (Kachelmann): nicht abfragen */
@@ -1806,9 +1808,9 @@ function gs1Put(raw,g,b){
  if(PR.some(x=>x!=null)){H["precipitation_"+GS1]=PR;H["snowfall_"+GS1]=SN;H["weather_code_"+GS1]=WC}
  return true;
 }
-let wFail=0;
+let wFail=0,lwAt=0;
 async function loadWeather(auto){
- const my=++wSeq;
+ const my=++wSeq;if(!auto)lwAt=Date.now();
  if(!auto){showErr("");ncState=null;preStart()}
  $("pname").textContent=place.name;
  document.body.classList.toggle("follow",follow);
@@ -5863,7 +5865,9 @@ function useGPS(manual,quiet){
   gpsOk=true;
   if(!manual&&!follow){done();return}
   if(manual)showErr("");
-  if(!manual&&place.gps&&km(place.lat,place.lon,lat,lon)<1.5){done();if(!quiet)loadWeather();return}
+  /* noch am selben Ort: nur neu laden, wenn das letzte Laden schon länger her ist (beim Öffnen läuft es gerade; ein zweites
+     Laden von vorn würde die schon unterwegs befindlichen Daten verwerfen und alles noch einmal holen) */
+  if(!manual&&place.gps&&km(place.lat,place.lon,lat,lon)<1.5){done();if(!quiet&&Date.now()-lwAt>60000)loadWeather();return}
   const np={name:"Mein Standort",lat,lon,gps:true};
   try{const r=await getJ("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="+lat+"&longitude="+lon+"&localityLanguage=de");np.name=r.locality||r.city||np.name}catch(e){}
   done();
@@ -8187,7 +8191,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=132,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=133,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */

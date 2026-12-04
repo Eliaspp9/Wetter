@@ -368,13 +368,17 @@ async function pcPrewarm(env) {
     try { await pcFetch(env, e.u, h); } catch (x) {}
   }
 }
-async function preServe(req, env) {
+/* Das Paket wartet höchstens 1,5 Sekunden: was bis dahin nicht fertig ist, fehlt im Paket (die App holt es dann selbst)
+   und wird im Hintergrund trotzdem fertig geholt und gemerkt, damit es beim nächsten Öffnen sofort da ist. Früher wartete
+   das ganze Paket auf den langsamsten Dienst (bis 12 Sekunden), und mit ihm auch die Vorhersage. */
+const PRE_MS = 1500;
+async function preServe(req, env, ctx) {
   if (req.method !== "POST") return new Response("Nur POST", { status: 405 });
   if (!(await valid(env, getCookie(req, COOKIE)))) return bfJson({ error: "Nicht angemeldet" }, 401);
   let L = [];
   try { const j = await req.json(); L = (Array.isArray(j.u) ? j.u : []).filter((u) => typeof u === "string" && u.length < 3000).slice(0, 30); } catch (e) {}
-  const out = {};
-  await Promise.all(L.map(async (u) => {
+  const out = {}, t0 = Date.now();
+  const all = Promise.all(L.map(async (u) => {
     try {
       const U = new URL(u);
       if (U.protocol !== "https:") return;
@@ -389,7 +393,14 @@ async function preServe(req, env) {
       if (x) out[u] = x;
     } catch (e) {}
   }));
-  return new Response(JSON.stringify({ r: out }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+  let done = false;
+  await Promise.race([all.then(() => { done = true; }), new Promise((r) => setTimeout(r, PRE_MS))]);
+  if (!done) {
+    const slow = L.filter((u) => !out[u]).map((u) => { try { return new URL(u).hostname + new URL(u).pathname.slice(0, 40); } catch (e) { return "?"; } });
+    console.log("Paket nach " + (Date.now() - t0) + " ms ohne: " + slow.join(", "));
+    try { if (ctx) ctx.waitUntil(all.catch(() => {})); } catch (e) {}
+  }
+  return new Response(JSON.stringify({ r: { ...out } }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 }
 /* ============ Kartenbilder des Radars: Zwischenspeicher und Vorladen (/tp) ============
    Alle Kacheln, die das Radar von anderen Diensten lädt (Satelliten-Wolken und Blitze von EUMETSAT, Europa-Radar von
@@ -1051,11 +1062,11 @@ async function bfServe(req, env, url) {
   return bfJson({ error: "Nicht gefunden" }, 404);
 }
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     try {
       if (url.pathname === "/api" || url.pathname.startsWith("/api/")) return secure(await api(req, env, url), { "Cache-Control": "no-store" });
-      if (url.pathname === "/pre") return secure(await preServe(req, env));
+      if (url.pathname === "/pre") return secure(await preServe(req, env, ctx));
       if (url.pathname === "/tp/mv") { if (!(await valid(env, getCookie(req, COOKIE)))) return new Response("{}", { status: 401 }); return new Response((env.GM && (await env.GM.get("tp:mv"))) || "{}", { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }); }
       if (url.pathname === "/tp") return await tpServe(req, env, url);
       if (url.pathname.startsWith("/om/")) return secure(await omServe(req, env, url));
