@@ -1,1 +1,1 @@
-{"b": 134, "v": "1.0", "n": "Neu: Die App startet schneller. Beim Öffnen wartete die Vorhersage bisher oft bis zu 12 Sekunden auf einen langsamen Wetterdienst. Jetzt wartet sie höchstens 1,5 Sekunden, und was langsamer ist, wird gleich danach nachgeladen."}
+{"b": 135, "v": "1.0", "n": "Neu: Die Schneehöhe in Österreich ist genauer. Eine Messstation zählt nur noch, wenn sie ganz in der Nähe ist (bis 5 km und fast gleich hoch). Sonst kommt der Wert vom Schneemodell von GeoSphere genau für deinen Ort, plus Neuschnee oder Schmelzen seither."}
