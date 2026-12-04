@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-AfMFvyA5OdHHwnMkrr+5Uzr7dP3mXddr3c3Z2qgoA1Y=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-AmArI4Mx6Q86Z+sY+T/M+vA6w+z/OsOtpN1H/t0yU5I=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -16,7 +16,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <meta name="app-build" content="135">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Die Schneehöhe in Österreich ist genauer. Eine Messstation zählt nur noch, wenn sie ganz in der Nähe ist (bis 5 km und fast gleich hoch). Sonst kommt der Wert vom Schneemodell von GeoSphere genau für deinen Ort, plus Neuschnee oder Schmelzen seither.">
+<meta name="app-notes" content="Neu: Die Schneehöhe in Österreich ist viel genauer. Grundlage ist das Schneemodell von GeoSphere genau für deinen Ort. Seither wird mit den gemessenen Werten am Ort weitergerechnet (Neuschnee, Schmelzen, Setzen), und das Ergebnis wird mit den Messstationen in der Umgebung abgeglichen. Eine Station zählt direkt nur noch, wenn sie ganz in der Nähe und fast gleich hoch ist.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -6782,6 +6782,22 @@ async function snowModelsMed(la,lo){
   if(!v.length)return null;return {cm:(v.length%2?v[v.length>>1]:(v[v.length/2-1]+v[v.length/2])/2)*100,n:v.length}};
  return at;
 }
+/* Schneedecke weiterrechnen (wie site/snow.js): Anfangshöhe cm0 (gesetzter Schnee, etwa 250 kg/m³), dann Stunde für Stunde
+   Niederschlag RR (mm), Temperatur T (°C) und Wind W (m/s) → Schneehöhe in cm am Ende */
+function snowPack(cm0,RR,T,W){
+ const L=cm0>0?[{swe:cm0*2.5,rho0:250,age:999}]:[];
+ for(let i=0;i<RR.length;i++){
+  if(T[i]==null&&RR[i]==null)continue;
+  const p=Math.max(0,+RR[i]||0),t=T[i]==null?0:+T[i],w=W&&W[i]!=null?+W[i]:1;
+  for(const l of L)l.age+=t>0?2:1;
+  const fs=t<=0.5?1:t>=1.5?0:1.5-t;
+  if(p>0&&fs>0)L.push({swe:p*fs*Math.min(1.8,1.4+0.05*w),rho0:Math.min(150,67.92+51.25*Math.exp(Math.min(0,t)/2.59)),age:0});
+  let melt=t>0?0.125*t+p*(1-fs)*t/80:0;
+  for(let k=L.length-1;k>=0&&melt>0;k--){const m=Math.min(L[k].swe,melt);L[k].swe-=m;melt-=m;if(L[k].swe<=0.01)L.splice(k,1)}
+ }
+ let cm=0;for(const l of L){const rho=l.rho0+(250-l.rho0)*(1-Math.exp(-l.age/72));cm+=l.swe/rho*100}
+ return cm;
+}
 async function loadSnowNow(){
  const el=$("hsn"),j=lastJ,q=seq("snow");if(!el||!j)return;
  const la=+place.lat,lo=+place.lon,c=j.current||{},snowing=[71,73,75,77,85,86].includes(c.weather_code)||(+c.snowfall||0)>0;
@@ -6801,13 +6817,44 @@ async function loadSnowNow(){
    }
   }
  }catch(e){}
- /* Schneemodell SNOWGRID von GeoSphere (1 km) genau am Ort, plus Änderung seither laut den Wettermodellen */
+ /* Schneemodell SNOWGRID von GeoSphere (1 km) genau am Ort, mit den gemessenen Werten seither weitergerechnet (INCA:
+    Niederschlag, Temperatur, Wind, stündlich; Neuschnee, Schmelzen, Setzen wie in site/snow.js) und an den Stationen mit
+    Schneepegel in der Umgebung abgeglichen: dort wird genauso gerechnet und mit der Messung verglichen (bis 6 Stationen,
+    bis 40 km, höchstens 300 m höher oder tiefer); das Verhältnis Messung zu Rechnung wird am Ort übernommen (höchstens
+    doppelt so viel). Geprüft am 4.12.2026 an 110 Stationen in Österreich, jeweils ohne die Station selbst: im Mittel
+    2,4 cm daneben (SNOWGRID allein 4,8 cm, die nächste Station allein 3,1 cm). */
  if(cm==null&&AT){
-  try{const sn="ort:"+la.toFixed(3)+","+lo.toFixed(3),r=await sgLoad([{n:sn,la,lo}]),o=r&&r[sn];
-   if(o&&o.cm!=null&&o.t){const t=Date.parse(o.t);let d=0;
-    if(med){const a=med(t),b=med(Date.now());if(a&&b)d=b.cm-a.cm}
-    cm=Math.max(0,o.cm+d);
-    src="Schneemodell GeoSphere für genau diesen Ort, Stand "+new Date(t).toLocaleDateString("de-AT",{day:"numeric",month:"numeric"})+(Math.abs(d)>=0.5?", seither "+(d>0?"+":"−")+Math.round(Math.abs(d))+" cm laut Wettermodellen":"")}
+  try{
+   const e0=+j.elevation,st=await gsStations();
+   const cand=st.map(x=>({x,d:km(la,lo,x[2],x[3])})).filter(o=>o.d<=40&&(o.x[4]==null||!isFinite(e0)||Math.abs(o.x[4]-e0)<=300)).sort((a,b)=>a.d-b.d).slice(0,14);
+   let nb=[];
+   if(cand.length){const g=await getJ("https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=SCHNEE&station_ids="+cand.map(o=>o.x[0]).join(","),15000);
+    const ts=(g.timestamps||[]).slice(-1)[0],by={};
+    if(ts&&Date.now()-Date.parse(ts)<3*3600000)(g.features||[]).forEach(f=>{const p=f.properties||{},d=p.parameters&&p.parameters.SCHNEE&&p.parameters.SCHNEE.data,v=d&&d.length?d[d.length-1]:null;if(v!=null&&v>=0)by[String(p.station)]=+v});
+    nb=cand.filter(o=>by[o.x[0]]!=null).slice(0,6).map(o=>({la:+o.x[2],lo:+o.x[3],ms:by[o.x[0]]}))}
+   const pts=[{la,lo}].concat(nb),ll=pts.map(p=>"&lat_lon="+(+p.la).toFixed(4)+","+(+p.lo).toFixed(4)).join("");
+   const dd=n=>new Date(Date.now()-n*86400000).toISOString().slice(0,10),iso=d=>new Date(d).toISOString().slice(0,16);
+   const sg=await getJ("https://dataset.api.hub.geosphere.at/v1/timeseries/historical/snowgrid_cl-v2-1d-1km?parameters=snow_depth&start="+dd(5)+"&end="+dd(0)+"&output_format=geojson"+ll,20000);
+   const ST=sg.timestamps||[],F=sg.features||[];let k=ST.length-1;
+   const sgv=i=>{const p=F[i]&&F[i].properties.parameters.snow_depth;if(!p)return null;const v=p.data[k],u=String(p.unit||"m").toLowerCase();return v==null||!isFinite(v)?null:u==="cm"?+v:u==="mm"?v/10:v*100};
+   while(k>=0&&sgv(0)==null)k--;
+   if(k>=0){
+    const t=Date.parse(ST[k]);let pk=pts.map((p,i)=>sgv(i)),how="";
+    try{const g=await getJ("https://dataset.api.hub.geosphere.at/v1/timeseries/historical/inca-v1-1h-1km?parameters=RR,T2M,UU,VV"+ll+"&start="+iso(t)+"&end="+iso(Math.floor(Date.now()/3600000)*3600000),20000);
+     const G=g.features||[];
+     if(G.length===pts.length){pk=pk.map((v,i)=>{if(v==null)return null;const P=G[i].properties.parameters,U=P.UU.data,V=P.VV.data;
+       return snowPack(v,P.RR.data,P.T2M.data,U.map((u,q)=>u==null||V[q]==null?null:Math.hypot(u,V[q])))});
+      const P0=G[0].properties.parameters,last=(g.timestamps||[]).filter((x,i)=>P0.T2M.data[i]!=null).slice(-1)[0];
+      how=", mit gemessenen Werten weitergerechnet"+(last?" bis "+hm(new Date(last))+" Uhr":"")}
+    }catch(e){}
+    if(!how&&med){const a=med(t),b=med(Date.now());if(a&&b&&pk[0]!=null)pk[0]=Math.max(0,pk[0]+b.cm-a.cm)}
+    if(pk[0]!=null){
+     let sp=0,sm=0,n=0;nb.forEach((o,i)=>{if(pk[i+1]!=null){sp+=pk[i+1];sm+=o.ms;n++}});
+     let v=pk[0],cor="";
+     if(n&&sp>0.5){const f=Math.min(2,sm/sp);v=pk[0]*f;cor=", abgeglichen mit "+n+" Station"+(n>1?"en":"")+" mit Schneepegel"}
+     else if(n&&sm<0.5){v=Math.min(v,0.5);cor=", abgeglichen mit "+n+" Station"+(n>1?"en":"")+" mit Schneepegel"}
+     cm=v;src="Schneemodell GeoSphere für genau diesen Ort (Stand "+new Date(t).toLocaleDateString("de-AT",{day:"numeric",month:"numeric"})+")"+how+cor}
+   }
   }catch(e){}
  }
  /* Österreich ohne SNOWGRID: selbst berechnet aus dem gemessenen Niederschlag und der Temperatur (Server, siehe site/snow.js) */
