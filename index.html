@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-AmArI4Mx6Q86Z+sY+T/M+vA6w+z/OsOtpN1H/t0yU5I=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-C0i00wu3jFib9s84tpJHeNmZ3p8lcjMOEZCacD/qGWM=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -6820,13 +6820,13 @@ async function loadSnowNow(){
  /* Schneemodell SNOWGRID von GeoSphere (1 km) genau am Ort, mit den gemessenen Werten seither weitergerechnet (INCA:
     Niederschlag, Temperatur, Wind, stündlich; Neuschnee, Schmelzen, Setzen wie in site/snow.js) und an den Stationen mit
     Schneepegel in der Umgebung abgeglichen: dort wird genauso gerechnet und mit der Messung verglichen (bis 6 Stationen,
-    bis 40 km, höchstens 300 m höher oder tiefer); das Verhältnis Messung zu Rechnung wird am Ort übernommen (höchstens
-    doppelt so viel). Geprüft am 4.12.2026 an 110 Stationen in Österreich, jeweils ohne die Station selbst: im Mittel
+    bis 60 km, höchstens 300 m höher oder tiefer); das Verhältnis Messung zu Rechnung (je +1 cm, höchstens doppelt so viel)
+    wird am Ort übernommen. Geprüft am 4.12.2026 an 109 Stationen in Österreich, jeweils ohne die Station selbst: im Mittel
     2,4 cm daneben (SNOWGRID allein 4,8 cm, die nächste Station allein 3,1 cm). */
  if(cm==null&&AT){
   try{
    const e0=+j.elevation,st=await gsStations();
-   const cand=st.map(x=>({x,d:km(la,lo,x[2],x[3])})).filter(o=>o.d<=40&&(o.x[4]==null||!isFinite(e0)||Math.abs(o.x[4]-e0)<=300)).sort((a,b)=>a.d-b.d).slice(0,14);
+   const cand=st.map(x=>({x,d:km(la,lo,x[2],x[3])})).filter(o=>o.d<=60&&(o.x[4]==null||!isFinite(e0)||Math.abs(o.x[4]-e0)<=300)).sort((a,b)=>a.d-b.d).slice(0,14);
    let nb=[];
    if(cand.length){const g=await getJ("https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=SCHNEE&station_ids="+cand.map(o=>o.x[0]).join(","),15000);
     const ts=(g.timestamps||[]).slice(-1)[0],by={};
@@ -6851,8 +6851,8 @@ async function loadSnowNow(){
     if(pk[0]!=null){
      let sp=0,sm=0,n=0;nb.forEach((o,i)=>{if(pk[i+1]!=null){sp+=pk[i+1];sm+=o.ms;n++}});
      let v=pk[0],cor="";
-     if(n&&sp>0.5){const f=Math.min(2,sm/sp);v=pk[0]*f;cor=", abgeglichen mit "+n+" Station"+(n>1?"en":"")+" mit Schneepegel"}
-     else if(n&&sm<0.5){v=Math.min(v,0.5);cor=", abgeglichen mit "+n+" Station"+(n>1?"en":"")+" mit Schneepegel"}
+     /* +1 cm oben und unten: bei wenig Schnee oder wenigen Stationen kippt das Verhältnis sonst zu leicht */
+     if(n){v=pk[0]*Math.min(2,(sm+1)/(sp+1));cor=", abgeglichen mit "+n+" Station"+(n>1?"en":"")+" mit Schneepegel"}
      cm=v;src="Schneemodell GeoSphere für genau diesen Ort (Stand "+new Date(t).toLocaleDateString("de-AT",{day:"numeric",month:"numeric"})+")"+how+cor}
    }
   }catch(e){}
