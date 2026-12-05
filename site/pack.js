@@ -17,14 +17,13 @@ const G = (() => {
 
 /* kind: rr, t2m oder tp; fc0: ab dieser Zeit gilt ein Bild als Vorhersage (schwachen Niederschlag weglassen) */
 /* die HDF5-Bibliothek meldet bei jeder Datei „Attribute REFERENCE_LIST type not implemented“ (harmlos, füllte das
-   Protokoll mit über 300 Zeilen am Tag): diese eine Meldung beim Öffnen unterdrücken */
-function h5open(buf) {
+   Protokoll mit über 300 Zeilen am Tag): genau diese Meldung weglassen, alle anderen bleiben */
+{
   const w = console.warn;
-  console.warn = (...a) => { if (!/REFERENCE_LIST|not implemented/.test(String(a[0]))) w(...a); };
-  try { return new hdf5.File(buf, "at.nc"); } finally { console.warn = w; }
+  console.warn = (...a) => { if (!/^Attribute REFERENCE_LIST type not implemented/.test(String(a[0]))) w.apply(console, a); };
 }
 export function convert(buf, kind, fc0) {
-  const f = h5open(buf), main = f.get(kind);
+  const f = new hdf5.File(buf, "at.nc"), main = f.get(kind);
   const [T, R, C] = main.shape, v = main.value, fill = main.fillvalue == null ? -999 : main.fillvalue;
   const LA = f.get("lat"), LO = f.get("lon"), la = LA.value, lo = LO.value, grid1d = LA.shape.length === 1;
   const sfv = kind === "tp" && f.keys.indexOf("sf") >= 0 ? f.get("sf").value : null;
