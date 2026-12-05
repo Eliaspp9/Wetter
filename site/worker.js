@@ -82,9 +82,10 @@ async function api(req, env, url) {
 const GM_URL = "https://dataset.api.hub.geosphere.at/v1/grid/forecast/nwp-v2-1h-1km",
   GM_Q = "?parameters=tp,sf,tcc&output_format=netcdf&bbox=45.50,8.10,49.48,17.74";
 const isoM = (t) => new Date(t * 1000).toISOString().slice(0, 16);
+/* Abruf mit Zeitgrenze, die auch für das Lesen der Antwort gilt (früher endete sie, sobald die ersten Bytes da waren:
+   blieb ein Dienst danach hängen, wartete der Server bis zum Abbruch durch Cloudflare) */
 async function tfetch(u, ms) {
-  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
-  try { return await fetch(u, { signal: ac.signal }); } finally { clearTimeout(tm); }
+  return fetch(u, { signal: AbortSignal.timeout(ms) });
 }
 function gmWanted(ref, now) {
   const end = Math.min(ref + 60 * 3600, now + 48 * 3600), out = [];
@@ -283,7 +284,9 @@ async function ncBytes(kv, m) {
 }
 const NC_HDR = { "Content-Type": "application/x-netcdf", "Cache-Control": "private, max-age=86400, immutable" },
   PK_HDR = { "Content-Type": "application/octet-stream", "Cache-Control": "private, max-age=86400, immutable" };
-async function gmServe(env, url) {
+async function gmServe(req, env, url) {
+  /* nur für Angemeldete (vorher ohne Anmeldung erreichbar; /gr/pt rechnet auf dem Server) */
+  if (!(await valid(env, getCookie(req, COOKIE)))) return new Response("Nicht angemeldet", { status: 401 });
   const kv = env.GM;
   if (!kv) return new Response("{}", { status: 503, headers: { "Content-Type": "application/json" } });
   /* Regenwahrscheinlichkeit am Ort (eigene Kurzvorhersage und GeoSphere, siehe site/nowcast.js) */
@@ -1080,7 +1083,7 @@ export default {
       if (url.pathname === "/tp") return await tpServe(req, env, url);
       if (url.pathname.startsWith("/om/")) return secure(await omServe(req, env, url));
       if (url.pathname.startsWith("/bf/")) return secure(await bfServe(req, env, url));
-      if (url.pathname === "/gm" || url.pathname.startsWith("/gm/") || url.pathname === "/gr" || url.pathname.startsWith("/gr/")) return secure(await gmServe(env, url));
+      if (url.pathname === "/gm" || url.pathname.startsWith("/gm/") || url.pathname === "/gr" || url.pathname.startsWith("/gr/")) return secure(await gmServe(req, env, url));
       if (req.method !== "GET" && req.method !== "HEAD") return secure(new Response("Nicht erlaubt", { status: 405, headers: { Allow: "GET, HEAD" } }));
       if (url.pathname === "/wetter2.html" || url.pathname === "/Wetter" || url.pathname.startsWith("/Wetter/")) return Response.redirect(url.origin + "/" + url.search, 301);
       if (url.pathname === "/login.html" || url.pathname === "/login") return secure(Response.redirect(url.origin + "/" + url.hash, 302));

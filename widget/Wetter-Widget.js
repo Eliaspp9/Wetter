@@ -3,7 +3,7 @@
 // Daten: Open-Meteo. Ein Tipp auf das Widget öffnet deine Wetter-Seite.
 // Fester Ort statt Standort: z. B.  const FEST = { lat: 48.29, lon: 13.51, name: "Zuhause" };
 const FEST = null;
-const SEITE = "https://eliaspp9.github.io/Wetter/";
+const SEITE = "https://wetter.elias-ziegler.workers.dev/";
 
 let ort = FEST;
 if (!ort) {
