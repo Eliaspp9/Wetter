@@ -285,8 +285,10 @@ async function ncBytes(kv, m) {
 const NC_HDR = { "Content-Type": "application/x-netcdf", "Cache-Control": "private, max-age=86400, immutable" },
   PK_HDR = { "Content-Type": "application/octet-stream", "Cache-Control": "private, max-age=86400, immutable" };
 async function gmServe(req, env, url) {
-  /* nur für Angemeldete (vorher ohne Anmeldung erreichbar; /gr/pt rechnet auf dem Server) */
-  if (!(await valid(env, getCookie(req, COOKIE)))) return new Response("Nicht angemeldet", { status: 401 });
+  /* nur für Angemeldete (vorher ohne Anmeldung erreichbar; /gr/pt rechnet auf dem Server). Ausnahme: der eigene Worker
+     wetter-proxy über die Dienstbindung (Adresse https://wetter/…, von außen nicht erreichbar), der für die
+     Regen-Benachrichtigungen /gr/pt fragt */
+  if (url.hostname !== "wetter" && !(await valid(env, getCookie(req, COOKIE)))) return new Response("Nicht angemeldet", { status: 401 });
   const kv = env.GM;
   if (!kv) return new Response("{}", { status: 503, headers: { "Content-Type": "application/json" } });
   /* Regenwahrscheinlichkeit am Ort (eigene Kurzvorhersage und GeoSphere, siehe site/nowcast.js) */
