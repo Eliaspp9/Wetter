@@ -5,7 +5,8 @@
       - sonst weltweit: Flughafen (METAR) bis 40 km.
       Der Höhenunterschied wird mit 0,65 °C je 100 m ausgeglichen.
    2. /bf/vf: Die App schickt höchstens alle 3 Stunden ihre fertige Stundenvorhersage (Temperatur, 48 Stunden, vor den
-      Korrekturen) für den Ort. Gemerkt 4 Tage (KV vf:<Ort>).
+      Korrekturen) für den Ort. Gemerkt 4 Tage (KV vf2:<Ort>; neu begonnen am 6.12.2026, weil die Vorhersage ab da anders
+      gemischt wird – die alten Fehler hätten sonst die neue Mischung ein zweites Mal ausgebessert).
    3. /bf/now: liefert die letzte Messung (für die Jetzt-Korrektur in der App) und den gelernten typischen Fehler der eigenen
       Vorhersage je Vorlauf (0–5, 6–17, 18–29, 30–47 Stunden), aus dem Vergleich der gemerkten Vorhersagen mit der Messung.
       Vorsichtig: bei wenigen Vergleichen nur ein Teil (n / (n + 24)), höchstens 2,5 °C. */
@@ -115,7 +116,7 @@ export async function bfNow(la, lo, h, kv) {
     const S = await stationSeries(h, kv, la, lo, el).catch((e) => { console.error("Messung", e && e.message); return null; });
     if (S && S.last) {
       /* eigene Treffer-Kontrolle: gemerkte Vorhersagen gegen die Messung */
-      const V = kv ? JSON.parse((await kv.get("vf:" + pk(la, lo))) || "[]") : [], now = Date.now() / 1000;
+      const V = kv ? JSON.parse((await kv.get("vf2:" + pk(la, lo))) || "[]") : [], now = Date.now() / 1000;
       /* zusätzlich nach Tageszeit getrennt (tagsüber 8 bis 18 Uhr Ortszeit oder nachts): im Winter liegt die Vorhersage
          z. B. am Nachmittag oft zu warm, in der Nacht weniger (gesehen Ende November 2026: nachmittags +1 °C) */
       const tz = Math.round(lo / 15) * 3600, part = (u) => { const hh = new Date((u + tz) * 1000).getUTCHours(); return hh >= 8 && hh < 18 ? 1 : 0; };
@@ -138,7 +139,7 @@ export async function bfVf(la, lo, url, kv) {
   const h0 = +url.searchParams.get("h0"), T = String(url.searchParams.get("T") || "").split(",").slice(0, 48).map((x) => (x === "" ? null : Math.round(+x * 10) / 10));
   const now = Date.now() / 1000;
   if (!kv || !(h0 % 3600 === 0 && Math.abs(h0 - now) < 2 * 3600) || T.length < 12 || T.some((x) => x != null && !(x > -80 && x < 60))) return JSON.stringify({ ok: 0 });
-  const k = "vf:" + pk(la, lo), V = JSON.parse((await kv.get(k)) || "[]");
+  const k = "vf2:" + pk(la, lo), V = JSON.parse((await kv.get(k)) || "[]");
   if (V.length && V[V.length - 1].h0 > h0 - 3 * 3600) return JSON.stringify({ ok: 1, skip: 1 });
   const keep = V.filter((s) => s.h0 > now - 4 * 86400);
   keep.push({ h0, T });
