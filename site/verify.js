@@ -43,13 +43,14 @@ async function stationSeries(h, kv, la, lo, el) {
     if (xb && (!b || xb.d + Math.abs(xb.h - el) / 15 < b.d + Math.abs(b.x[4] - el) / 15)) {
       const raw = await xstSeries(kv, xb.id), pts = new Map();
       for (const [u, v] of raw) pts.set(u, adj(v, xb.h));
-      if (pts.size >= 12) return { st: { n: xb.n, d: xb.d, h: xb.h, src: xb.src }, pts, last: { t: xb.t, T: adj(xb.T, xb.h) } };
+      if (pts.size >= 12) return { st: { n: xb.n, d: xb.d, h: xb.h, src: xb.src }, pts, last: { t: xb.t, T: adj(xb.T, xb.h), RH: xb.RH != null ? xb.RH : null } };
     }
     if (b) {
-      const j = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL&station_ids=" + b.x[0] + "&start=" + isoM(start) + "&end=" + isoM(end), 25000)).json();
-      const TL = (j.features && j.features[0] && j.features[0].properties.parameters.TL.data) || [], pts = new Map();
+      const j = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL,RF,FF&station_ids=" + b.x[0] + "&start=" + isoM(start) + "&end=" + isoM(end), 25000)).json();
+      const P = (j.features && j.features[0] && j.features[0].properties.parameters) || {}, TL = (P.TL && P.TL.data) || [], RF = (P.RF && P.RF.data) || [], FF = (P.FF && P.FF.data) || [], pts = new Map();
       let last = null;
-      (j.timestamps || []).forEach((t, i) => { const u = Date.parse(t) / 1000; if (TL[i] == null) return; const v = adj(TL[i], b.x[4]); last = { t: u, T: v }; if (u % 3600 === 0) pts.set(u, v); });
+      /* zur letzten Temperatur auch Luftfeuchte und Wind (Mittel der letzten 30 Minuten, km/h) */
+      (j.timestamps || []).forEach((t, i) => { const u = Date.parse(t) / 1000; if (TL[i] == null) return; const v = adj(TL[i], b.x[4]); const ff = [i, i - 1, i - 2].map((k) => FF[k]).filter((x) => x != null); last = { t: u, T: v, RH: RF[i] != null ? RF[i] : null, W: ff.length ? (ff.reduce((a, x) => a + x, 0) / ff.length) * 3.6 : null }; if (u % 3600 === 0) pts.set(u, v); });
       if (pts.size >= 12) return { st: { n: b.x[1], d: b.d, h: b.x[4], src: "GeoSphere" }, pts, last };
     }
   }
@@ -69,7 +70,7 @@ async function stationSeries(h, kv, la, lo, el) {
       if (src) {
         const pts = new Map();
         let last = null;
-        for (const x of j.weather || []) if (x.source_id === src.id && x.temperature != null) { const u = Date.parse(x.timestamp) / 1000, v = adj(x.temperature, src.height); pts.set(u, v); last = { t: u, T: v }; }
+        for (const x of j.weather || []) if (x.source_id === src.id && x.temperature != null) { const u = Date.parse(x.timestamp) / 1000, v = adj(x.temperature, src.height); pts.set(u, v); last = { t: u, T: v, RH: x.relative_humidity != null ? x.relative_humidity : null, W: x.wind_speed != null ? x.wind_speed : null }; }
         if (pts.size >= 12) return { st: { n: src.station_name, d: (src.distance || 0) / 1000, h: src.height, src: "DWD" }, pts, last };
       }
     } catch (e) {}
@@ -114,6 +115,9 @@ export async function bfNow(la, lo, h, kv) {
       const shrink = (e, n) => (n >= 12 ? Math.max(-2.5, Math.min(2.5, Math.round((e / (n + 24)) * 100) / 100)) : 0);
       const bias = se.map((e, b) => shrink(e, sn[b])), bp = pe.map((e, k) => (pn[k] >= 12 ? shrink(e, pn[k]) : bias[k >> 1]));
       out = { ok: 1, st: { n: S.st.n, d: Math.round(S.st.d * 10) / 10, h: S.st.h, src: S.st.src }, el, T: Math.round(S.last.T * 10) / 10, t: S.last.t, b: bias, nb: sn, bk: BK, bp, tz };
+      /* Luftfeuchte und Wind an derselben Station (für die Jetzt-Korrektur in der App), wenn gemessen */
+      if (S.last.RH != null && S.last.RH > 0 && S.last.RH <= 100) out.RH = Math.round(S.last.RH);
+      if (S.last.W != null && S.last.W >= 0 && S.last.W < 200) out.W = Math.round(S.last.W * 10) / 10;
     }
   }
   const txt = JSON.stringify(out);
