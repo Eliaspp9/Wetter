@@ -66,11 +66,14 @@ async function stationSeries(h, kv, la, lo, el) {
   if (la >= 47.2 && la <= 55.1 && lo >= 5.8 && lo <= 15.1) {
     try {
       const j = await (await h.tfetch("https://api.brightsky.dev/weather?lat=" + la.toFixed(3) + "&lon=" + lo.toFixed(3) + "&max_dist=30000&date=" + new Date(start * 1000).toISOString() + "&last_date=" + new Date(end * 1000).toISOString() + "&tz=Etc/UTC", 20000)).json();
-      const src = (j.sources || []).filter((x) => x.observation_type !== "forecast" && x.height != null && Math.abs(x.height - el) <= 150).sort((a, b) => (a.distance || 0) - (b.distance || 0))[0];
+      const SR = (j.sources || []).filter((x) => x.observation_type !== "forecast" && x.height != null && Math.abs(x.height - el) <= 150).sort((a, b) => (a.distance || 0) - (b.distance || 0)), src = SR[0];
       if (src) {
+        /* dieselbe Station hat bei Bright Sky mehrere Quellen: ältere Tage „historical“, die letzten Stunden „synop“/„current“.
+           Früher wurde nur eine genommen, dadurch war der letzte Wert oft einen Tag alt und die Angleichung griff nie. */
+        const ids = new Set(SR.filter((x) => (src.dwd_station_id && x.dwd_station_id === src.dwd_station_id) || (src.wmo_station_id && x.wmo_station_id === src.wmo_station_id) || x.id === src.id).map((x) => x.id));
         const pts = new Map();
         let last = null;
-        for (const x of j.weather || []) if (x.source_id === src.id && x.temperature != null) { const u = Date.parse(x.timestamp) / 1000, v = adj(x.temperature, src.height); pts.set(u, v); last = { t: u, T: v, RH: x.relative_humidity != null ? x.relative_humidity : null, W: x.wind_speed != null ? x.wind_speed : null }; }
+        for (const x of (j.weather || []).slice().sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))) if (ids.has(x.source_id) && x.temperature != null && (!last || Date.parse(x.timestamp) / 1000 > last.t)) { const u = Date.parse(x.timestamp) / 1000, v = adj(x.temperature, src.height); pts.set(u, v); last = { t: u, T: v, RH: x.relative_humidity != null ? x.relative_humidity : null, W: x.wind_speed != null ? x.wind_speed : null }; }
         if (pts.size >= 12) return { st: { n: src.station_name, d: (src.distance || 0) / 1000, h: src.height, src: "DWD" }, pts, last };
       }
     } catch (e) {}
