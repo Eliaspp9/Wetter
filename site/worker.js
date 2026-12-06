@@ -14,6 +14,7 @@ import { xstRun, bfXst, bfXmap } from "./xst.js";
 import { bfTn, tnPrewarm } from "./tnow.js";
 import { bfLw } from "./lawine.js";
 import { bfSnowX } from "./snowx.js";
+import { skPrev } from "./skprev.js";
 const COOKIE = "wt";
 const PAGE = new Set(["/", "/index.html"]);
 const SEC = {
@@ -749,6 +750,8 @@ async function bfSK(la, lo, models, g, env) {
   /* Höhe des Orts (für die Auswahl von Stationen in ähnlicher Höhe) und die zusätzlichen Stationen gleich mit anfragen */
   const elP = tfetch("https://api.open-meteo.com/v1/elevation?latitude=" + la.toFixed(4) + "&longitude=" + lo.toFixed(4), 8000).then((x) => (x.ok ? x.json() : null)).then((x) => (x && Array.isArray(x.elevation) ? +x.elevation[0] : null)).catch(() => null);
   const xP = elP.then((el) => Promise.all([tawesObs(env, la, lo, el).catch(() => []), dwdObs(la, lo).catch(() => [])])).then((a) => a[0].concat(a[1]));
+  /* Temperatur: Vorhersage vom Vortag der letzten 10 Tage gegen die Messung, je Modell und Tageszeit (siehe site/skprev.js) */
+  const tpP = elP.then((el) => skPrev({ tfetch }, SK_KV, la, lo, el, models)).catch(() => null);
   /* Flughäfen bis 100 km (weltweit); näher und in ähnlicher Höhe zuerst */
   const dla = 0.95, dlo = Math.min(4, 1.4 / Math.max(0.2, Math.cos((la * Math.PI) / 180)));
   const bb = [la - dla, lo - dlo, la + dla, lo + dlo].map((x) => x.toFixed(2)).join(",");
@@ -897,6 +900,8 @@ async function bfSK(la, lo, models, g, env) {
   }
   if (hist) out.hl = Math.max(0, ...Object.values(hist.m).map((o) => o.nt || 0));
   for (const k of ["t", "w"]) { const s = Object.values(out[k]).reduce((x, y) => x + y, 0); if (s) for (const m in out[k]) out[k][m] = Math.round((out[k][m] / s) * 1000) / 1000; }
+  const tp = await tpP;
+  if (tp && tp.m) { out.tp = tp.m; out.tps = tp.st; }
   return bfJson(out);
 }
 /* /bf/tip: Tipps für den Tag. Die App schickt die Fakten (aus ihren Vorhersagedaten nach festen Regeln bestimmt), ein kleines
