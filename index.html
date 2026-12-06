@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-lr1f63u8TKPAetPR6dqIlb4G/E7+c+gGmLDSCCnpM5Y=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-YTjVjFiBBJvhnKa6rFAvmOb6A4cN1MhKguTHRUy9kSw=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="139">
+<meta name="app-build" content="140">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Die Temperatur für heute und morgen ist genauer. Die App prüft für deinen Ort, welche 2 Wettermodelle in den letzten 10 Tagen am besten getroffen haben, und bessert deren typischen Fehler je Tageszeit aus. Vorher wurden alle Modelle gemischt, dabei waren einige am Nachmittag deutlich zu warm.">
+<meta name="app-notes" content="Neu: Die Sonnenstunden sind genauer. Im Hochnebel haben alle Wettermodelle viel zu viel Sonne vorhergesagt (im Schnitt 3 Stunden am Tag zu viel). Jetzt gleicht die App die Sonnenstunden an die gemessene Sonnenscheindauer der Stationen in der Nähe an, und das Tagessymbol passt sich mit an.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -1676,6 +1676,17 @@ function omChain(j,lok,ruc,sk,glb){
      Schleierwolken zählen nur halb (die Sonne scheint meist durch). Regen, Schnee, Nebel bleiben, wie das Modell sagt.
    - je Tag: Sonnenstunden = Summe der Stunden (dasselbe Modell wie Wolken und Symbol), und das Tagessymbol nach dem
      Anteil Sonnenschein am Tageslicht, wenn tagsüber kein Niederschlag fällt. */
+/* Sonnenstunden an die Messung angleichen: der Server vergleicht die Sonnenstunden der Vorhersage vom Vortag mit der
+   gemessenen Sonnenscheindauer der Stationen in der Nähe (letzte 7 Tage) → Faktor sk.sf (siehe site/skprev.js). Heute und
+   morgen voll, danach zur Hälfte (das Wetter kann umschlagen). Die Tagessumme und das Tagessymbol rechnet honest() danach
+   aus den Stunden neu. Geprüft am 6.12.2026 an 25 Stationen: im Hochnebel 1,6 statt 3,1 bis 3,6 Stunden je Tag daneben. */
+function sunFix(j,sk){
+ const f=sk&&+sk.sf;if(!(f>0)||Math.abs(f-1)<.05)return;const H=j.hourly,D=j.daily;if(!H||!H.time)return;
+ const d0=D&&D.time?D.time:[],fd=d=>{const k=d0.indexOf(d);return k>=0&&k<=1?f:1+(f-1)*.5};
+ if(H.sunshine_duration)H.sunshine_duration=H.sunshine_duration.map((v,i)=>v==null?v:Math.round(Math.min(3600,v*fd(H.time[i].slice(0,10)))));
+ if(D&&D.sunshine_duration)D.sunshine_duration=D.sunshine_duration.map((v,k)=>v==null?v:Math.round(v*(k<=1?f:1+(f-1)*.5)));
+ j.sunf=f;
+}
 function honest(j){
  const H=j.hourly,D=j.daily;if(!H||!H.time||!D||!D.time)return;
  const lo=H.cloud_cover_low,mi=H.cloud_cover_mid,hi=H.cloud_cover_high,wc=H.weather_code;
@@ -1740,7 +1751,9 @@ function nowFix(j,nw){
 }
 const nowFixTxt=j=>{const f=j.nowfix;if(!f)return"";let t="";if(f.dl&&f.st)t+=", die nächsten Stunden an die Messung in "+prettySt(f.st)+" angeglichen";if(f.nb)t+=", typische Fehler der eigenen Vorhersage ausgebessert ("+f.n+" Vergleiche)";return t};
 const lokName=j=>j&&j.lok?LOKN[j.lok]||j.lok:"";
-const lokText=j=>j.tpM&&j.tpM.length?tpTxt(j)+"; Regen, Wolken und Wind wie bisher aus den Modellen nach Trefferquote, danach ECMWF IFS (über Open-Meteo)":j.mixN>=3?"heute und morgen "+j.mixN+" Wettermodelle gemischt"+(j.lok||j.ruc?" (die vor Ort und die weltweiten)":"")+", gewichtet nach ihrer Trefferquote hier, danach ECMWF IFS (über Open-Meteo)":(j.ruc?"die nächsten 12 Stunden DWD ICON-D2-RUC, ":"")+(j.lok?"heute und morgen "+lokName(j)+", ":"")+"danach ECMWF IFS (über Open-Meteo)";
+const sunTxt=j=>j.sunf&&Math.abs(j.sunf-1)>=.05?"; Sonnenstunden an die gemessene Sonnenscheindauer in der Nähe angeglichen ("+(j.sunf<1?"zuletzt "+Math.round((1-j.sunf)*100)+" % weniger Sonne als vorhergesagt":"zuletzt mehr Sonne als vorhergesagt")+")":"";
+const lokText=j=>lokText0(j)+sunTxt(j);
+const lokText0=j=>j.tpM&&j.tpM.length?tpTxt(j)+"; Regen, Wolken und Wind wie bisher aus den Modellen nach Trefferquote, danach ECMWF IFS (über Open-Meteo)":j.mixN>=3?"heute und morgen "+j.mixN+" Wettermodelle gemischt"+(j.lok||j.ruc?" (die vor Ort und die weltweiten)":"")+", gewichtet nach ihrer Trefferquote hier, danach ECMWF IFS (über Open-Meteo)":(j.ruc?"die nächsten 12 Stunden DWD ICON-D2-RUC, ":"")+(j.lok?"heute und morgen "+lokName(j)+", ":"")+"danach ECMWF IFS (über Open-Meteo)";
 const tpName=m=>LOKN[m]||{ecmwf_ifs:"ECMWF IFS",best_match:"Open-Meteo",dwd_icon_d2_ruc_native:"DWD ICON-D2-RUC"}[m]||m;
 const tpTxt=j=>j.tpM&&j.tpM.length?"Temperatur heute und morgen von den 2 Modellen, die hier mit der Vorhersage vom Vortag zuletzt am besten lagen ("+j.tpM.slice(0,3).map(tpName).join(", ")+"), je Tageszeit um ihren typischen Fehler ausgebessert":"";
 const mixTxt=j=>j.tpM&&j.tpM.length?"heute und morgen die 2 treffsichersten Modelle ("+j.tpM.slice(0,2).map(tpName).join(" und ")+"), nach Tageszeit ausgebessert":j.mixN>=3?"heute und morgen "+j.mixN+" Wettermodelle (vor Ort und weltweit, nach Trefferquote gewichtet)":"heute und morgen die Modelle vor Ort";
@@ -1886,6 +1899,7 @@ async function loadWeather(auto){
    try{j=await getJ(base+full)}catch(e2){j=await getJ(base+"&current="+cur+"&hourly="+hr+"&daily="+dl)}
    j.src="om";
   }}
+  try{sunFix(j,sk)}catch(e){console.error(e)}
   try{honest(j)}catch(e){console.error(e)}
   /* KI-Vorhersage (Server, alle Modelle selbstlernend zusammengesetzt); kommt sie später, wird nachgebessert */
   {let late=false;const ki=await Promise.race([kiP,new Promise(r=>setTimeout(()=>{late=true;r(null)},Math.max(0,(wDl||Date.now()+1000)-Date.now())))]);
@@ -8290,7 +8304,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=138,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=139,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */

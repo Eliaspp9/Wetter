@@ -29,15 +29,20 @@ async function stations(h, kv, la, lo, el) {
     const C = meta.map((x) => ({ x, d: kmf(x[2], x[3]) })).filter((o) => o.d <= 35 && (el == null || Math.abs(o.x[4] - el) <= 250))
       .sort((a, b) => a.d + (el == null ? 0 : Math.abs(a.x[4] - el) / 15) - (b.d + (el == null ? 0 : Math.abs(b.x[4] - el) / 15))).slice(0, 3);
     if (!C.length) return [];
-    const r = await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL&station_ids=" + C.map((o) => o.x[0]).join(",") + "&start=" + isoM(start) + "&end=" + isoM(end), 30000);
+    const r = await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL,SO&station_ids=" + C.map((o) => o.x[0]).join(",") + "&start=" + isoM(start) + "&end=" + isoM(end), 30000);
     if (!r.ok) return [];
     const j = await r.json(), ts = (j.timestamps || []).map((t) => Date.parse(t) / 1000);
     return (j.features || []).map((f) => {
       const o = C.find((c) => String(c.x[0]) === String(f.properties.station));
       if (!o) return null;
-      const TL = (f.properties.parameters.TL && f.properties.parameters.TL.data) || [], ob = new Map();
-      ts.forEach((t, i) => { if (t % 3600 === 0 && TL[i] != null) ob.set(t, TL[i]); });
-      return { n: o.x[1], la: o.x[2], lo: o.x[3], h: o.x[4], ob };
+      const P = f.properties.parameters, TL = (P.TL && P.TL.data) || [], SO = (P.SO && P.SO.data) || [], ob = new Map(), so = new Map(), sc = new Map();
+      ts.forEach((t, i) => {
+        if (t % 3600 === 0 && TL[i] != null) ob.set(t, TL[i]);
+        /* Sonnenscheindauer (Sekunden je 10 Minuten) zur Stunde, die mit diesem Wert endet */
+        if (SO[i] != null) { const hr = Math.ceil(t / 3600) * 3600; so.set(hr, (so.get(hr) || 0) + SO[i]); sc.set(hr, (sc.get(hr) || 0) + 1); }
+      });
+      for (const [hr, c] of sc) if (c < 5) so.delete(hr);
+      return { n: o.x[1], la: o.x[2], lo: o.x[3], h: o.x[4], ob, so };
     }).filter((o) => o && o.ob.size >= 72);
   }
   if (la >= 47.2 && la <= 55.1 && lo >= 5.8 && lo <= 15.1) {
@@ -47,16 +52,16 @@ async function stations(h, kv, la, lo, el) {
     if (!src) return [];
     /* dieselbe Station hat bei Bright Sky mehrere Quellen (ältere Tage „historical“, die letzten Tage „recent“/„synop“) */
     const ids = new Set(SR.filter((x) => (src.dwd_station_id && x.dwd_station_id === src.dwd_station_id) || (src.wmo_station_id && x.wmo_station_id === src.wmo_station_id) || x.id === src.id).map((x) => x.id));
-    const ob = new Map();
-    for (const x of j.weather || []) if (ids.has(x.source_id) && x.temperature != null) { const t = Date.parse(x.timestamp) / 1000; if (t % 3600 === 0 && !ob.has(t)) ob.set(t, x.temperature); }
-    return ob.size >= 72 ? [{ n: "DWD " + src.station_name, la: src.lat, lo: src.lon, h: src.height, ob }] : [];
+    const ob = new Map(), so = new Map();
+    for (const x of j.weather || []) if (ids.has(x.source_id)) { const t = Date.parse(x.timestamp) / 1000; if (t % 3600) continue; if (x.temperature != null && !ob.has(t)) ob.set(t, x.temperature); if (x.sunshine != null && !so.has(t)) so.set(t, x.sunshine * 60); }
+    return ob.size >= 72 ? [{ n: "DWD " + src.station_name, la: src.lat, lo: src.lon, h: src.height, ob, so }] : [];
   }
   return [];
 }
 
 /* {m: {b: [8 Fehler je 3-Stunden-Block, Ortszeit], e: übriger Fehler (°C), n}} oder null */
 export async function skPrev(h, kv, la, lo, el, models) {
-  const ck = "skp:" + la.toFixed(2) + ":" + lo.toFixed(2);
+  const ck = "skp2:" + la.toFixed(2) + ":" + lo.toFixed(2);
   if (kv) { const c = await kv.get(ck); if (c) { const o = JSON.parse(c); return o && o.m ? o : null; } }
   let out = null;
   try {
@@ -64,18 +69,25 @@ export async function skPrev(h, kv, la, lo, el, models) {
     const M = models.filter((m) => m !== "geosphere_1km" && m !== "best_match");
     if (S.length && M.length) {
       const r = await h.tfetch("https://previous-runs-api.open-meteo.com/v1/forecast?latitude=" + S.map((o) => o.la.toFixed(4)).join(",") + "&longitude=" + S.map((o) => o.lo.toFixed(4)).join(",") + "&elevation=" + S.map((o) => Math.round(o.h)).join(",") +
-        "&hourly=temperature_2m_previous_day1&past_days=" + DAYS + "&forecast_days=1&timezone=auto&models=" + M.join(","), 30000);
+        "&hourly=temperature_2m_previous_day1,sunshine_duration_previous_day1&past_days=" + DAYS + "&forecast_days=1&timezone=auto&models=" + M.join(","), 30000);
       if (r.ok) {
         let A = await r.json();
         if (!Array.isArray(A)) A = [A];
-        const now = Date.now() / 1000, acc = {};
+        const now = Date.now() / 1000, acc = {}, sun = {};
         S.forEach((o, si) => {
           const H = A[si] && A[si].hourly, off = (A[si] && +A[si].utc_offset_seconds) || 0;
           if (!H || !H.time) return;
           H.time.forEach((t, i) => {
             const u = Date.parse(t + "Z") / 1000 - off, ob = o.ob.get(u);
             if (ob == null || u > now) return;
-            const blk = Math.floor(+t.slice(11, 13) / 3);
+            const blk = Math.floor(+t.slice(11, 13) / 3), so = o.so && o.so.get(u);
+            /* Sonnenstunden der letzten 7 Tage: Summe Vorhersage gegen Summe Messung, je Modell */
+            if (so != null && u > now - 7 * 86400) for (const m of M) {
+              const a = H[M.length === 1 ? "sunshine_duration_previous_day1" : "sunshine_duration_previous_day1_" + m], v = a && a[i];
+              if (v == null) continue;
+              const q = (sun[m] = sun[m] || { f: 0, o: 0, n: 0 });
+              q.f += v; q.o += so; q.n++;
+            }
             for (const m of M) {
               const a = H[M.length === 1 ? "temperature_2m_previous_day1" : "temperature_2m_previous_day1_" + m], v = a && a[i];
               if (v == null) continue;
@@ -91,7 +103,12 @@ export async function skPrev(h, kv, la, lo, el, models) {
           const e = Math.sqrt(q.E.reduce((a, [k, x]) => a + (x - b[k]) ** 2, 0) / q.E.length);
           res[m] = { b, e: Math.round(e * 100) / 100, n: q.E.length };
         }
-        if (Object.keys(res).length >= 2) out = { m: res, st: S.map((o) => o.n) };
+        /* ein Faktor für die Sonnenstunden am Ort: Mitte der Modelle, (Messung + 1 h) / (Vorhersage + 1 h), 0,15 bis 1,5
+           (geprüft am 6.12.2026 an 25 Stationen: Fehler je Tag 1,6 bis 1,7 statt 3,1 bis 3,6 Stunden; im Hochnebel sagen alle
+           Modelle viel zu viel Sonne) */
+        const F = Object.values(sun).filter((q) => q.n >= 96).map((q) => Math.max(0.15, Math.min(1.5, (q.o + 3600) / (q.f + 3600)))).sort((a, b) => a - b);
+        const sf = F.length ? Math.round((F.length % 2 ? F[F.length >> 1] : (F[F.length / 2 - 1] + F[F.length / 2]) / 2) * 100) / 100 : null;
+        if (Object.keys(res).length >= 2 || sf != null) out = { m: res, st: S.map((o) => o.n), sf };
       }
     }
   } catch (e) { console.error("skPrev", e && e.message); }

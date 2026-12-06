@@ -901,7 +901,8 @@ async function bfSK(la, lo, models, g, env) {
   if (hist) out.hl = Math.max(0, ...Object.values(hist.m).map((o) => o.nt || 0));
   for (const k of ["t", "w"]) { const s = Object.values(out[k]).reduce((x, y) => x + y, 0); if (s) for (const m in out[k]) out[k][m] = Math.round((out[k][m] / s) * 1000) / 1000; }
   const tp = await tpP;
-  if (tp && tp.m) { out.tp = tp.m; out.tps = tp.st; }
+  if (tp && tp.m && Object.keys(tp.m).length >= 2) { out.tp = tp.m; out.tps = tp.st; }
+  if (tp && tp.sf != null) out.sf = tp.sf;
   return bfJson(out);
 }
 /* /bf/tip: Tipps für den Tag. Die App schickt die Fakten (aus ihren Vorhersagedaten nach festen Regeln bestimmt), ein kleines
