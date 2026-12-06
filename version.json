@@ -1,1 +1,1 @@
-{"b": 137, "v": "1.0", "n": "Neu: Gründliche Fehlerprüfung. Der Server bricht hängende Abfragen jetzt rechtzeitig ab, das Radar ist nur noch für Angemeldete abrufbar, und das iPhone-Widget öffnet die richtige Adresse der App."}
+{"b": 138, "v": "1.0", "n": "Neu: Die Temperatur für die nächsten Stunden ist genauer. Der Unterschied zur Messstation in der Nähe wird jetzt länger mitgenommen (bis 24 Stunden statt 12). Im Test lag die Vorhersage für die nächsten 5 Stunden dadurch 10 bis 17 Prozent näher an der Messung."}
