@@ -29,20 +29,26 @@ async function stations(h, kv, la, lo, el) {
     const C = meta.map((x) => ({ x, d: kmf(x[2], x[3]) })).filter((o) => o.d <= 35 && (el == null || Math.abs(o.x[4] - el) <= 250))
       .sort((a, b) => a.d + (el == null ? 0 : Math.abs(a.x[4] - el) / 15) - (b.d + (el == null ? 0 : Math.abs(b.x[4] - el) / 15))).slice(0, 3);
     if (!C.length) return [];
-    const r = await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL,SO&station_ids=" + C.map((o) => o.x[0]).join(",") + "&start=" + isoM(start) + "&end=" + isoM(end), 30000);
+    const r = await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL,SO,FF,FFX&station_ids=" + C.map((o) => o.x[0]).join(",") + "&start=" + isoM(start) + "&end=" + isoM(end), 30000);
     if (!r.ok) return [];
     const j = await r.json(), ts = (j.timestamps || []).map((t) => Date.parse(t) / 1000);
     return (j.features || []).map((f) => {
       const o = C.find((c) => String(c.x[0]) === String(f.properties.station));
       if (!o) return null;
-      const P = f.properties.parameters, TL = (P.TL && P.TL.data) || [], SO = (P.SO && P.SO.data) || [], ob = new Map(), so = new Map(), sc = new Map();
+      const P = f.properties.parameters, TL = (P.TL && P.TL.data) || [], SO = (P.SO && P.SO.data) || [], FF = (P.FF && P.FF.data) || [], FX = (P.FFX && P.FFX.data) || [], ob = new Map(), so = new Map(), sc = new Map(), wf = new Map(), wx = new Map();
       ts.forEach((t, i) => {
+        /* Wind (Mittel der Stunde) und Böen (größte Windspitze der Stunde), in km/h */
+        const hw = Math.ceil(t / 3600) * 3600;
+        if (FF[i] != null) { const a = wf.get(hw) || [0, 0]; a[0] += FF[i] * 3.6; a[1]++; wf.set(hw, a); }
+        if (FX[i] != null) wx.set(hw, Math.max(wx.get(hw) || 0, FX[i] * 3.6));
         if (t % 3600 === 0 && TL[i] != null) ob.set(t, TL[i]);
         /* Sonnenscheindauer (Sekunden je 10 Minuten) zur Stunde, die mit diesem Wert endet */
         if (SO[i] != null) { const hr = Math.ceil(t / 3600) * 3600; so.set(hr, (so.get(hr) || 0) + SO[i]); sc.set(hr, (sc.get(hr) || 0) + 1); }
       });
       for (const [hr, c] of sc) if (c < 5) so.delete(hr);
-      return { n: o.x[1], la: o.x[2], lo: o.x[3], h: o.x[4], ob, so };
+      const ww = new Map();
+      for (const [hr, a] of wf) if (a[1] >= 5) ww.set(hr, a[0] / a[1]);
+      return { n: o.x[1], la: o.x[2], lo: o.x[3], h: o.x[4], ob, so, ww, wx };
     }).filter((o) => o && o.ob.size >= 72);
   }
   if (la >= 47.2 && la <= 55.1 && lo >= 5.8 && lo <= 15.1) {
@@ -52,16 +58,22 @@ async function stations(h, kv, la, lo, el) {
     if (!src) return [];
     /* dieselbe Station hat bei Bright Sky mehrere Quellen (ältere Tage „historical“, die letzten Tage „recent“/„synop“) */
     const ids = new Set(SR.filter((x) => (src.dwd_station_id && x.dwd_station_id === src.dwd_station_id) || (src.wmo_station_id && x.wmo_station_id === src.wmo_station_id) || x.id === src.id).map((x) => x.id));
-    const ob = new Map(), so = new Map();
-    for (const x of j.weather || []) if (ids.has(x.source_id)) { const t = Date.parse(x.timestamp) / 1000; if (t % 3600) continue; if (x.temperature != null && !ob.has(t)) ob.set(t, x.temperature); if (x.sunshine != null && !so.has(t)) so.set(t, x.sunshine * 60); }
-    return ob.size >= 72 ? [{ n: "DWD " + src.station_name, la: src.lat, lo: src.lon, h: src.height, ob, so }] : [];
+    const ob = new Map(), so = new Map(), ww = new Map(), wx = new Map();
+    for (const x of j.weather || []) if (ids.has(x.source_id)) {
+      const t = Date.parse(x.timestamp) / 1000; if (t % 3600) continue;
+      if (x.temperature != null && !ob.has(t)) ob.set(t, x.temperature);
+      if (x.sunshine != null && !so.has(t)) so.set(t, x.sunshine * 60);
+      if (x.wind_speed != null && !ww.has(t)) ww.set(t, x.wind_speed);
+      if (x.wind_gust_speed != null && !wx.has(t)) wx.set(t, x.wind_gust_speed);
+    }
+    return ob.size >= 72 ? [{ n: "DWD " + src.station_name, la: src.lat, lo: src.lon, h: src.height, ob, so, ww, wx }] : [];
   }
   return [];
 }
 
 /* {m: {b: [8 Fehler je 3-Stunden-Block, Ortszeit], e: übriger Fehler (°C), n}} oder null */
 export async function skPrev(h, kv, la, lo, el, models) {
-  const ck = "skp2:" + la.toFixed(2) + ":" + lo.toFixed(2);
+  const ck = "skp3:" + la.toFixed(2) + ":" + lo.toFixed(2);
   if (kv) { const c = await kv.get(ck); if (c) { const o = JSON.parse(c); return o && o.m ? o : null; } }
   let out = null;
   try {
@@ -69,11 +81,12 @@ export async function skPrev(h, kv, la, lo, el, models) {
     const M = models.filter((m) => m !== "geosphere_1km" && m !== "best_match");
     if (S.length && M.length) {
       const r = await h.tfetch("https://previous-runs-api.open-meteo.com/v1/forecast?latitude=" + S.map((o) => o.la.toFixed(4)).join(",") + "&longitude=" + S.map((o) => o.lo.toFixed(4)).join(",") + "&elevation=" + S.map((o) => Math.round(o.h)).join(",") +
-        "&hourly=temperature_2m_previous_day1,sunshine_duration_previous_day1&past_days=" + DAYS + "&forecast_days=1&timezone=auto&models=" + M.join(","), 30000);
+        "&hourly=temperature_2m_previous_day1,sunshine_duration_previous_day1,wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1&past_days=" + DAYS + "&forecast_days=1&timezone=auto&models=" + M.join(","), 30000);
       if (r.ok) {
         let A = await r.json();
         if (!Array.isArray(A)) A = [A];
-        const now = Date.now() / 1000, acc = {}, sun = {};
+        const now = Date.now() / 1000, acc = {}, sun = {}, wnd = {}, gst = {};
+        const col = (H, n, m) => H[M.length === 1 ? n : n + "_" + m];
         S.forEach((o, si) => {
           const H = A[si] && A[si].hourly, off = (A[si] && +A[si].utc_offset_seconds) || 0;
           if (!H || !H.time) return;
@@ -87,6 +100,13 @@ export async function skPrev(h, kv, la, lo, el, models) {
               if (v == null) continue;
               const q = (sun[m] = sun[m] || { f: 0, o: 0, n: 0 });
               q.f += v; q.o += so; q.n++;
+            }
+            /* Wind und Böen: Summe Vorhersage gegen Summe Messung (Verhältnis) und Fehler je Modell */
+            const wo = o.ww && o.ww.get(u), xo = o.wx && o.wx.get(u);
+            for (const m of M) {
+              const a = col(H, "wind_speed_10m_previous_day1", m), b = col(H, "wind_gusts_10m_previous_day1", m);
+              if (wo != null && a && a[i] != null) { const q = (wnd[m] = wnd[m] || { f: 0, o: 0, n: 0, E: [] }); q.f += a[i]; q.o += wo; q.n++; q.E.push([a[i], wo]); }
+              if (xo != null && xo > 0 && b && b[i] != null) { const q = (gst[m] = gst[m] || { f: 0, o: 0, n: 0 }); q.f += b[i]; q.o += xo; q.n++; }
             }
             for (const m of M) {
               const a = H[M.length === 1 ? "temperature_2m_previous_day1" : "temperature_2m_previous_day1_" + m], v = a && a[i];
@@ -108,7 +128,14 @@ export async function skPrev(h, kv, la, lo, el, models) {
            Modelle viel zu viel Sonne) */
         const F = Object.values(sun).filter((q) => q.n >= 96).map((q) => Math.max(0.15, Math.min(1.5, (q.o + 3600) / (q.f + 3600)))).sort((a, b) => a - b);
         const sf = F.length ? Math.round((F.length % 2 ? F[F.length >> 1] : (F[F.length / 2 - 1] + F[F.length / 2]) / 2) * 100) / 100 : null;
-        if (Object.keys(res).length >= 2 || sf != null) out = { m: res, st: S.map((o) => o.n), sf };
+        /* Wind (geprüft am 6.12.2026 an 25 Stationen: die 2 besten, angeglichen 1,71 statt 2,14 km/h daneben) und Böen (alle
+           Modelle angeglichen: 3,34 statt 3,95 km/h): Faktor (Messung + n) / (Vorhersage + n), 0,3 bis 2 */
+        const fac = (q) => Math.max(0.3, Math.min(2, (q.o + q.n) / (q.f + q.n)));
+        const wm = {};
+        for (const [m, q] of Object.entries(wnd)) if (q.n >= 72) { const f = fac(q); wm[m] = { f: Math.round(f * 100) / 100, e: Math.round((q.E.reduce((x, [v, ob]) => x + Math.abs(v * f - ob), 0) / q.n) * 100) / 100 }; }
+        const gm = {};
+        for (const [m, q] of Object.entries(gst)) if (q.n >= 48) gm[m] = Math.round(fac(q) * 100) / 100;
+        if (Object.keys(res).length >= 2 || sf != null || Object.keys(wm).length >= 2) out = { m: res, st: S.map((o) => o.n), sf, w: wm, g: gm };
       }
     }
   } catch (e) { console.error("skPrev", e && e.message); }
