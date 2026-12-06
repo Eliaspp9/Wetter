@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-j3ZXGWaqBCgRBfpbugTsL3wEzI2eEsixCeaJR6oWF/8=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-Gtg/qXLb2aBAGb3/53dDSBt5clBAjKKm2Q/DyOBLON8=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -1755,11 +1755,14 @@ function nowFix(j,nw){
  let nb=0;
  /* je Vorlauf und, wenn vorhanden, nach Tageszeit (tagsüber 8 bis 18 Uhr oder nachts) getrennt gelernt */
  if(Array.isArray(nw.b)&&Array.isArray(nw.bk))for(let k=0;k<48&&i0+k<T.length;k++){const b=nw.bk.findIndex(x=>k<x);if(b<0)continue;const hh=+String(H.time[i0+k]).slice(11,13),v=Array.isArray(nw.bp)?+nw.bp[b*2+(hh>=8&&hh<18?1:0)]||0:+nw.b[b]||0;if(Math.abs(v)>=.1){add(i0+k,-v);nb++}}
- /* 2. Angleichen an die Messung (nur frische Messung, höchstens 90 Minuten alt) */
+ /* 2. Angleichen an die Messung (höchstens 3 Stunden alt; verglichen mit der Vorhersage zur Zeit der Messung) */
  let dl=0;
  const age=Date.now()/1000-(+nw.t||0);
- if(nw.T!=null&&age>=0&&age<=5400&&T[i0]!=null){
-  const fr=(new Date().getMinutes())/60,f0=T[i0]+((T[i0+1]!=null?T[i0+1]:T[i0])-T[i0])*fr;
+ /* Vorhersage zur Zeit der Messung (nicht „jetzt“): so darf die Messung auch bis 3 Stunden alt sein (der DWD liefert über
+    Bright Sky oft erst nach gut 1,5 Stunden) */
+ const tI0=Date.parse(H.time[i0]+":00Z")/1000-(+j.utc_offset_seconds||0),atO=A=>{if(!A)return null;const x=i0+((+nw.t||0)-tI0)/3600,a=Math.floor(x),f=x-a;if(a<0||A[a]==null)return null;return A[a]+((A[a+1]!=null?A[a+1]:A[a])-A[a])*f};
+ if(nw.T!=null&&age>=0&&age<=10800&&T[i0]!=null&&atO(T)!=null){
+  const f0=atO(T);
   dl=Math.max(-6,Math.min(6,nw.T-f0));
   if(Math.abs(dl)>=.3){for(let k=0;k<=24&&i0+k<T.length;k++)add(i0+k,dl*Math.pow(.5,k/9));
    if(j.current&&j.current.temperature_2m!=null){j.current.temperature_2m=Math.round((j.current.temperature_2m+dl)*10)/10;if(j.current.apparent_temperature!=null)j.current.apparent_temperature=Math.round((j.current.apparent_temperature+dl)*10)/10}}
@@ -1770,12 +1773,11 @@ function nowFix(j,nw){
     2,07 statt 2,96 km/h daneben, 7 bis 12 Stunden 2,52 statt 2,95. Luftfeuchte: jetzt der Messwert, danach nach 6 Stunden
     zur Hälfte. */
  let dw=0,dr=0;
- if(age>=0&&age<=5400){
-  const fr=(new Date().getMinutes())/60,at=(A,i)=>A&&A[i]!=null?A[i]+((A[i+1]!=null?A[i+1]:A[i])-A[i])*fr:null;
-  const WS=H.wind_speed_10m,w0=at(WS,i0);
+ if(age>=0&&age<=10800){
+  const WS=H.wind_speed_10m,w0=atO(WS);
   if(nw.W!=null&&w0!=null){dw=Math.max(-30,Math.min(30,nw.W-w0));if(Math.abs(dw)>=1){for(let k=0;k<=24&&i0+k<WS.length;k++)if(WS[i0+k]!=null)WS[i0+k]=Math.max(0,Math.round((WS[i0+k]+dw*Math.pow(.5,k/8))*10)/10);
    if(j.current&&j.current.wind_speed_10m!=null)j.current.wind_speed_10m=Math.max(0,Math.round((j.current.wind_speed_10m+dw)*10)/10)}else dw=0}
-  const RHh=H.relative_humidity_2m,r0=at(RHh,i0);
+  const RHh=H.relative_humidity_2m,r0=atO(RHh);
   if(nw.RH!=null&&r0!=null){dr=Math.max(-60,Math.min(60,nw.RH-r0));if(Math.abs(dr)>=2){for(let k=0;k<=12&&i0+k<RHh.length;k++)if(RHh[i0+k]!=null)RHh[i0+k]=Math.max(1,Math.min(100,Math.round(RHh[i0+k]+dr*Math.pow(.5,k/6))));
    if(j.current)j.current.relative_humidity_2m=nw.RH}else dr=0}
  }
