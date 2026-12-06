@@ -43,10 +43,12 @@ async function stations(h, kv, la, lo, el) {
   if (la >= 47.2 && la <= 55.1 && lo >= 5.8 && lo <= 15.1) {
     const r = await h.tfetch("https://api.brightsky.dev/weather?lat=" + la.toFixed(3) + "&lon=" + lo.toFixed(3) + "&max_dist=40000&date=" + new Date(start * 1000).toISOString() + "&last_date=" + new Date(end * 1000).toISOString() + "&tz=Etc/UTC", 25000);
     if (!r.ok) return [];
-    const j = await r.json(), src = (j.sources || []).filter((x) => x.observation_type !== "forecast" && x.height != null && (el == null || Math.abs(x.height - el) <= 250)).sort((a, b) => (a.distance || 0) - (b.distance || 0))[0];
+    const j = await r.json(), SR = (j.sources || []).filter((x) => x.observation_type !== "forecast" && x.height != null && (el == null || Math.abs(x.height - el) <= 250)).sort((a, b) => (a.distance || 0) - (b.distance || 0)), src = SR[0];
     if (!src) return [];
+    /* dieselbe Station hat bei Bright Sky mehrere Quellen (ältere Tage „historical“, die letzten Tage „recent“/„synop“) */
+    const ids = new Set(SR.filter((x) => (src.dwd_station_id && x.dwd_station_id === src.dwd_station_id) || (src.wmo_station_id && x.wmo_station_id === src.wmo_station_id) || x.id === src.id).map((x) => x.id));
     const ob = new Map();
-    for (const x of j.weather || []) if (x.source_id === src.id && x.temperature != null) ob.set(Date.parse(x.timestamp) / 1000, x.temperature);
+    for (const x of j.weather || []) if (ids.has(x.source_id) && x.temperature != null) { const t = Date.parse(x.timestamp) / 1000; if (t % 3600 === 0 && !ob.has(t)) ob.set(t, x.temperature); }
     return ob.size >= 72 ? [{ n: "DWD " + src.station_name, la: src.lat, lo: src.lon, h: src.height, ob }] : [];
   }
   return [];
