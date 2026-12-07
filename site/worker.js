@@ -905,6 +905,7 @@ async function bfSK(la, lo, models, g, env) {
   if (tp && tp.sf != null) out.sf = tp.sf;
   if (tp && tp.w && Object.keys(tp.w).length >= 2) out.tw = tp.w;
   if (tp && tp.g && Object.keys(tp.g).length) out.tg = tp.g;
+  if (tp && tp.r && Object.keys(tp.r).length >= 2) out.r1 = tp.r;
   return bfJson(out);
 }
 /* /bf/tip: Tipps für den Tag. Die App schickt die Fakten (aus ihren Vorhersagedaten nach festen Regeln bestimmt), ein kleines
