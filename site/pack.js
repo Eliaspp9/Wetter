@@ -123,18 +123,3 @@ export async function unpackSrv(buf) {
     S: h.S && raw.length >= o0 + WH * (2 + h.nV) ? raw.subarray(o0 + WH * (1 + h.nV), o0 + WH * (2 + h.nV)) : null };
 }
 
-/* zwei gepackte Pakete desselben Laufs hintereinanderhängen (Radar-Vorhersage von GeoSphere in zwei Stücken geholt) */
-export async function packJoin(a, b) {
-  const A = await unpackSrv(a), B = await unpackSrv(b);
-  if (!A || !B || !A.t.length) return a;
-  const last = A.t[A.t.length - 1], keep = B.t.map((t, k) => (t > last ? k : -1)).filter((k) => k >= 0);
-  if (!keep.length) return a;
-  const WH = G.W * G.H, t = [...A.t, ...keep.map((k) => B.t[k])], parts = [A.has, ...A.V, ...keep.map((k) => B.V[k])];
-  const head = new TextEncoder().encode(JSON.stringify(Object.assign({}, A.h, { t, nV: parts.length - 1, S: false, SM: 0, CC: 0 })));
-  const out = new Uint8Array(4 + head.length + parts.length * WH);
-  new DataView(out.buffer).setUint32(0, head.length);
-  out.set(head, 4);
-  let o = 4 + head.length;
-  for (const q of parts) { out.set(q, o); o += WH; }
-  return new Response(new Blob([out]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
-}
