@@ -188,10 +188,11 @@ async function grGet(u, ms) {
 async function grRun(env) {
   const kv = env.GM;
   if (!kv) return;
-  /* jede Minute aufgerufen: bei GeoSphere nur nachfragen, wenn ein neuer Lauf da sein kann (frühestens 16 Minuten nach
-     seiner Startzeit, ein Lauf alle 15 Minuten), das schont das Limit von GeoSphere (240 Abfragen pro Stunde) */
+  /* jede Minute aufgerufen: bei GeoSphere nur nachfragen, wenn ein neuer Lauf da sein kann (frühestens 12 Minuten nach
+     seiner Startzeit, ein Lauf alle 15 Minuten; bis 8.12.2026 erst ab 16 Minuten), das schont das Limit von GeoSphere
+     (240 Abfragen pro Stunde) */
   const ix = JSON.parse((await kv.get("gr:idx")) || "null") || { ref: 0, a: [], t2: 0 };
-  if (ix.ref && Date.now() / 1000 < ix.ref + 900 + 16 * 60) return;
+  if (ix.ref && Date.now() / 1000 < ix.ref + 900 + 12 * 60) return;
   let ref;
   try { const r = await tfetch(GR_URL + "/metadata?t=" + Math.floor(Date.now() / 60000), 50000), j = await r.json(); ref = Date.parse(j.last_forecast_reftime) / 1000; } catch (e) { return; }
   if (!ref) return;
@@ -200,6 +201,7 @@ async function grRun(env) {
      einmal holen: Sperre für diesen Lauf, 10 Minuten */
   if (String(await kv.get("gr:lock")) === String(ref)) return;
   await kv.put("gr:lock", String(ref), { expirationTtl: 600 });
+  console.log("GeoSphere-Lauf", ref, "erkannt nach", Math.round(Date.now() / 1000 - ref), "s");
   const opt = { expirationTtl: 3 * 3600 }, q = "&start=" + isoM(ref);
   let rr;
   /* klappt das Holen nicht, Sperre gleich wieder aufheben (nächste Minute neu versuchen) */
@@ -208,6 +210,10 @@ async function grRun(env) {
   /* gleich fertig für die App aufbereiten (siehe site/pack.js) */
   const pk = async (k, b, f, ttl) => { try { await kv.put("gr:p:" + k + ":" + ref, await packed(b, k === "t" ? "t2m" : "rr", f), { expirationTtl: ttl }); } catch (e) { console.error("pack", k, e && e.message); } };
   await pk("rr", rr, ref + 60, 3 * 3600);
+  /* sofort bekanntgeben (seit 8.12.2026): die App sieht die neue Vorhersage, sobald sie fertig ist, nicht erst nach
+     Temperatur, Messbild und Bewertung (die kommen danach dazu) */
+  const tRr = Date.now();
+  try { await kv.put("gr:idx", JSON.stringify(Object.assign({}, ix, { ref, at: Math.round(tRr / 1000) }))); } catch (e) {}
   let a = null, t2 = null, tS = null;
   /* Temperatur einmal pro Stunde (immer zur vollen Stunde): Schnee oder Regen; zur vollen Stunde kommt die Schnee-Maske
      auch in das Messbild */
@@ -226,6 +232,7 @@ async function grRun(env) {
   /* Bewertung der Vorhersagen gegen dieses Messbild (selbstlernend, siehe site/nowcast.js) */
   try { if (dA) sk = await skRun(env, ref, dA, ncBytes); } catch (e) { console.error("Bewertung", e && e.message); }
   /* Rückblick nur noch 24 Stunden (der 7-Tage-Rückblick wurde am 29.11.2026 abgeschaltet, spart Speicher) */
+  console.log("GeoSphere-Lauf", ref, "Vorhersage nach", Math.round(tRr / 1000 - ref), "s, alles nach", Math.round(Date.now() / 1000 - ref), "s");
   await kv.put("gr:idx", JSON.stringify({ ref, at: Math.round(now), a: [...(ix.a || []), ...(a ? [ref] : [])].filter((t) => t > now - 24.6 * 3600).slice(-100),
     t2: t2 ? ref : ix.t2 || 0, bf, sk }));
 }

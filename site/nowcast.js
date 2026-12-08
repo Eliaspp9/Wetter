@@ -75,14 +75,14 @@ const tr = (v) => (v > 0.1 ? 1 + Math.log(v / 0.1) : 0);
 
 /* Zugbahn: beste Verschiebung je Block (12 x 12 grobe Zellen, alle 6 Zellen ein Block). Ergebnis: Liste der Blöcke mit
    Mitte (grob), Verschiebung (grobe Zellen je Sekunde) und Wachstum (je Sekunde, Logarithmus) */
-export function snMotion(Ra, Rb, dt) {
+export function snMotion(Ra, Rb, dt, BS = 12, ST = 6) {
   const ca = coarse(Ra), cb = coarse(Rb), A = ca.map(tr), B = cb.map(tr);
-  const BS = 12, ST = 6, D = Math.max(3, Math.min(14, Math.ceil(((170 / 3.6) * dt) / (C * 1080))));
+  const D = Math.max(3, Math.min(14, Math.ceil(((170 / 3.6) * dt) / (C * 1080))));
   const out = [];
   for (let by = 0; by + BS <= CH; by += ST) for (let bx = 0; bx + BS <= CW; bx += ST) {
     let wet = 0;
     for (let y = by; y < by + BS; y++) for (let x = bx; x < bx + BS; x++) if (B[y * CW + x] > 0) wet++;
-    if (wet < 12) continue;
+    if (wet < Math.max(6, (BS * BS) / 12)) continue;
     const cost = (dx, dy) => {
       let s = 0, n = 0;
       for (let y = by; y < by + BS; y++) {
@@ -116,16 +116,22 @@ export function snMotion(Ra, Rb, dt) {
 }
 
 /* Felder je Zelle aus den Blöcken (gewichtet nach Abstand, etwa 65 km; ohne Blöcke in der Nähe: Mittel aller) */
-export function snField(B) {
+export function snField(B, SIG = 15) {
   const U = new Float32Array(CW * CH), V = new Float32Array(CW * CH), Gr = new Float32Array(CW * CH);
   if (!B.length) return { U, V, Gr };
   let mu = 0, mv = 0, sw = 0;
   for (const b of B) { const w = b.w || 1; mu += b.u * w; mv += b.v * w; sw += w; }
   mu /= sw; mv /= sw;
-  const s2 = 2 * 15 * 15, w0 = 0.05;
+  const s2 = 2 * SIG * SIG, w0 = 0.05, R = Math.ceil(Math.sqrt(9 * s2)), NX = Math.ceil(CW / R) + 1, NY = Math.ceil(CH / R) + 1;
+  /* Blöcke in Fächer (Kantenlänge = Reichweite), damit jede Zelle nur die Blöcke in der Nähe ansieht */
+  const bin = Array.from({ length: NX * NY }, () => []);
+  for (const b of B) { const bx = Math.max(0, Math.min(NX - 1, Math.floor(b.x / R))), by = Math.max(0, Math.min(NY - 1, Math.floor(b.y / R))); bin[by * NX + bx].push(b); }
   for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
     let su = mu * w0, sv = mv * w0, sg = 0, ww = w0;
-    for (const b of B) { const d2 = (b.x - x) ** 2 + (b.y - y) ** 2; if (d2 > 9 * s2) continue; const w = Math.exp(-d2 / s2) * (b.w || 1); su += b.u * w; sv += b.v * w; sg += b.g * w; ww += w; }
+    const fx = Math.floor(x / R), fy = Math.floor(y / R);
+    for (let j = Math.max(0, fy - 1); j <= Math.min(NY - 1, fy + 1); j++) for (let i = Math.max(0, fx - 1); i <= Math.min(NX - 1, fx + 1); i++) for (const b of bin[j * NX + i]) {
+      const d2 = (b.x - x) ** 2 + (b.y - y) ** 2; if (d2 > 9 * s2) continue; const w = Math.exp(-d2 / s2) * (b.w || 1); su += b.u * w; sv += b.v * w; sg += b.g * w; ww += w;
+    }
     const o = y * CW + x;
     U[o] = su / ww; V[o] = sv / ww; Gr[o] = sg / ww;
   }
@@ -356,6 +362,33 @@ export function gbFactor(gb, snow, L) {
   return Math.max(0.8, Math.min(1.5, (e[1] + 20) / (e[0] + 20)));
 }
 
+/* Feinheiten der Zugbahn (Blockgröße und Glättung des Felds in groben Zellen zu etwa 4,3 km) */
+export const MV = [{ k: "52", BS: 12, ST: 6, SIG: 15 }, { k: "35", BS: 8, ST: 4, SIG: 10 }, { k: "26", BS: 6, ST: 3, SIG: 7 }, { k: "17", BS: 4, ST: 2, SIG: 5 }];
+/* die zuletzt beste Feinheit für diese Lage (mindestens 20 Bewertungen und besser als 52 km), sonst 52 km wie bisher */
+export function mvPick(sk, cls) {
+  const t = sk && sk.mv && sk.mv[cls], b0 = t && t[MV[0].k];
+  if (!t || !b0 || b0.n < 20) return MV[0];
+  let best = MV[0], bs = b0.s + 0.005;
+  for (const m of MV.slice(1)) { const e = t[m.k]; if (e && e.n >= 20 && e.s > bs) { bs = e.s; best = m; } }
+  return best;
+}
+/* ein Bild weiterschieben (wie snExtrapolate, nur ein Vorlauf), für die Bewertung der Feinheiten */
+function snOne(R, has, f, tau) {
+  const { U, V, Gr } = fineFields(f), O = new Uint8Array(WH), T0 = 1200, te = T0 * (1 - Math.exp(-tau / T0)), sm = tau / 1200;
+  const samp = (x, y) => { if (x < 0 || y < 0 || x > W - 1 || y > H - 1) return -1; const x0 = Math.min(W - 2, x | 0), y0 = Math.min(H - 2, y | 0), fx = x - x0, fy = y - y0, o = y0 * W + x0; return (R[o] * (1 - fx) + R[o + 1] * fx) * (1 - fy) + (R[o + W] * (1 - fx) + R[o + W + 1] * fx) * fy; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, sx = x - U[i] * tau, sy = y - V[i] * tau;
+    let v = samp(sx, sy);
+    if (v < 0) continue;
+    if (sm >= 0.5) { let s = v, n = 1; for (const [a, b] of [[sm, 0], [-sm, 0], [0, sm], [0, -sm]]) { const q = samp(sx + a, sy + b); if (q >= 0) { s += q; n++; } } v = s / n; }
+    const hk = Math.round(sy) * W + Math.round(sx);
+    if (!has[hk]) continue;
+    if (v > 0) v *= Math.exp(Gr[i] * te);
+    O[i] = v >= 0.2 ? code(v) : 1;
+  }
+  return O;
+}
+
 /* ein Durchgang: neues Messbild beim Europa-Radar? Dann rechnen und ablegen */
 export async function snRun(env, h) {
   const kv = env.GM;
@@ -375,13 +408,21 @@ export async function snRun(env, h) {
   const gi = JSON.parse((await kv.get("gr:idx")) || "null"), bf = gi && gi.bf && gi.bf.f > 0 && t0 - gi.bf.t < 3 * 3600 ? gi.bf.f : 1;
   for (const R of [a.R, b.R]) for (let i = 0; i < WH; i++) R[i] *= bf;
   const st = { bf };
-  /* Zugbahn vor den Korrekturen (gleiche Grundlage für beide Bilder) */
-  let blocks = snMotion(a.R, b.R, dt);
+  /* Zugbahn vor den Korrekturen (gleiche Grundlage für beide Bilder). Seit 8.12.2026 in mehreren Feinheiten (Blöcke von
+     etwa 52, 35, 26 und 17 km); welche zuletzt am besten traf, lernt die Bewertung (skRun, getrennt für Gewitterlagen und
+     sonst). Gerechnet wird mit der besten; die anderen werden nur für die Bewertung gemerkt. Feiner als etwa 15 km geht
+     nicht sinnvoll: in kleineren Blöcken steckt zu wenig Regen, um die Zugrichtung zu erkennen (Test vom 8.12.2026:
+     35 km war schon schlechter als 52 km, bei Schnee). */
+  const cls = ix.st && ix.st.ltg > 0 ? "c" : "s", pick = mvPick(JSON.parse((await kv.get("sk:v")) || "null"), cls), MVB = {};
+  for (const m of MV) { try { MVB[m.k] = snMotion(a.R, b.R, dt, m.BS, m.ST); } catch (e) {} }
+  let blocks = MVB[pick.k] || snMotion(a.R, b.R, dt);
+  st.mv = pick.k; st.cls = cls;
+  try { await kv.put("sn:mvv:" + t0, JSON.stringify({ c: cls, v: Object.fromEntries(Object.entries(MVB).map(([k, B]) => [k, B.map((q) => [q.x, q.y, +q.u.toFixed(6), +q.v.toFixed(6), +q.g.toExponential(3)])])) }), { expirationTtl: 3 * 3600 }); } catch (e) {}
   /* mit dem letzten Durchgang glätten (Wind ändert sich langsam): dessen Blöcke mit halbem Gewicht dazu */
   const old = JSON.parse((await kv.get("sn:mv")) || "null");
   if (old && t0 - old.t <= 1500 && Array.isArray(old.b)) blocks = blocks.concat(old.b.map((q) => ({ x: q[0], y: q[1], u: q[2], v: q[3], g: q[4], w: 0.5 })));
   st.blk = blocks.filter((q) => !q.w).length;
-  const fld = snField(blocks);
+  const fld = snField(blocks, pick.SIG);
   try { st.ltg = await snLightning(h, b.R); } catch (e) { st.ltg = -1; }
   try {
     const obs = await tawesNow(h, kv);
@@ -499,6 +540,35 @@ export async function skRun(env, ref, d, ncBytes) {
         done.push("mw" + L + ":" + MW[sc.indexOf(Math.max(...sc))]);
       } catch (e) {}
     }
+  }
+  /* Feinheit der Zugbahn lernen: dasselbe Messbild unserer Kurzvorhersage mit jeder gemerkten Zugbahn weiterschieben und
+     gegen dieses Messbild prüfen (Vorlauf 15 bis 60 Minuten, Mittel aus FSS ab 0,3 und ab 1 mm/h), getrennt nach Lage */
+  if (sx && sx.l) {
+    sk.mv = sk.mv || {};
+    for (const L of [15, 30, 45, 60]) {
+      try {
+        let t0 = null;
+        for (const x of sx.l) { const ld = ref - x; if (ld % SN_STEP || Math.abs(ld - L * 60) > 300) continue; if (t0 == null || Math.abs(ld - L * 60) < Math.abs(ref - t0 - L * 60)) t0 = x; }
+        if (t0 == null) continue;
+        const mvv = JSON.parse((await kv.get("sn:mvv:" + t0)) || "null");
+        if (!mvv || !mvv.v) continue;
+        const b = await kv.get("gr:p:sn:" + t0, { type: "arrayBuffer" }), u = b && (await unpackSrv(b));
+        if (!u) continue;
+        const R0 = new Float32Array(WH), V0 = u.V[0];
+        for (let i = 0; i < WH; i++) R0[i] = V0[i] >= 2 ? DEC[V0[i]] : 0;
+        const tab = (sk.mv[mvv.c] = sk.mv[mvv.c] || {});
+        for (const m of MV) {
+          const B = mvv.v[m.k];
+          if (!B) continue;
+          const F = snOne(R0, u.has, snField(B.map((q) => ({ x: q[0], y: q[1], u: q[2], v: q[3], g: q[4] })), m.SIG), ref - t0);
+          const f1 = fss(F, T, has, THR), f2 = fss(F, T, has, THR1);
+          if (f1 == null) continue;
+          const x = f2 == null ? f1 : (f1 + f2) / 2, e = tab[m.k] || (tab[m.k] = { s: 0.5, n: 0 }), a = Math.max(0.02, 1 / (e.n + 1));
+          e.s = Math.round((e.s + a * (x - e.s)) * 10000) / 10000; e.n = Math.min(99999, e.n + 1);
+        }
+      } catch (e) {}
+    }
+    for (const c of Object.keys(sk.mv)) done.push("mv" + c + ":" + mvPick(sk, c).k);
   }
   sk.at = ref;
   await kv.put("sk:v", JSON.stringify(sk));
