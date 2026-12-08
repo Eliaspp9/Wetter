@@ -213,7 +213,7 @@ async function grRun(env) {
   /* sofort bekanntgeben (seit 8.12.2026): die App sieht die neue Vorhersage, sobald sie fertig ist, nicht erst nach
      Temperatur, Messbild und Bewertung (die kommen danach dazu) */
   const tRr = Date.now();
-  try { await kv.put("gr:idx", JSON.stringify(Object.assign({}, ix, { ref, at: Math.round(tRr / 1000) }))); } catch (e) {}
+  try { const c0 = JSON.parse((await kv.get("gr:idx")) || "null") || ix; if (!(c0.ref > ref)) await kv.put("gr:idx", JSON.stringify(Object.assign({}, c0, { ref, at: Math.round(tRr / 1000) }))); } catch (e) {}
   let a = null, t2 = null, tS = null;
   /* Temperatur einmal pro Stunde (immer zur vollen Stunde): Schnee oder Regen; zur vollen Stunde kommt die Schnee-Maske
      auch in das Messbild */
@@ -233,8 +233,13 @@ async function grRun(env) {
   try { if (dA) sk = await skRun(env, ref, dA, ncBytes); } catch (e) { console.error("Bewertung", e && e.message); }
   /* Rückblick nur noch 24 Stunden (der 7-Tage-Rückblick wurde am 29.11.2026 abgeschaltet, spart Speicher) */
   console.log("GeoSphere-Lauf", ref, "Vorhersage nach", Math.round(tRr / 1000 - ref), "s, alles nach", Math.round(Date.now() / 1000 - ref), "s");
-  await kv.put("gr:idx", JSON.stringify({ ref, at: Math.round(now), a: [...(ix.a || []), ...(a ? [ref] : [])].filter((t) => t > now - 24.6 * 3600).slice(-100),
-    t2: t2 ? ref : ix.t2 || 0, bf, sk }));
+  /* hat ein neuerer Lauf in der Zwischenzeit schon seine Vorhersage bekanntgegeben (GeoSphere war langsam, zwei Läufe
+     überlappen), dessen Stand nicht zurücksetzen: nur Messbilder, Temperatur und Bewertung dazugeben */
+  let cur = null;
+  try { cur = JSON.parse((await kv.get("gr:idx")) || "null"); } catch (e) {}
+  const newer = cur && cur.ref > ref, aL = [...new Set([...(((cur || ix).a) || []), ...(a ? [ref] : [])])].sort((p, q) => p - q);
+  await kv.put("gr:idx", JSON.stringify({ ref: newer ? cur.ref : ref, at: newer ? cur.at : Math.round(now), a: aL.filter((t) => t > now - 24.6 * 3600).slice(-100),
+    t2: t2 ? Math.max(ref, (newer && cur.t2) || 0) : (newer && cur.t2) || ix.t2 || 0, bf, sk }));
 }
 /* ============ Europa-Radar an GeoSphere angleichen ============
    Das Europa-Radar (LibreWXR, OPERA) schätzt die Regenmenge nur aus dem Radarecho; GeoSphere (INCA) rechnet die
