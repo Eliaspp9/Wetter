@@ -1065,6 +1065,11 @@ async function bfServe(req, env, url) {
       if (!isFinite(la2) || !isFinite(lo2)) return new Response('{"ok":0}', { status: 400 });
       return new Response(await bfTn(la2, lo2, env.GM, { tfetch }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
     }
+    if (url.pathname === "/bf/wx") {
+      const la2 = Math.round(+url.searchParams.get("la") * 100) / 100, lo2 = Math.round(+url.searchParams.get("lo") * 100) / 100;
+      if (!isFinite(la2) || !isFinite(lo2)) return new Response('{"ok":0}', { status: 400 });
+      return new Response(await bfWx(la2, lo2, env.GM), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=120" } });
+    }
     if (url.pathname === "/bf/xmap") return new Response(await bfXmap(url, env.GM), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=120" } });
     if (url.pathname === "/bf/xst") {
       const la2 = Math.round(+url.searchParams.get("la") * 100) / 100, lo2 = Math.round(+url.searchParams.get("lo") * 100) / 100;
@@ -1083,6 +1088,37 @@ async function bfServe(req, env, url) {
     }
   } catch (e) { return bfJson({ error: String((e && e.message) || e).slice(0, 80) }, 502); }
   return bfJson({ error: "Nicht gefunden" }, 404);
+}
+/* ============ Fällt gerade etwas? Nächster Flughafen (weltweit, METAR) ============
+   Für „Die nächsten 2 Stunden“ überall dort, wo die App keine eigenen Messstationen hat (außerhalb Österreichs und
+   Deutschlands): meldet ein Flughafen bis 15 km gerade Regen, Schnee oder Niesel (nicht nur „in der Nähe“, VC), gilt das als
+   „es fällt jetzt“. Zwischengespeichert 5 Minuten je Ort. */
+async function bfWx(la, lo, kv) {
+  const ck = "wx:" + la.toFixed(2) + ":" + lo.toFixed(2);
+  if (kv) { const c = await kv.get(ck); if (c) return c; }
+  const dlo = 0.2 / Math.max(0.2, Math.cos((la * Math.PI) / 180)), bb = [la - 0.15, lo - dlo, la + 0.15, lo + dlo].map((x) => x.toFixed(2)).join(",");
+  let out = { ok: 0 };
+  try {
+    const r = await tfetch("https://aviationweather.gov/api/data/metar?format=json&hours=2&bbox=" + bb, 10000);
+    const a = r.ok && r.status !== 204 ? await r.json() : [], now = Date.now() / 1000;
+    const km = (x) => Math.hypot((x.lat - la) * 111.2, (x.lon - lo) * 111.2 * Math.cos((la * Math.PI) / 180));
+    let best = null;
+    for (const x of Array.isArray(a) ? a : []) {
+      if (!x || typeof x.lat !== "number" || typeof x.obsTime !== "number" || now - x.obsTime > 75 * 60) continue;
+      const d = km(x);
+      if (d > 15) continue;
+      if (!best || d < best.d - 0.5 || (Math.abs(d - best.d) <= 0.5 && x.obsTime > best.x.obsTime)) best = { x, d };
+    }
+    if (best) {
+      const x = best.x, w = String(x.wxString || "");
+      const R = /(^|\s)[-+]?(SH|TS|FZ)?(RA|DZ|SN|SG|PL|GR|GS|UP)/.test(w), s1 = /SN|SG|PL|GS/.test(w), r1 = /RA|DZ/.test(w);
+      const ty = !R ? null : s1 && r1 ? "mix" : s1 ? "snow" : "rain";
+      out = { ok: 1, n: String(x.name || x.icaoId).split(",")[0], id: x.icaoId, d: Math.round(best.d * 10) / 10, t: x.obsTime, T: typeof x.temp === "number" ? x.temp : null, R, ty, wx: w.slice(0, 30) };
+    }
+  } catch (e) { out = { ok: 0, err: String((e && e.message) || e).slice(0, 60) }; }
+  const txt = JSON.stringify(out);
+  if (kv) { try { await kv.put(ck, txt, { expirationTtl: 300 }); } catch (e) {} }
+  return txt;
 }
 export default {
   async fetch(req, env, ctx) {

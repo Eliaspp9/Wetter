@@ -22,6 +22,33 @@ const CHM = "https://data.geo.admin.ch/ch.meteoschweiz.messnetz-automatisch/ch.m
 const SI = "https://meteo.arso.gov.si/uploads/probase/www/observ/surface/text/sl/observationAms_si_latest.xml";
 const DK = "https://opendataapi.dmi.dk/v2/metObs/collections/observation/items?parameterId=temp_dry&period=latest-hour&limit=5000";
 const FI = () => "https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature&storedquery_id=fmi::observations::weather::simple&bbox=19,59,32,71&parameters=t2m&starttime=" + new Date(Date.now() - 30 * 60000).toISOString().slice(0, 19) + "Z";
+/* dazu seit 8.12.2026 (geprüft am 8.12.2026, ohne Anmeldung):
+   - Schweden: SMHI Open Data (opendata-download-metobs.smhi.se), etwa 180 Stationen, stündlich, mit Höhe
+   - Polen: IMGW-PIB (danepubliczne.imgw.pl), etwa 300 Stationen mit Lufttemperatur, alle 10 Minuten (Zeit in UTC), mit Höhe */
+const SE = "https://opendata-download-metobs.smhi.se/api/version/1.0/parameter/1/station-set/all/period/latest-hour/data.json";
+const PL = "https://danepubliczne.imgw.pl/api/data/meteo/";
+export function parseSE(j) {
+  const out = [];
+  for (const s of (j && j.station) || []) {
+    const v = (s.value || []).filter((x) => x && x.value != null && x.quality !== "R").slice(-1)[0];
+    const T = v ? parseFloat(v.value) : NaN, la = +s.latitude, lo = +s.longitude;
+    if (!v || !isFinite(T) || !isFinite(la) || !isFinite(lo)) continue;
+    out.push({ id: "se:" + s.key, n: String(s.name || s.key).replace(/ (Aut|A|D|Mo)$/, ""), la, lo, h: isFinite(+s.height) ? +s.height : null, T, t: v.date / 1000, src: "SMHI" });
+  }
+  return out;
+}
+export function parsePL(j) {
+  const out = [];
+  for (const s of Array.isArray(j) ? j : []) {
+    const T = parseFloat(s.temperatura_powietrza), la = parseFloat(s.lat), lo = parseFloat(s.lon), d = s.temperatura_powietrza_data;
+    if (!isFinite(T) || !isFinite(la) || !isFinite(lo) || !d) continue;
+    const t = Date.parse(String(d).replace(" ", "T") + "Z") / 1000, U = parseFloat(s.wilgotnosc_wzgledna), hu = s.wilgotnosc_wzgledna_data;
+    if (!isFinite(t)) continue;
+    const h = parseFloat(s.wysokosc_npm);
+    out.push({ id: "pl:" + s.kod_stacji, n: String(s.nazwa_stacji || s.kod_stacji).replace(/(^|[\s-])([^\s-])([^\s-]*)/g, (m, a, b, c) => a + b + c.toLowerCase()), la, lo, h: isFinite(h) ? h : null, T, RH: isFinite(U) && hu === d ? U : undefined, t, src: "IMGW" });
+  }
+  return out;
+}
 const csvRow = (l) => l.split(";").map((x) => x.replace(/^"|"$/g, ""));
 /* MeteoSchweiz: Messwerte (Kürzel, Zeit JJJJMMTThhmm UTC, tre200s0 = Temperatur, ure200s0 = Feuchte) + Stationsliste */
 export function parseCH(now, meta) {
@@ -97,8 +124,8 @@ async function fetchAll(h) {
   const out = [], now = Date.now() / 1000;
   const soft = (p, n) => p.catch((e) => { console.error("xst " + n, e && e.message); return null; });
   const txt = async (u, enc) => { const r = await h.tfetch(u, 20000); if (!r.ok) throw new Error(u.split("/")[2] + " " + r.status); return enc ? new TextDecoder(enc).decode(await r.arrayBuffer()) : r.text(); };
-  const [noe, ooe, tir, chN, chM, si, dk, fi] = await Promise.all([soft(getJson(h, NOE), "NÖ"), soft(getJson(h, OOE), "OÖ"), soft(getJson(h, TIR), "Tirol"), soft(txt(CH), "CH"), soft(txt(CHM, "windows-1252"), "CH-Liste"), soft(txt(SI), "SI"), soft(getJson(h, DK), "DK"), soft(txt(FI()), "FI")]);
-  for (const [f, a, b] of [[parseCH, chN, chM], [parseSI, si], [parseDK, dk], [parseFI, fi]]) {
+  const [noe, ooe, tir, chN, chM, si, dk, fi, se, pl] = await Promise.all([soft(getJson(h, NOE), "NÖ"), soft(getJson(h, OOE), "OÖ"), soft(getJson(h, TIR), "Tirol"), soft(txt(CH), "CH"), soft(txt(CHM, "windows-1252"), "CH-Liste"), soft(txt(SI), "SI"), soft(getJson(h, DK), "DK"), soft(txt(FI()), "FI"), soft(getJson(h, SE), "SE"), soft(getJson(h, PL), "PL")]);
+  for (const [f, a, b] of [[parseCH, chN, chM], [parseSI, si], [parseDK, dk], [parseFI, fi], [parseSE, se], [parsePL, pl]]) {
     if (a == null || (f === parseCH && b == null)) continue;
     try { out.push(...(f === parseCH ? f(a, b) : f(a))); } catch (e) { console.error("xst Auswertung", e && e.message); }
   }

@@ -12,11 +12,48 @@
    im Mittel 1,39 °C daneben, ICON allein 1,53 °C, alle Modelle nach Trefferquote gemischt 1,76 °C (die weltweiten Modelle
    sind am Nachmittag oft deutlich zu warm, z. B. JMA +2,7, GFS +1,8 °C).
    Stationen: Österreich GeoSphere TAWES (die 3 besten bis 35 km, höchstens 250 m Höhenunterschied), Deutschland DWD über
-   Bright Sky (die nächste bis 40 km). Gemerkt 12 Stunden je Ort (KV skp:). */
+   Bright Sky (die nächste bis 40 km), sonst überall auf der Welt der beste Flughafen bis 40 km (METAR, 7 Tage; siehe
+   metarStations). Gemerkt 12 Stunden je Ort (KV skp:). */
 const DAYS = 10;
 const isoM = (t) => new Date(t * 1000).toISOString().slice(0, 16);
 
 async function stations(h, kv, la, lo, el) {
+  let S = [];
+  try { S = await stationsAtDe(h, kv, la, lo, el); } catch (e) { S = []; }
+  if (S.length) return S;
+  return metarStations(h, la, lo, el);
+}
+/* weltweit (seit 8.12.2026): der beste Flughafen bis 40 km (höchstens 250 m Höhenunterschied), Wettermeldungen (METAR) der
+   letzten 7 Tage von aviationweather.gov. Temperatur meist auf ganze Grad, Wind in Knoten; Regen ja/nein aus der Meldung
+   (Regen, Schnee, Niesel in der Stunde gemeldet). Sonnenschein und Böen gibt es dort nicht. */
+async function metarStations(h, la, lo, el) {
+  const dlo = 0.4 / Math.max(0.2, Math.cos((la * Math.PI) / 180)), bb = [la - 0.38, lo - dlo, la + 0.38, lo + dlo].map((x) => x.toFixed(2)).join(",");
+  const r = await h.tfetch("https://aviationweather.gov/api/data/metar?format=json&hours=168&bbox=" + bb, 25000);
+  if (!r.ok || r.status === 204) return [];
+  const a = await r.json(), kmf = (x) => Math.hypot((x.lat - la) * 111, (x.lon - lo) * 111 * Math.cos((la * Math.PI) / 180)), by = new Map();
+  for (const x of Array.isArray(a) ? a : []) {
+    if (!x || typeof x.lat !== "number" || typeof x.obsTime !== "number" || typeof x.elev !== "number") continue;
+    const d = kmf(x);
+    if (d > 40 || (el != null && Math.abs(x.elev - el) > 250)) continue;
+    let o = by.get(x.icaoId);
+    if (!o) by.set(x.icaoId, (o = { n: String(x.name || x.icaoId).split(",")[0], la: x.lat, lo: x.lon, h: x.elev, d, L: [] }));
+    o.L.push(x);
+  }
+  const C = [...by.values()].sort((p, q) => p.d + (el == null ? 0 : Math.abs(p.h - el) / 15) - (q.d + (el == null ? 0 : Math.abs(q.h - el) / 15)));
+  for (const o of C) {
+    const ob = new Map(), ww = new Map(), rr = new Map();
+    for (const x of o.L) {
+      const t = x.obsTime, hr = Math.round(t / 3600) * 3600, he = Math.ceil(t / 3600) * 3600;
+      if (Math.abs(hr - t) <= 1200 && typeof x.temp === "number" && !ob.has(hr)) ob.set(hr, x.temp);
+      if (Math.abs(hr - t) <= 1200 && typeof x.wspd === "number" && !ww.has(hr)) ww.set(hr, x.wspd * 1.852);
+      const wet = /(^|\s)[-+]?(SH|TS|FZ)?(RA|DZ|SN|SG|PL|GR|GS|UP)/.test(String(x.wxString || ""));
+      rr.set(he, Math.max(rr.get(he) || 0, wet ? 0.2 : 0));
+    }
+    if (ob.size >= 72) return [{ n: "Flughafen " + o.n, la: o.la, lo: o.lo, h: o.h, ob, so: new Map(), ww, wx: new Map(), rr }];
+  }
+  return [];
+}
+async function stationsAtDe(h, kv, la, lo, el) {
   const end = Math.floor(Date.now() / 3600000) * 3600, start = end - (DAYS + 1) * 86400;
   if (la >= 46.3 && la <= 49.1 && lo >= 9.4 && lo <= 17.2) {
     let meta = kv ? JSON.parse((await kv.get("ki:meta")) || "null") : null;
@@ -28,11 +65,9 @@ async function stations(h, kv, la, lo, el) {
     const kmf = (a, b) => Math.hypot((a - la) * 111, (b - lo) * 111 * Math.cos((la * Math.PI) / 180));
     const C = meta.map((x) => ({ x, d: kmf(x[2], x[3]) })).filter((o) => o.d <= 35 && (el == null || Math.abs(o.x[4] - el) <= 250))
       .sort((a, b) => a.d + (el == null ? 0 : Math.abs(a.x[4] - el) / 15) - (b.d + (el == null ? 0 : Math.abs(b.x[4] - el) / 15))).slice(0, 3);
-    if (!C.length) return [];
-    const r = await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL,SO,FF,FFX,RR&station_ids=" + C.map((o) => o.x[0]).join(",") + "&start=" + isoM(start) + "&end=" + isoM(end), 30000);
-    if (!r.ok) return [];
-    const j = await r.json(), ts = (j.timestamps || []).map((t) => Date.parse(t) / 1000);
-    return (j.features || []).map((f) => {
+    const r = C.length ? await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL,SO,FF,FFX,RR&station_ids=" + C.map((o) => o.x[0]).join(",") + "&start=" + isoM(start) + "&end=" + isoM(end), 30000) : null;
+    const j = r && r.ok ? await r.json() : {}, ts = (j.timestamps || []).map((t) => Date.parse(t) / 1000);
+    const res = (j.features || []).map((f) => {
       const o = C.find((c) => String(c.x[0]) === String(f.properties.station));
       if (!o) return null;
       const P = f.properties.parameters, TL = (P.TL && P.TL.data) || [], SO = (P.SO && P.SO.data) || [], FF = (P.FF && P.FF.data) || [], FX = (P.FFX && P.FFX.data) || [], RR = (P.RR && P.RR.data) || [], ob = new Map(), so = new Map(), sc = new Map(), wf = new Map(), wx = new Map(), rr = new Map(), rc = new Map();
@@ -53,6 +88,8 @@ async function stations(h, kv, la, lo, el) {
       for (const [hr, c] of rc) if (c < 5) rr.delete(hr);
       return { n: o.x[1], la: o.x[2], lo: o.x[3], h: o.x[4], ob, so, ww, wx, rr };
     }).filter((o) => o && o.ob.size >= 72);
+    /* keine passende GeoSphere-Station (z. B. Bayern oder Südtirol im selben Rechteck): weiter mit Deutschland bzw. Flughafen */
+    if (res.length) return res;
   }
   if (la >= 47.2 && la <= 55.1 && lo >= 5.8 && lo <= 15.1) {
     const r = await h.tfetch("https://api.brightsky.dev/weather?lat=" + la.toFixed(3) + "&lon=" + lo.toFixed(3) + "&max_dist=40000&date=" + new Date(start * 1000).toISOString() + "&last_date=" + new Date(end * 1000).toISOString() + "&tz=Etc/UTC", 25000);

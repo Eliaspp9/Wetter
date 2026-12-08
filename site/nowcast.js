@@ -304,6 +304,58 @@ async function tawesNow(h, kv) {
   return out;
 }
 
+/* ============ Menge der Radar-Vorhersage von GeoSphere an den Regenmessern nachmessen (seit 8.12.2026) ============
+   Bei jedem Durchgang: die neuesten 10-Minuten-Werte aller TAWES-Stationen gegen die Vorhersage von GeoSphere für genau
+   diese Viertelstunde (Vorlauf 15–30, 35–60 und 65–120 Minuten), getrennt nach Schnee (Station bis 0,5 °C) und Regen
+   (ab 2 °C). Summen über die letzten Tage (langsam vergessend). Daraus ein Faktor je Art und Vorlauf, mit dem die
+   Regenwahrscheinlichkeit am Ort (ptServe) die Menge ausgleicht. Anlass: am 8.12.2026 zeigte die Vorhersage Schnee an
+   78 Stationen 12 bis 30 % zu schwach (und Messer fangen Schnee eher zu wenig auf). */
+const GB_B = [[15, 30], [35, 60], [65, 120]];
+export async function gbLearn(kv, obs) {
+  const gx = JSON.parse((await kv.get("gr:idx")) || "null");
+  if (!gx || !gx.ref || !obs.length) return 0;
+  const gb = JSON.parse((await kv.get("nc:gb")) || "null") || { at: 0, s: {}, r: {} };
+  const tObs = obs.map((o) => o.t).sort((p, q) => p - q)[obs.length >> 1];
+  if (!(tObs > gb.at)) return 0;
+  const tf = Math.ceil(tObs / 900) * 900;
+  let n = 0;
+  for (let bi = 0; bi < GB_B.length; bi++) {
+    const [l0, l1] = GB_B[bi];
+    let r = Math.floor((tf - l0 * 60) / 900) * 900;
+    if (r > gx.ref) r = gx.ref;
+    if ((tf - r) / 60 > l1) continue;
+    const b = await kv.get("gr:p:rr:" + r, { type: "arrayBuffer" }), u = b && (await unpackSrv(b));
+    if (!u) continue;
+    const k = u.t.findIndex((t) => Math.abs(t - tf) < 60);
+    if (k < 0) continue;
+    const V = u.V[k];
+    for (const o of obs) {
+      if (o.tl == null || Math.abs(o.t - tObs) > 300 || (o.tl > 0.5 && o.tl < 2)) continue;
+      const [x, y] = cellOf(o.la, o.lo);
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      const c = y * W + x;
+      if (!u.has[c]) continue;
+      const fc = V[c] >= 2 ? DEC[V[c]] : 0, ob = o.rr;
+      if (fc < 0.3 && ob < 0.3) continue;
+      const tab = o.tl <= 0.5 ? gb.s : gb.r, e = tab[bi] || (tab[bi] = [0, 0, 0]);
+      e[0] = e[0] * 0.999 + Math.min(fc, 30); e[1] = e[1] * 0.999 + Math.min(ob, 30); e[2] = e[2] * 0.999 + 1;
+      n++;
+    }
+  }
+  for (const tab of [gb.s, gb.r]) for (const e of Object.values(tab)) for (let i = 0; i < 3; i++) e[i] = Math.round(e[i] * 1000) / 1000;
+  gb.at = tObs;
+  await kv.put("nc:gb", JSON.stringify(gb));
+  return n;
+}
+/* Faktor für die Menge von GeoSphere am Ort: Art (Schnee/Regen) und Vorlauf in Minuten; 1 ohne genug Vergleiche */
+export function gbFactor(gb, snow, L) {
+  const tab = gb && (snow ? gb.s : gb.r);
+  if (!tab) return 1;
+  const bi = L <= 32 ? 0 : L <= 62 ? 1 : 2, e = tab[bi];
+  if (!e || e[2] < 200) return 1;
+  return Math.max(0.8, Math.min(1.5, (e[1] + 20) / (e[0] + 20)));
+}
+
 /* ein Durchgang: neues Messbild beim Europa-Radar? Dann rechnen und ablegen */
 export async function snRun(env, h) {
   const kv = env.GM;
@@ -339,6 +391,7 @@ export async function snRun(env, h) {
     const useB = Math.abs(ts - t0) <= Math.abs(ts - fa.time), tc = useB ? t0 : fa.time;
     const sh = (x, y, e) => [bil(fld.U, x / C, y / C) * C * e, bil(fld.V, x / C, y / C) * C * e];
     if (Math.abs(ts - tc) <= 600 && t0 - ts < 1800) Object.assign(st, snGauges(b.R, useB ? b.R : a.R, obs, sh, tc - ts, t0 - ts));
+    try { st.gb = await gbLearn(kv, obs); } catch (e) { st.gb = -1; }
   } catch (e) { st.gerr = String((e && e.message) || e).slice(0, 60); }
   const fr = snExtrapolate(b.R, b.has, fld), t = fr.map((_, k) => t0 + k * SN_STEP);
   let n = 0;
@@ -363,22 +416,30 @@ export async function snRun(env, h) {
    Maß: FSS (Fractions Skill Score) für „Regen ab 0,3 mm/h“ in Feldern von 5 x 5 km; 1 = perfekt, 0 = wertlos. Gemittelt über
    die letzten Wochen (gleitend), je Vorlauf. Die App gewichtet damit, wem sie wann mehr glaubt. */
 const THR = code(0.3);
-export function fss(F, T, has) {
+export function fss(F, T, has, thr) {
+  const TH = thr || THR;
   const B = 5;
   let num = 0, den = 0;
   for (let by = 0; by + B <= H; by += B) for (let bx = 0; bx + B <= W; bx += B) {
     let n = 0, nf = 0, no = 0;
-    for (let y = by; y < by + B; y++) for (let x = bx; x < bx + B; x++) { const k = y * W + x; if (!has[k] || !F[k] || !T[k]) continue; n++; if (F[k] >= THR) nf++; if (T[k] >= THR) no++; }
+    for (let y = by; y < by + B; y++) for (let x = bx; x < bx + B; x++) { const k = y * W + x; if (!has[k] || !F[k] || !T[k]) continue; n++; if (F[k] >= TH) nf++; if (T[k] >= TH) no++; }
     if (n < 10) continue;
     const ff = nf / n, fo = no / n;
     num += (ff - fo) ** 2; den += ff * ff + fo * fo;
   }
   return den >= 8 ? 1 - num / den : null;
 }
+const MW = [0, 0.15, 0.3, 0.5, 0.7, 1], THR1 = code(1);
+/* gelerntes Gewicht je Vorlauf (nur mit mindestens 12 Vergleichen), sonst null */
+export function mwPub(sk) {
+  const o = {};
+  for (const [L, e] of Object.entries((sk && sk.mw) || {})) if (e && e.n >= 12 && e.s && e.s.length === MW.length) o[L] = MW[e.s.indexOf(Math.max(...e.s))];
+  return Object.keys(o).length ? o : null;
+}
 export async function skRun(env, ref, d, ncBytes) {
   const kv = env.GM, T = d.V[0], has = d.has, sk = JSON.parse((await kv.get("sk:v")) || "null") || { sn: {}, gs: {}, gm: {} }, done = [];
   /* derselbe Lauf schon bewertet (zwei Durchgänge gleichzeitig): nicht doppelt zählen */
-  const pubOf = () => { const pub = {}; for (const s of ["sn", "gs", "gm"]) { pub[s] = {}; for (const [L, e] of Object.entries(sk[s] || {})) if (e[1] >= 4) pub[s][L] = e[0]; } return pub; };
+  const pubOf = () => { const pub = {}; for (const s of ["sn", "gs", "gm"]) { pub[s] = {}; for (const [L, e] of Object.entries(sk[s] || {})) if (e[1] >= 4) pub[s][L] = e[0]; } const mw = mwPub(sk); if (mw) pub.mw = mw; return pub; };
   if (sk.at >= ref) return pubOf();
   const upd = (src, L, x) => { if (x == null) return; const e = sk[src][L] || [0.5, 0]; const a = Math.max(0.03, 1 / (e[1] + 1)); e[0] = Math.round((e[0] + a * (x - e[0])) * 10000) / 10000; e[1] = Math.min(9999, e[1] + 1); sk[src][L] = e; done.push(src + L + ":" + x.toFixed(2)); };
   const sx = JSON.parse((await kv.get("sn:idx")) || "null");
@@ -406,6 +467,39 @@ export async function skRun(env, ref, d, ncBytes) {
       }
     } catch (e) {}
   }
+  /* Mischung lernen (seit 8.12.2026): statt eines festen Gewichts wird je Vorlauf (15, 30, 45, 60 Minuten) gemessen, welche
+     Mischung aus unserer Kurzvorhersage und der Radar-Vorhersage von GeoSphere am besten trifft. GeoSphere wie in der App:
+     der Lauf, der zur Zeit unserer Kurzvorhersage schon da war (er kommt etwa 20 Minuten nach seiner Bezugszeit).
+     Maß: Mittel aus FSS ab 0,3 mm/h und ab 1 mm/h (leichter und kräftiger Niederschlag). Test am 8.12.2026 (Schnee in
+     Österreich, 3 Stunden): ab 0,3 mm/h war GeoSphere allein am besten, ab 1 mm/h eine Mischung mit 50 bis 70 % von uns. */
+  if (sx && sx.l) {
+    sk.mw = sk.mw || {};
+    const gsC = new Map(), getGs = async (r) => { if (!gsC.has(r)) { let u = null; try { const b = await kv.get("gr:p:rr:" + r, { type: "arrayBuffer" }); u = b && (await unpackSrv(b)); } catch (e) {} gsC.set(r, u); } return gsC.get(r); };
+    for (const L of [15, 30, 45, 60]) {
+      try {
+        let t0 = null;
+        for (const x of sx.l) { const ld = ref - x; if (ld % SN_STEP || Math.abs(ld - L * 60) > 300) continue; if (t0 == null || Math.abs(ld - L * 60) < Math.abs(ref - t0 - L * 60)) t0 = x; }
+        if (t0 == null) continue;
+        const b = await kv.get("gr:p:sn:" + t0, { type: "arrayBuffer" }), u = b && (await unpackSrv(b)), S = u && u.V[(ref - t0) / SN_STEP];
+        if (!S) continue;
+        let Gv = null;
+        for (let r = Math.floor((t0 - 1200) / 900) * 900, n = 0; n < 3 && !Gv; r -= 900, n++) { const g = await getGs(r); if (g) { const k = g.t.findIndex((t) => Math.abs(t - ref) < 60); if (k >= 0) Gv = g.V[k]; } }
+        if (!Gv) continue;
+        const M = new Uint8Array(S.length), e = sk.mw[L] || (sk.mw[L] = { s: MW.map(() => 0.5), n: 0 });
+        let got = false;
+        const sc = MW.map((w) => {
+          for (let o = 0; o < M.length; o++) { const a = S[o], c = Gv[o]; if (!a || !c) { M[o] = a || c; continue; } if (a === 1 && c === 1) { M[o] = 1; continue; } M[o] = code(DEC[a] * w + DEC[c] * (1 - w)); }
+          const f1 = fss(M, T, has, THR), f2 = fss(M, T, has, THR1);
+          if (f1 == null) return null; got = true;
+          return f2 == null ? f1 : (f1 + f2) / 2;
+        });
+        if (!got || sc.some((x) => x == null)) continue;
+        const a = Math.max(0.03, 1 / (e.n + 1));
+        e.s = e.s.map((v, i) => Math.round((v + a * (sc[i] - v)) * 10000) / 10000); e.n = Math.min(9999, e.n + 1);
+        done.push("mw" + L + ":" + MW[sc.indexOf(Math.max(...sc))]);
+      } catch (e) {}
+    }
+  }
   sk.at = ref;
   await kv.put("sk:v", JSON.stringify(sk));
   console.log("Bewertung", ref, done.join(" "));
@@ -422,10 +516,18 @@ export function skAt(tab, src, L) {
   for (let i = 1; i < ks.length; i++) if (L <= ks[i]) { const f = (L - ks[i - 1]) / (ks[i] - ks[i - 1]); return tab[src][ks[i - 1]] * (1 - f) + tab[src][ks[i]] * f; }
   return tab[src][ks[ks.length - 1]];
 }
+function mwAt(mw, L) {
+  const ks = Object.keys(mw).map(Number).sort((a, b) => a - b);
+  if (L <= ks[0]) return mw[ks[0]];
+  for (let i = 1; i < ks.length; i++) if (L <= ks[i]) { const f = (L - ks[i - 1]) / (ks[i] - ks[i - 1]); return mw[ks[i - 1]] * (1 - f) + mw[ks[i]] * f; }
+  return mw[ks[ks.length - 1]];
+}
 export function snWeight(tab, leadSn, leadGs, t, t0) {
+  const end = Math.max(0, Math.min(1, (t0 + 3600 - t) / 1200));
+  /* gelernte Mischung (siehe skRun), sonst nach der Trefferquote beider */
+  if (tab && tab.mw) return mwAt(tab.mw, leadSn / 60) * end;
   const a = Math.max(0.05, skAt(tab, "sn", leadSn / 60)), b = Math.max(0.05, skAt(tab, "gs", leadGs / 60));
-  const w = (a * a) / (a * a + b * b), end = Math.max(0, Math.min(1, (t0 + 3600 - t) / 1200));
-  return w * end;
+  return ((a * a) / (a * a + b * b)) * end;
 }
 
 /* ============ Regenwahrscheinlichkeit am Ort (nächste 2 Stunden, alle 5 Minuten) ============
@@ -457,7 +559,7 @@ function around(Vk, has, x, y, km) {
 export async function ptServe(env, la, lo) {
   const kv = env.GM, [x, y] = cellOf(la, lo);
   if (x < 0 || y < 0 || x >= W || y >= H) return { ok: 0 };
-  const [sx, gx, sk] = await Promise.all([kv.get("sn:idx"), kv.get("gr:idx"), kv.get("sk:v")]).then((a) => a.map((v) => JSON.parse(v || "null")));
+  const [sx, gx, sk, gb] = await Promise.all([kv.get("sn:idx"), kv.get("gr:idx"), kv.get("sk:v"), kv.get("nc:gb")]).then((a) => a.map((v) => JSON.parse(v || "null")));
   const now = Date.now() / 1000;
   const sn = sx && now - sx.t0 < 40 * 60 ? await getPk(kv, "gr:p:sn:" + sx.t0, "sn") : null;
   /* Wahrscheinlichkeit aus den 20 Varianten (wenn vorhanden): Mittel in einem kleinen Kreis um den Ort */
@@ -467,7 +569,7 @@ export async function ptServe(env, la, lo) {
   const gs = gx && gx.ref ? await getPk(kv, "gr:p:rr:" + gx.ref, "gs") : null;
   if (!sn && !gs) return { ok: 0 };
   const tab = {};
-  if (sk) for (const s of ["sn", "gs"]) { tab[s] = {}; for (const [L, e] of Object.entries(sk[s] || {})) if (e[1] >= 4) tab[s][L] = e[0]; }
+  if (sk) { for (const s of ["sn", "gs"]) { tab[s] = {}; for (const [L, e] of Object.entries(sk[s] || {})) if (e[1] >= 4) tab[s][L] = e[0]; } const mw = mwPub(sk); if (mw) tab.mw = mw; }
   const out = { ok: 1, t: [], p: [], r: [], t0: sn ? sx.t0 : null, ref: gs ? gx.ref : null, ens: sp ? 20 : 0 };
   /* Schnee oder Regen am Ort: Temperatur von GeoSphere (INCA, höchstens 1 °C = Schnee) */
   try { const tt = gx && gx.t2 ? await getPk(kv, "gr:p:t:" + gx.t2, "t") : null; if (tt && tt.S) out.s = tt.S[y * W + x] ? 1 : 0; } catch (e) {}
@@ -478,8 +580,10 @@ export async function ptServe(env, la, lo) {
     for (let i = 0; i < gs.t.length - 1; i++) if (gs.t[i] <= t && gs.t[i + 1] >= t) { k = i; break; }
     if (k < 0) return null;
     const f = (t - gs.t[k]) / (gs.t[k + 1] - gs.t[k]), A = around(gs.V[k], gs.has, x, y, rad(gs.t[k] - gx.ref)), B = around(gs.V[k + 1], gs.has, x, y, rad(gs.t[k + 1] - gx.ref));
-    if (!A || !B) return A || B;
-    return { p: A.p * (1 - f) + B.p * f, r: A.r * (1 - f) + B.r * f };
+    /* Menge an den Regenmessern nachgemessen (gbLearn), getrennt nach Schnee und Regen */
+    const q = out.s != null ? gbFactor(gb, out.s === 1, (t - gx.ref) / 60) : 1;
+    if (!A || !B) { const z = A || B; return z ? { p: z.p, r: z.r * q } : null; }
+    return { p: A.p * (1 - f) + B.p * f, r: (A.r * (1 - f) + B.r * f) * q };
   };
   for (let t = Math.ceil(now / 300) * 300; t <= now + 7200; t += 300) {
     let s = null;
