@@ -198,17 +198,24 @@ async function grRun(env) {
   if (!ref) return;
   if (ref <= ix.ref) return;
   /* läuft schon ein Durchgang für diesen Lauf (GeoSphere ist langsam, der nächste Aufruf eine Minute später), nicht noch
-     einmal holen: Sperre für diesen Lauf, 10 Minuten */
+     einmal holen: Sperre für diesen Lauf, 15 Minuten */
   if (String(await kv.get("gr:lock")) === String(ref)) return;
-  await kv.put("gr:lock", String(ref), { expirationTtl: 600 });
+  await kv.put("gr:lock", String(ref), { expirationTtl: 900 });
   console.log("GeoSphere-Lauf", ref, "erkannt nach", Math.round(Date.now() / 1000 - ref), "s");
   const opt = { expirationTtl: 3 * 3600 }, q = "&start=" + isoM(ref);
   let rr;
-  /* in einem Stück, aber mit mehr Geduld (seit 8.12.2026: bis 280 statt 150 Sekunden). GeoSphere liefert abends oft sehr
-     langsam: erfolgreiche Abfragen brauchten bis 147 Sekunden, viele brachen bei 150 Sekunden ab. Getestet am 8.12.2026:
-     in zwei Stücken (erst eine Stunde) brach schon das kleinere Stück nach 100 Sekunden ab, es half also nicht.
-     Klappt es nicht, Sperre gleich wieder aufheben (nächste Minute neu versuchen). */
-  try { rr = await grGet(GR_URL + "?parameters=rr" + GR_BB + q, 280000); } catch (e) { try { await kv.delete("gr:lock"); } catch (x) {} throw e; }
+  /* GeoSphere rechnet die Datei erst bei der ersten Abfrage: die bricht abends oft nach etwa 100 Sekunden ab (Fehler 524
+     oder Zeitüberschreitung), die nächste kommt dann meist in Sekunden (gesehen am 8.12.2026: 524, dann 7 Sekunden).
+     Deshalb gleich hier bis zu viermal nachfragen statt erst in der nächsten Minute (sparte je Abbruch 1 bis 2 Minuten).
+     Getestet und verworfen: in zwei Stücken holen (schon das kleinere brach ab). */
+  for (let k = 0; k < 4 && !rr; k++) {
+    try { rr = await grGet(GR_URL + "?parameters=rr" + GR_BB + q, 150000); } catch (e) {
+      console.warn("GeoSphere Versuch", k + 1, e && e.message);
+      if (k < 3) await new Promise((r) => setTimeout(r, 4000));
+    }
+  }
+  /* klappt es gar nicht, Sperre gleich wieder aufheben (nächste Minute neu versuchen) */
+  if (!rr) { try { await kv.delete("gr:lock"); } catch (x) {} throw new Error("GeoSphere 4 Versuche"); }
   const tA = Date.now();
   await kv.put("gr:rr:" + ref, rr, opt);
   /* gleich fertig für die App aufbereiten (siehe site/pack.js) */
