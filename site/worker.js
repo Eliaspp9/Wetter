@@ -4,7 +4,7 @@
      Handy nicht vor jeder Anfrage erst nachfragen, ob es darf (keine CORS-Vorabanfragen).
    - Die App selbst (index.html) bekommt nur, wer angemeldet ist: Dafür setzt er bei Anmeldung und Verlängerung ein Cookie
      (HttpOnly, nur für diese Seite). Ohne gültiges Cookie kommt login.html. Geprüft wird das Token beim wetter-proxy (/auth). */
-import { packed, convert } from "./pack.js";
+import { packed, convert, packJoin } from "./pack.js";
 import { snRun, skRun, ptServe } from "./nowcast.js";
 import { bfKI } from "./ki.js";
 import { bfSnow } from "./snow.js";
@@ -203,13 +203,22 @@ async function grRun(env) {
   await kv.put("gr:lock", String(ref), { expirationTtl: 600 });
   console.log("GeoSphere-Lauf", ref, "erkannt nach", Math.round(Date.now() / 1000 - ref), "s");
   const opt = { expirationTtl: 3 * 3600 }, q = "&start=" + isoM(ref);
-  let rr;
-  /* klappt das Holen nicht, Sperre gleich wieder aufheben (nächste Minute neu versuchen) */
-  try { rr = await grGet(GR_URL + "?parameters=rr" + GR_BB + q, 150000); } catch (e) { try { await kv.delete("gr:lock"); } catch (x) {} throw e; }
+  let rr, rrB = null;
+  /* in zwei Stücken (seit 8.12.2026): erst die nächste Stunde, dann der Rest. GeoSphere bricht große Abfragen oft nach
+     100 Sekunden ab (Fehler 524, an manchen Abenden fünfmal hintereinander, dann kam die Vorhersage erst nach über
+     30 Minuten); kleinere Abfragen kommen öfter durch. Klappt das erste Stück nicht, Sperre gleich wieder aufheben
+     (nächste Minute neu versuchen); das zweite wird bis zu dreimal versucht, sonst gilt die erste Stunde allein. */
+  try { rr = await grGet(GR_URL + "?parameters=rr" + GR_BB + q + "&end=" + isoM(ref + 3600), 100000); } catch (e) { try { await kv.delete("gr:lock"); } catch (x) {} throw e; }
+  const tA = Date.now();
+  for (let k = 0; k < 3 && !rrB; k++) { try { rrB = await grGet(GR_URL + "?parameters=rr" + GR_BB + "&start=" + isoM(ref + 4500), 100000); } catch (e) { console.warn("GeoSphere zweites Stück", k + 1, e && e.message); } }
   await kv.put("gr:rr:" + ref, rr, opt);
   /* gleich fertig für die App aufbereiten (siehe site/pack.js) */
   const pk = async (k, b, f, ttl) => { try { await kv.put("gr:p:" + k + ":" + ref, await packed(b, k === "t" ? "t2m" : "rr", f), { expirationTtl: ttl }); } catch (e) { console.error("pack", k, e && e.message); } };
-  await pk("rr", rr, ref + 60, 3 * 3600);
+  try {
+    let p = await packed(rr, "rr", ref + 60);
+    if (rrB) { try { p = await packJoin(p, await packed(rrB, "rr", ref + 60)); } catch (e) { console.error("pack zusammen", e && e.message); } }
+    await kv.put("gr:p:rr:" + ref, p, { expirationTtl: 3 * 3600 });
+  } catch (e) { console.error("pack", "rr", e && e.message); }
   /* sofort bekanntgeben (seit 8.12.2026): die App sieht die neue Vorhersage, sobald sie fertig ist, nicht erst nach
      Temperatur, Messbild und Bewertung (die kommen danach dazu) */
   const tRr = Date.now();
@@ -232,7 +241,7 @@ async function grRun(env) {
   /* Bewertung der Vorhersagen gegen dieses Messbild (selbstlernend, siehe site/nowcast.js) */
   try { if (dA) sk = await skRun(env, ref, dA, ncBytes); } catch (e) { console.error("Bewertung", e && e.message); }
   /* Rückblick nur noch 24 Stunden (der 7-Tage-Rückblick wurde am 29.11.2026 abgeschaltet, spart Speicher) */
-  console.log("GeoSphere-Lauf", ref, "Vorhersage nach", Math.round(tRr / 1000 - ref), "s, alles nach", Math.round(Date.now() / 1000 - ref), "s");
+  console.log("GeoSphere-Lauf", ref, "erste Stunde nach", Math.round(tA / 1000 - ref), "s, Vorhersage nach", Math.round(tRr / 1000 - ref), "s" + (rrB ? "" : " (nur erste Stunde)") + ", alles nach", Math.round(Date.now() / 1000 - ref), "s");
   /* hat ein neuerer Lauf in der Zwischenzeit schon seine Vorhersage bekanntgegeben (GeoSphere war langsam, zwei Läufe
      überlappen), dessen Stand nicht zurücksetzen: nur Messbilder, Temperatur und Bewertung dazugeben */
   let cur = null;
