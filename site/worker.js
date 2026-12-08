@@ -212,6 +212,8 @@ async function grRun(env) {
     try { rr = await grGet(GR_URL + "?parameters=rr" + GR_BB + q, 150000); } catch (e) {
       console.warn("GeoSphere Versuch", k + 1, e && e.message);
       if (k < 3) await new Promise((r) => setTimeout(r, 4000));
+      /* inzwischen ein neuerer Lauf da (er hat die Sperre übernommen): diesen alten nicht weiter versuchen */
+      try { if (String(await kv.get("gr:lock")) !== String(ref)) { console.warn("GeoSphere-Lauf", ref, "übersprungen, neuerer Lauf da"); return; } } catch (x) {}
     }
   }
   /* klappt es gar nicht, Sperre gleich wieder aufheben (nächste Minute neu versuchen) */
