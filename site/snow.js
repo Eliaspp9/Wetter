@@ -56,9 +56,11 @@ export async function bfSnow(la, lo, h, kv, el) {
     /* ähnliche Höhe (höchstens 400 m Unterschied), sonst liegt dort oft älterer Schnee, den es am Ort nicht gibt */
     const near = meta.map((x) => ({ x, d: km(la, lo, x[2], x[3]) })).filter((o) => o.d <= 80 && (!(el >= -50) || Math.abs(o.x[4] - el) <= 400)).sort((a, b) => a.d - b.d).slice(0, 40);
     if (near.length) {
-      const g = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=SCHNEE&station_ids=" + near.map((o) => o.x[0]).join(","), 15000)).json();
+      /* letzter gemessener Wert der letzten 3 Stunden, nicht nur der allerletzte Zeitpunkt (der ist oft noch leer) */
+      const iso = (t) => new Date(t).toISOString().slice(0, 16);
+      const g = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=SCHNEE&station_ids=" + near.map((o) => o.x[0]).join(",") + "&start=" + iso(Date.now() - 3 * 3600000) + "&end=" + iso(Date.now()), 15000)).json();
       const by = {};
-      (g.features || []).forEach((f) => { const d = f.properties.parameters.SCHNEE.data, v = d && d.length ? d[d.length - 1] : null; if (v != null && v >= 0) by[String(f.properties.station)] = +v; });
+      (g.features || []).forEach((f) => { const d = f.properties.parameters.SCHNEE.data || []; for (let i = d.length - 1; i >= 0; i--) if (d[i] != null && d[i] >= 0) { by[String(f.properties.station)] = +d[i]; break; } });
       cal = near.filter((o) => by[o.x[0]] != null && by[o.x[0]] >= 3).slice(0, 4).map((o) => ({ name: o.x[1], la: o.x[2], lo: o.x[3], d: o.d, cm: by[o.x[0]] }));
     }
   } catch (e) {}

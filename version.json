@@ -1,1 +1,1 @@
-{"b": 148, "v": "1.0", "n": "Neu: Wenn GeoSphere länger keine neuen Radardaten liefert, zeigt das Radar Österreich jetzt trotzdem den aktuellen Regen. Dann kommen die Bilder aus dem Europa-Radar mit Regenmessern (alle 10 Minuten) und danach die eigene Kurzvorhersage."}
+{"b": 149, "v": "1.0", "n": "Neu: Die Schneehöhe ist wieder genauer. Die App gleicht sie jetzt zuverlässig mit den Schneemessungen der Stationen in der Nähe ab, auch wenn deren allerneuester Wert noch fehlt. Dabei zählen vor allem Stationen bis 30 km."}

@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-j0VT1wwgtb5XCgDaxuZ9nLydaUZoKMkCjpmTHuQtEaE=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-zRMFHJzoqmrDq5/9o2uPohLJmacddF7/PObgez7lSuU=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="148">
+<meta name="app-build" content="149">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Wenn GeoSphere länger keine neuen Radardaten liefert, zeigt das Radar Österreich jetzt trotzdem den aktuellen Regen. Dann kommen die Bilder aus dem Europa-Radar mit Regenmessern (alle 10 Minuten) und danach die eigene Kurzvorhersage.">
+<meta name="app-notes" content="Neu: Die Schneehöhe ist wieder genauer. Die App gleicht sie jetzt zuverlässig mit den Schneemessungen der Stationen in der Nähe ab, auch wenn deren allerneuester Wert noch fehlt. Dabei zählen vor allem Stationen bis 30 km.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -6943,6 +6943,17 @@ function snowPack(cm0,RR,T,W){
  let cm=0;for(const l of L){const rho=l.rho0+(250-l.rho0)*(1-Math.exp(-l.age/72));cm+=l.swe/rho*100}
  return cm;
 }
+/* letzte gemessene Schneehöhe je Station (TAWES, letzte 3 Stunden): {id: [cm, Zeit]}. Nicht nur der allerletzte Zeitpunkt:
+   der ist oft noch leer (am 9.12.2026 bei fast allen Stationen), dann fiel der Abgleich ganz weg und es standen 7 cm statt
+   der gemessenen 2 cm da */
+async function snowLast(ids){
+ const iso=t=>new Date(t).toISOString().slice(0,16),by={};
+ const g=await getJ("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=SCHNEE&station_ids="+ids.join(",")+"&start="+iso(Date.now()-3*3600000)+"&end="+iso(Date.now()),15000);
+ const T=g.timestamps||[];
+ (g.features||[]).forEach(f=>{const p=f.properties||{},d=p.parameters&&p.parameters.SCHNEE&&p.parameters.SCHNEE.data;if(!d)return;
+  for(let i=d.length-1;i>=0;i--)if(d[i]!=null&&d[i]>=0&&T[i]){by[String(p.station)]=[+d[i],Date.parse(T[i])];break}});
+ return by;
+}
 async function loadSnowNow(){
  const el=$("hsn"),j=lastJ,q=seq("snow");if(!el||!j)return;
  const la=+place.lat,lo=+place.lon,c=j.current||{},snowing=[71,73,75,77,85,86].includes(c.weather_code)||(+c.snowfall||0)>0;
@@ -6954,11 +6965,9 @@ async function loadSnowNow(){
    const st=await gsStations(),e0=+j.elevation;
    const near=st.map(x=>({x,d:km(la,lo,x[2],x[3])})).filter(o=>o.d<=5&&(o.x[4]==null||!isFinite(e0)||Math.abs(o.x[4]-e0)<=100)).sort((a,b)=>a.d-b.d).slice(0,4);
    if(near.length){
-    const g=await getJ("https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=SCHNEE&station_ids="+near.map(o=>o.x[0]).join(","),15000);
-    const ts=(g.timestamps||[]).slice(-1)[0],by={};
-    (g.features||[]).forEach(f=>{const p=f.properties||{},d=p.parameters&&p.parameters.SCHNEE&&p.parameters.SCHNEE.data,v=d&&d.length?d[d.length-1]:null;if(v!=null&&v>=0)by[String(p.station)]=+v});
-    const b=near.find(o=>by[o.x[0]]!=null);
-    if(b&&ts&&Date.now()-Date.parse(ts)<3*3600000){cm=by[b.x[0]];src="gemessen in "+prettySt(b.x[1])+(b.d>=1?" ("+Math.round(b.d)+" km)":"")+", "+hm(new Date(ts))+" Uhr"}
+    const by=await snowLast(near.map(o=>o.x[0]));
+    const b=near.find(o=>by[o.x[0]]);
+    if(b){cm=by[b.x[0]][0];src="gemessen in "+prettySt(b.x[1])+(b.d>=1?" ("+Math.round(b.d)+" km)":"")+", "+hm(new Date(by[b.x[0]][1]))+" Uhr"}
    }
   }
  }catch(e){}
@@ -6973,10 +6982,11 @@ async function loadSnowNow(){
    const e0=+j.elevation,st=await gsStations();
    const cand=st.map(x=>({x,d:km(la,lo,x[2],x[3])})).filter(o=>o.d<=60&&(o.x[4]==null||!isFinite(e0)||Math.abs(o.x[4]-e0)<=300)).sort((a,b)=>a.d-b.d).slice(0,14);
    let nb=[];
-   if(cand.length){const g=await getJ("https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=SCHNEE&station_ids="+cand.map(o=>o.x[0]).join(","),15000);
-    const ts=(g.timestamps||[]).slice(-1)[0],by={};
-    if(ts&&Date.now()-Date.parse(ts)<3*3600000)(g.features||[]).forEach(f=>{const p=f.properties||{},d=p.parameters&&p.parameters.SCHNEE&&p.parameters.SCHNEE.data,v=d&&d.length?d[d.length-1]:null;if(v!=null&&v>=0)by[String(p.station)]=+v});
-    nb=cand.filter(o=>by[o.x[0]]!=null).slice(0,6).map(o=>({la:+o.x[2],lo:+o.x[3],ms:by[o.x[0]]}))}
+   if(cand.length){const by=await snowLast(cand.map(o=>o.x[0]));
+    /* nur die Stationen bis 30 km, wenn es welche gibt (Test am 9.12.2026 an 92 Stationen, jeweils ohne die Station selbst:
+       2,3 statt 2,5 cm daneben) */
+    const all=cand.filter(o=>by[o.x[0]]).slice(0,6),cl=all.filter(o=>o.d<=30);
+    nb=(cl.length?cl:all).map(o=>({la:+o.x[2],lo:+o.x[3],ms:by[o.x[0]][0]}))}
    const pts=[{la,lo}].concat(nb),ll=pts.map(p=>"&lat_lon="+(+p.la).toFixed(4)+","+(+p.lo).toFixed(4)).join("");
    const dd=n=>new Date(Date.now()-n*86400000).toISOString().slice(0,10),iso=d=>new Date(d).toISOString().slice(0,16);
    const sg=await getJ("https://dataset.api.hub.geosphere.at/v1/timeseries/historical/snowgrid_cl-v2-1d-1km?parameters=snow_depth&start="+dd(5)+"&end="+dd(0)+"&output_format=geojson"+ll,20000);
@@ -8415,7 +8425,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=147,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=148,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */
