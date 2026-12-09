@@ -1073,7 +1073,7 @@ async function bfRQ(la, lo, env) {
 }
 async function bfServe(req, env, url) {
   if (!(await valid(env, getCookie(req, COOKIE)))) return bfJson({ error: "Nicht angemeldet" }, 401);
-  if (url.pathname === "/bf/log" && req.method === "POST") { try { const b = await req.json(); console.log("APPFEHLER", JSON.stringify(b).slice(0, 1600)); } catch (e) {} return bfJson({ ok: 1 }); }
+  if (url.pathname === "/bf/log" && req.method === "POST") { try { const b = await req.json(); console.log(b && b.w === "start" ? "APPSTART" : "APPFEHLER", JSON.stringify(b).slice(0, 1600)); } catch (e) {} return bfJson({ ok: 1 }); }
   if (url.pathname === "/bf/tip" && req.method === "POST") { try { return await bfTip(req, env); } catch (e) { return bfJson({ t: [] }); } }
   /* Lawinenwarnstufe bei den Gipfeln (siehe site/lawine.js) */
   if (url.pathname === "/bf/lw") { try { return new Response(await bfLw(url, env.GM, { tfetch }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=600" } }); } catch (e) { return bfJson({ error: String((e && e.message) || e).slice(0, 80) }, 502); } }

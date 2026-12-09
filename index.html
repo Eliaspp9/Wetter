@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-PZ6jq9BXCzfdG8akLmgW/RCY/Hg+5AjBC3qd0QjkA5g=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-JLpDZf1gLJkPQJk2Y1euC2/ET4FrBT8xQqxGJk2lMIk=' 'sha256-Yx/Tw2W4lmmQ9JLzXHvJPX/qeBXP3ku6pQX1zCdqBH8=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="154">
+<meta name="app-build" content="155">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Bei „Glätte, Frost und Schnee“ steht jetzt auch, wie viel vom Neuschnee der nächsten 24 Stunden liegen bleibt, zum Beispiel „8 cm Neuschnee, davon bleiben etwa 6 cm liegen“. Der Neuschnee wird dafür genauer aus Niederschlag und Temperatur gerechnet.">
+<meta name="app-notes" content="Neu: Die App misst beim Öffnen, welcher Schritt wie lange dauert (nur Zeiten, nichts Persönliches). So lässt sich finden, warum der Start manchmal lange dauert.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -68,6 +68,8 @@ if(window.__redir)location.replace(location.pathname.replace(/wetter2\.html$/i,"
    });
   }
  }catch(e){}
+ /* Startzeiten messen (Millisekunden ab dem Antippen der App), siehe „Startmessung“ in der App */
+ window.__mk={};window.__mark=function(n){try{if(!(n in window.__mk))window.__mk[n]=Math.round(performance.now())}catch(e){}};
  var LIB=[
   {js:"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",jsi:"sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=",css:"https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",cssi:"sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="},
   {js:"https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js",jsi:"sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=",css:"https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css",cssi:"sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="}
@@ -81,8 +83,8 @@ if(window.__redir)location.replace(location.pathname.replace(/wetter2\.html$/i,"
  window.__lib=new Promise(function(done){
   (function addJs(i){
    var s=document.createElement("script");s.src=LIB[i].js;s.integrity=LIB[i].jsi;s.crossOrigin="anonymous";
-   s.onload=function(){done(true)};
-   s.onerror=function(){if(i+1<LIB.length)addJs(i+1);else done(false)};
+   s.onload=function(){window.__mark("karte"+(i?"2":""));done(true)};
+   s.onerror=function(){window.__mark("kartefehler"+i);if(i+1<LIB.length)addJs(i+1);else done(false)};
    document.head.appendChild(s);
   })(0);
  });
@@ -1277,6 +1279,7 @@ html.sky .foot,html.sky .qbtn{color:var(--muted)}
 </div>
 
 <script>function __startApp(){
+window.__mark("app");
 /* ============ Hilfsfunktionen ============ */
 const $=id=>document.getElementById(id);
 const root=document.documentElement;
@@ -1824,6 +1827,17 @@ function omSlot(j){
 /* ============ Beste Vorhersage je Ort vom eigenen Server (nur bei Cloudflare, siehe site/worker.js /bf) ============
    pp: Regenwahrscheinlichkeit aus Ensembles (gemerkt 1 Stunde), sk: Güte der Modelle an diesem Ort (gemerkt 6 Stunden). */
 const BF_ON=location.hostname==="wetter.elias-ziegler.workers.dev";
+/* Startmessung (ab 9.12.2026, zur Suche nach langsamen Starts): einmal pro Öffnen, 25 Sekunden nach dem Start, an den eigenen
+   Server schicken, wann was fertig war (ms ab dem Antippen) und welche Abfragen am längsten dauerten. Nur Zeiten und Adressen
+   ohne Zusätze (also ohne Ort), nichts Persönliches. */
+if(BF_ON)setTimeout(()=>{try{
+ const nv=performance.getEntriesByType("navigation")[0]||{},R=performance.getEntriesByType("resource");
+ const nm=u=>{try{const x=new URL(u);return(x.host===location.host?"":x.host)+x.pathname.slice(0,48)}catch(e){return"?"}};
+ const sl=R.filter(r=>r.startTime<15000).sort((a,b)=>b.responseEnd-a.responseEnd).slice(0,10).map(r=>[nm(r.name),Math.round(r.startTime),Math.round(r.duration),r.transferSize===0?1:0]);
+ const b={w:"start",b:BUILD,mk:window.__mk||{},upd:/[?&]u=/.test(location.search)?1:0,sw:navigator.serviceWorker&&navigator.serviceWorker.controller?1:0,
+  seite:[Math.round(nv.responseStart||0),Math.round(nv.responseEnd||0),Math.round(nv.domInteractive||0),nv.transferSize===0?1:0],sichtbar:document.hidden?0:1,spaet:sl};
+ fetch(location.origin+"/bf/log",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b),keepalive:true}).catch(()=>{});
+}catch(e){}},25000);
 async function bfGet(ep,ms,ttl,m){
  if(!BF_ON)return null;
  /* sk4: seit 7.12.2026 mit Vorhersage-vom-Vortag-Bewertung (tp, sf, tw, tg, r1); neuer Name, damit sie sofort geholt wird */
@@ -1907,7 +1921,7 @@ async function loadWeather(auto){
     Die frischen Daten ersetzen ihn gleich darauf; oben steht solange die Uhrzeit des alten Stands. */
  if(!auto&&(!lastJ||lastJK!==PK())){
   try{const o=lsGetP("wetter-last");
-   if(o&&o.j&&o.j.current&&o.j.hourly&&o.j.daily&&o.k===lsKP()&&Date.now()-o.t<(lastJ?3:12)*3600000&&Date.now()>=o.t)renderAll(o.j,o.t)}catch(e){console.error(e)}
+   if(o&&o.j&&o.j.current&&o.j.hourly&&o.j.daily&&o.k===lsKP()&&Date.now()-o.t<(lastJ?3:12)*3600000&&Date.now()>=o.t){renderAll(o.j,o.t);window.__mark("altStand")}}catch(e){console.error(e)}
  }
  /* Kurzvorhersage (Radar) und Messwerte gleich mitladen, nicht erst nach der Vorhersage: sonst stand beim Ortswechsel
     eine Weile „Regen“ und die Modelltemperatur da, bis Radar und Messung kamen (9.12.2026, Wohlmuthen: es schneite) */
@@ -1973,7 +1987,7 @@ async function loadWeather(auto){
   if(my!==wSeq)return;
   if(auto)showErr("");
   wFail=0;
-  renderAll(j,Date.now());omNext=omSlot(j);
+  renderAll(j,Date.now());omNext=omSlot(j);window.__mark("vorhersage");
   try{lsSetP("wetter-last",{k:lsKP(),t:Date.now(),j})}catch(x){}
  }catch(e){
   console.error(e);
@@ -2830,6 +2844,7 @@ async function loadNowcast(){
  }catch(e){if(q.ok()&&!q.keep())$("nc").innerHTML='<p class="muted">Regen-Vorschau konnte nicht geladen werden.</p>'}
 }
 function renderNowcast(j,c){
+ window.__mark("kurzvorhersage");
  const box=$("nc"),m=j.minutely_15;
  const none=()=>{box.innerHTML='<p class="muted">Für diesen Ort gibt es keine 15-Minuten-Vorhersage.</p>';ncState=null;heroSay()};
  if(!m||!m.precipitation||!m.time||!c)return none();
@@ -6197,6 +6212,7 @@ function kcDescOf(x,code,day){
 function kcApplyHeader(){
  const j=lastJ;if(!j||!kcActive())return;
  const c=j.current,x=kcAt(Date.now());if(!x||x.T==null)return;
+ window.__mark("kachelmann");
  const day=x.D!=null?x.D:!!(c.is_day==null?1:c.is_day),k=kcKind(x,c.weather_code,day);
  /* Temperatur oben kommt nicht mehr von Kachelmann, sondern aus der eigenen Vorhersage, an den Messstationen ausgerichtet */
  setHeroIcon(k);$("micon").innerHTML=ic(k);
@@ -8528,7 +8544,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=153,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=154,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */
