@@ -10,6 +10,7 @@ import { bfKI } from "./ki.js";
 import { bfSnow } from "./snow.js";
 import { plServe, plEnsure } from "./places.js";
 import { bfNow, bfVf } from "./verify.js";
+import { metarArea, metarHist } from "./metar.js";
 import { xstRun, bfXst, bfXmap } from "./xst.js";
 import { bfTn, tnPrewarm } from "./tnow.js";
 import { bfLw } from "./lawine.js";
@@ -780,22 +781,26 @@ async function bfSK(la, lo, models, g, env) {
   /* Flughäfen bis 100 km (weltweit); näher und in ähnlicher Höhe zuerst */
   const dla = 0.95, dlo = Math.min(4, 1.4 / Math.max(0.2, Math.cos((la * Math.PI) / 180)));
   const bb = [la - dla, lo - dlo, la + dla, lo + dlo].map((x) => x.toFixed(2)).join(",");
+  /* erst welche Flughäfen es gibt (letzte 3 Stunden), dann die 8 besten einzeln über 2 Tage: eine Abfrage liefert höchstens
+     400 Meldungen, über ein ganzes Gebiet bekam jeder Flughafen sonst nur die letzten Stunden (siehe site/metar.js) */
   let a = [];
-  try {
-    const r = await tfetch("https://aviationweather.gov/api/data/metar?format=json&hours=48&bbox=" + bb, 12000);
-    if (r.ok && r.status !== 204) a = await r.json();
-  } catch (e) {}
-  if (!Array.isArray(a)) a = [];
+  try { a = await metarArea(tfetch, bb, 3, 12000); } catch (e) {}
   const km = (x) => Math.hypot((x.lat - la) * 111, (x.lon - lo) * 111 * Math.cos((la * Math.PI) / 180));
   const st = new Map();
   for (const x of a) {
-    if (!x || typeof x.lat !== "number" || typeof x.lon !== "number" || typeof x.obsTime !== "number") continue;
+    if (!x || typeof x.lat !== "number" || typeof x.lon !== "number" || st.has(x.icaoId)) continue;
     if (km(x) > 100) continue;
-    let o = st.get(x.icaoId);
-    if (!o) st.set(x.icaoId, (o = { id: x.icaoId, la: x.lat, lo: x.lon, h: typeof x.elev === "number" ? x.elev : null, d: km(x), ob: [] }));
-    o.ob.push({ t: x.obsTime, T: typeof x.temp === "number" ? x.temp : null, W: typeof x.wspd === "number" ? x.wspd * 1.852 : null, R: /(^|\s)[-+]?(VC)?(SH|TS)?(RA|DZ|SN|SG|PL|GR|GS)/.test(String(x.wxString || "")), C: metarCover(x) });
+    st.set(x.icaoId, { id: x.icaoId, la: x.lat, lo: x.lon, h: typeof x.elev === "number" ? x.elev : null, d: km(x), ob: [] });
   }
   const el = await elP, XS = await xP, sc = (o) => o.d + (el == null ? 0 : Math.abs(o.h - el) / 15);
+  const pick = [...st.values()].filter((o) => o.h != null).sort((x, y) => sc(x) - sc(y)).slice(0, 8);
+  let mh = [];
+  try { mh = await metarHist(tfetch, pick.map((o) => o.id), 48, 12000); } catch (e) {}
+  for (const x of mh) {
+    const o = st.get(x.icaoId);
+    if (!o || typeof x.obsTime !== "number") continue;
+    o.ob.push({ t: x.obsTime, T: typeof x.temp === "number" ? x.temp : null, W: typeof x.wspd === "number" ? x.wspd * 1.852 : null, R: /(^|\s)[-+]?(VC)?(SH|TS)?(RA|DZ|SN|SG|PL|GR|GS)/.test(String(x.wxString || "")), C: metarCover(x) });
+  }
   /* Flughäfen: bis 60 km immer, weiter weg nur, wenn es näher zu wenige gibt; mit eigenen Stationen höchstens 2 (für die Wolken) */
   const MS = [...st.values()].filter((o) => o.ob.length >= 20 && o.h != null).sort((x, y) => sc(x) - sc(y)), MN = MS.filter((o) => o.d <= 60);
   const S = XS.concat((MN.length >= 2 ? MN : MS).slice(0, XS.length ? 2 : 4));

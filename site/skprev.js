@@ -1,3 +1,4 @@
+import { metarArea, metarHist } from "./metar.js";
 /* ============ Welche Modelle treffen hier die Temperatur am besten – mit der Vorhersage vom Vortag ============
    Bisher wurde nur mit den letzten 2 Tagen bewertet, und zwar mit den Werten, die Open-Meteo für die Vergangenheit liefert:
    das sind meist ganz frische Rechenläufe. Modelle, die jede Stunde neu rechnen (ICON-D2), sahen dadurch besser aus,
@@ -24,25 +25,24 @@ async function stations(h, kv, la, lo, el) {
   return metarStations(h, la, lo, el);
 }
 /* weltweit (seit 8.12.2026): der beste Flughafen bis 40 km (höchstens 250 m Höhenunterschied), Wettermeldungen (METAR) der
-   letzten 7 Tage von aviationweather.gov. Temperatur meist auf ganze Grad, Wind in Knoten; Regen ja/nein aus der Meldung
+   letzten 7 Tage von aviationweather.gov (je Flughafen einzeln geholt, siehe site/metar.js). Temperatur meist auf ganze Grad, Wind in Knoten; Regen ja/nein aus der Meldung
    (Regen, Schnee, Niesel in der Stunde gemeldet). Sonnenschein und Böen gibt es dort nicht. */
 async function metarStations(h, la, lo, el) {
   const dlo = 0.4 / Math.max(0.2, Math.cos((la * Math.PI) / 180)), bb = [la - 0.38, lo - dlo, la + 0.38, lo + dlo].map((x) => x.toFixed(2)).join(",");
-  const r = await h.tfetch("https://aviationweather.gov/api/data/metar?format=json&hours=168&bbox=" + bb, 25000);
-  if (!r.ok || r.status === 204) return [];
-  const a = await r.json(), kmf = (x) => Math.hypot((x.lat - la) * 111, (x.lon - lo) * 111 * Math.cos((la * Math.PI) / 180)), by = new Map();
-  for (const x of Array.isArray(a) ? a : []) {
-    if (!x || typeof x.lat !== "number" || typeof x.obsTime !== "number" || typeof x.elev !== "number") continue;
+  const a = await metarArea(h.tfetch, bb, 3, 15000), kmf = (x) => Math.hypot((x.lat - la) * 111, (x.lon - lo) * 111 * Math.cos((la * Math.PI) / 180)), by = new Map();
+  for (const x of a) {
+    if (!x || typeof x.lat !== "number" || typeof x.elev !== "number" || by.has(x.icaoId)) continue;
     const d = kmf(x);
     if (d > 40 || (el != null && Math.abs(x.elev - el) > 250)) continue;
-    let o = by.get(x.icaoId);
-    if (!o) by.set(x.icaoId, (o = { n: String(x.name || x.icaoId).split(",")[0], la: x.lat, lo: x.lon, h: x.elev, d, L: [] }));
-    o.L.push(x);
+    by.set(x.icaoId, { id: x.icaoId, n: String(x.name || x.icaoId).split(",")[0], la: x.lat, lo: x.lon, h: x.elev, d });
   }
   const C = [...by.values()].sort((p, q) => p.d + (el == null ? 0 : Math.abs(p.h - el) / 15) - (q.d + (el == null ? 0 : Math.abs(q.h - el) / 15)));
-  for (const o of C) {
+  /* die besten zwei gleichzeitig holen, den ersten mit genug Tagen nehmen */
+  const L = await metarHist(h.tfetch, C.slice(0, 2).map((o) => o.id), 168, 20000);
+  for (const o of C.slice(0, 2)) {
     const ob = new Map(), ww = new Map(), rr = new Map();
-    for (const x of o.L) {
+    for (const x of L) {
+      if (x.icaoId !== o.id || typeof x.obsTime !== "number") continue;
       const t = x.obsTime, hr = Math.round(t / 3600) * 3600, he = Math.ceil(t / 3600) * 3600;
       if (Math.abs(hr - t) <= 1200 && typeof x.temp === "number" && !ob.has(hr)) ob.set(hr, x.temp);
       if (Math.abs(hr - t) <= 1200 && typeof x.wspd === "number" && !ww.has(hr)) ww.set(hr, x.wspd * 1.852);

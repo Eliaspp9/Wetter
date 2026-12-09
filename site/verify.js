@@ -11,6 +11,7 @@
       Vorhersage je Vorlauf (0–5, 6–17, 18–29, 30–47 Stunden), aus dem Vergleich der gemerkten Vorhersagen mit der Messung.
       Vorsichtig: bei wenigen Vergleichen nur ein Teil (n / (n + 24)), höchstens 2,5 °C. */
 import { xstNear, xstSeries } from "./xst.js";
+import { metarArea, metarHist } from "./metar.js";
 const km = (a, b, c, d) => Math.hypot((c - a) * 111, (d - b) * 111 * Math.cos((a * Math.PI) / 180));
 const isoM = (t) => new Date(t * 1000).toISOString().slice(0, 16);
 const BK = [6, 18, 30, 48];
@@ -85,19 +86,18 @@ async function stationSeries(h, kv, la, lo, el) {
       }
     } catch (e) {}
   }
+  /* Flughafen: erst welche es gibt (letzte Stunden), dann die besten zwei einzeln über 3 Tage (siehe site/metar.js) */
   const bb = [la - 0.4, lo - 0.6, la + 0.4, lo + 0.6].map((x) => x.toFixed(2)).join(",");
-  const r = await h.tfetch("https://aviationweather.gov/api/data/metar?format=json&hours=72&bbox=" + bb, 12000);
-  const a = r.ok && r.status !== 204 ? await r.json() : [];
   const by = new Map();
-  for (const x of Array.isArray(a) ? a : []) {
-    if (!x || typeof x.temp !== "number" || typeof x.elev !== "number" || typeof x.obsTime !== "number") continue;
+  for (const x of await metarArea(h.tfetch, bb, 3, 12000)) {
+    if (!x || typeof x.elev !== "number" || typeof x.lat !== "number" || by.has(x.icaoId)) continue;
     const d = km(la, lo, x.lat, x.lon);
     if (d > 40 || Math.abs(x.elev - el) > 150) continue;
-    let o = by.get(x.icaoId);
-    if (!o) by.set(x.icaoId, (o = { n: x.name || x.icaoId, d, h: x.elev, ob: [] }));
-    o.ob.push([x.obsTime, x.temp]);
+    by.set(x.icaoId, { id: x.icaoId, n: x.name || x.icaoId, d, h: x.elev, ob: [] });
   }
-  const b = [...by.values()].filter((o) => o.ob.length >= 24).sort((p, q) => p.d + Math.abs(p.h - el) / 15 - (q.d + Math.abs(q.h - el) / 15))[0];
+  const C = [...by.values()].sort((p, q) => p.d + Math.abs(p.h - el) / 15 - (q.d + Math.abs(q.h - el) / 15)).slice(0, 2);
+  for (const x of await metarHist(h.tfetch, C.map((o) => o.id), 72, 12000)) { const o = by.get(x.icaoId); if (o && typeof x.temp === "number" && typeof x.obsTime === "number") o.ob.push([x.obsTime, x.temp]); }
+  const b = C.filter((o) => o.ob.length >= 24)[0];
   if (!b) return null;
   const pts = new Map();
   let last = null;
