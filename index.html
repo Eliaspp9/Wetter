@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-Cr8t1mDbNzSclHvg12xiEhRIwK0+62qHxZIjN5DjEeM=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-YE4GEtUiY59gaxYrs003V+g3u/InLqW9BtZXzPGpFjo=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="152">
+<meta name="app-build" content="153">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Beim Wechseln des Orts steht sofort der zuletzt fertige Stand da, und Radar und Messwerte laden gleich mit. Oben steht jetzt dasselbe wie in der Kurzvorhersage, also „Schneefall“, wenn es laut Radar schneit. „Niederschlag seit 0 Uhr“ trennt jetzt Regen (mm) und Schnee (cm) und sagt, wie viel Schnee liegen geblieben ist.">
+<meta name="app-notes" content="Neu: Bei „Niederschlag seit 0 Uhr“ steht der Schnee jetzt immer in cm, zum Beispiel „1,7 mm Regen und 12 cm Schnee gefallen, davon unter 1 cm liegen geblieben“.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -7141,12 +7141,12 @@ let rr0Last=null;
 function rr0Show(){
  const el=$("hrr"),o=rr0Last;if(!el||!o||o.pk!==PK())return;
  const fm=v=>(v<10?String(Math.round(v*10)/10):String(Math.round(v))).replace(".",",");
- const r=snowNow&&snowNow.pk===PK()&&snowNow.ratio!=null?Math.min(1,snowNow.ratio):1,cmR=o.snow*r,rn=o.rain>=0.1,sw=Math.max(0,o.sum-o.rain);
+ const r=snowNow&&snowNow.pk===PK()&&snowNow.ratio!=null?Math.min(1,snowNow.ratio):1,cmR=o.snow*r,rn=o.rain>=0.1;
  let t;
  if(o.sum<.05)t="0 mm";
  else if(o.snow<0.5)t=fm(o.sum)+" mm";
- /* weniger liegen geblieben als gefallen: das Wasser als Schnee in mm, dazu was davon liegt */
- else if(r<0.9)t=(rn?fm(o.rain)+" mm Regen und ":"")+fm(sw)+" mm als Schnee, davon "+(cmR<1?"unter 1 cm":fm(cmR)+" cm")+" liegen geblieben";
+ /* weniger liegen geblieben als gefallen: gefallener Neuschnee in cm, dazu was davon liegt */
+ else if(r<0.9)t=(rn?fm(o.rain)+" mm Regen und ":"")+fm(o.snow)+" cm Schnee gefallen, davon "+(cmR<1?"unter 1 cm":fm(cmR)+" cm")+" liegen geblieben";
  else t=(rn?fm(o.rain)+" mm Regen und ":"")+fm(o.snow)+" cm Schnee";
  el.textContent="Niederschlag seit 0 Uhr: "+t+o.txt;el.hidden=false;
 }
@@ -8511,7 +8511,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=151,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=152,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */
