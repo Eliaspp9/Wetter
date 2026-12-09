@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-zRMFHJzoqmrDq5/9o2uPohLJmacddF7/PObgez7lSuU=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-9ZeVrEW9tFPxRxr9Bu2IYpdyyakvo8X/1URaBFvHX9E=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="149">
+<meta name="app-build" content="150">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Die Schneehöhe ist wieder genauer. Die App gleicht sie jetzt zuverlässig mit den Schneemessungen der Stationen in der Nähe ab, auch wenn deren allerneuester Wert noch fehlt. Dabei zählen vor allem Stationen bis 30 km.">
+<meta name="app-notes" content="Neu: Die Kachel „Die nächsten 2 Stunden“ zeigt jetzt, wie viel kommt, zum Beispiel „etwa 1,5 mm Regen und 2 cm Schnee“, und wann es am stärksten wird (leicht, mäßig oder stark). Sind Gewitter zu erwarten, steht es dabei, wenn das Wettermodell Hagel rechnet auch mit Hagel.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -500,6 +500,8 @@ html.wall .upd{bottom:14px;z-index:3420}
 .nc-t{display:flex;justify-content:space-between;margin-top:6px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .nc-key{display:flex;gap:16px;margin-top:10px;font-size:13px;color:var(--muted)}
 .nc-src{margin:8px 0 0;font-size:12px;color:var(--muted)}
+.nc-amt{margin:10px 0 0;font-size:14px}
+.nc-th{font-weight:600;color:#F59E0B}
 /* Quellen-Texte: nicht mehr in den Karten, sondern gesammelt ganz unten („Quellen“, eingeklappt) */
 .srcf,.srcbtn,#fnote{display:none!important}
 .qbtn{display:inline-flex;align-items:center;gap:6px;padding:8px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
@@ -2092,7 +2094,24 @@ function skyNow(c){
  const k=kind(c.weather_code,!!day);return k==="rain"||k==="snow"||k==="storm"?"cloud":k;
 }
 /* Der Satz oben: zuerst die 15-Minuten-Vorschau, danach die Stundenprognose */
-let ncState=null,ncLast=null,obsRec=[];
+let ncState=null,ncLast=null,obsRec=[],ncThunder=null,thBusy=false;
+/* Gewitter und Hagel in den nächsten Stunden (Open-Meteo, in Europa Modell ICON, stündlich: Wettercode 95/97 Gewitter,
+   96 mit Hagel, 99 mit kräftigem Hagel; Hagel melden nur Modelle, die ihn eigens rechnen, wie ICON, sonst bleibt es bei
+   „Gewitter“). Alle 10 Minuten neu. */
+async function thLoad(){
+ const k=PK();if(thBusy||(ncThunder&&ncThunder.pk===k&&Date.now()-ncThunder.at0<10*60000))return;
+ thBusy=true;
+ try{const eu=inBox2([30,72,-25,45]);
+  const g=await getJ("https://api.open-meteo.com/v1/forecast?latitude="+(+place.lat).toFixed(3)+"&longitude="+(+place.lon).toFixed(3)+"&hourly=weather_code&forecast_hours=3&timezone=auto"+(eu?"&models=icon_seamless":""),12000);
+  if(k!==PK())return;
+  /* 95 und 97 Gewitter, 96 mit Hagel, 99 mit kräftigem Hagel (Hagel nur bei Modellen, die ihn eigens rechnen, z. B. ICON) */
+  const M=g.hourly||{},C=M.weather_code||[],T=M.time||[],rk=x=>x===99?3:x===96?2:x===95||x===97?1:0;let code=0,at="";
+  C.forEach((x,i)=>{if(rk(x)>rk(code)){code=x;at=at||String(T[i]).slice(11,16)}});
+  const was=ncThunder&&ncThunder.pk===k?ncThunder.code:0;
+  ncThunder={pk:k,at0:Date.now(),code,at};
+  if(code!==was&&ncLast)try{renderNowcast(ncLast.j,ncLast.c)}catch(e){}
+ }catch(e){}finally{thBusy=false}
+}
 async function wxNear(){
  const k=PK(),j=await getJ(location.origin+"/bf/wx?la="+(+place.lat).toFixed(2)+"&lo="+(+place.lon).toFixed(2),10000);
  if(!j||!j.ok||k!==PK()||!j.t)return;
@@ -2825,11 +2844,28 @@ function renderNowcast(j,c){
  const anySnow=v.some((x,k)=>ty(k)==="snow"||ty(k)==="mix");
  ncState={wet0:W(0),end,tEnd:end>=0?t(end):"",first,tFirst:first>=0?t(first):"",ty0:ty(0),tyF:first>=0?ty(first):null};
  const msTxt=force?'<p class="nc-src srcf">Dass gerade '+(ty(0)==="snow"?"Schnee":ty(0)==="mix"?"Schneeregen":"Regen")+" fällt, "+(ms.ap?"meldet der Flughafen ":"misst die Station ")+esc(prettySt(ms.name))+(ms.dist>=2?" ("+Math.round(ms.dist)+" km entfernt)":"")+".</p>":"";
- if(!W(0)&&first<0){box.innerHTML='<p class="sr">'+msg+"</p>"+(j._ncSrc?SRCB+'<p class="nc-src srcf">Laut Radar: '+esc(j._ncSrc)+".</p>":"");heroSay();return}
+ /* Gewitter und Hagel in den nächsten 2 Stunden laut Wettermodell ICON (DWD; Hagel gibt es dort nur für Mitteleuropa) */
+ const th=ncThunder&&ncThunder.pk===PK()?ncThunder:null;thLoad();
+ const thTxt=th&&th.code>=95?'<p class="nc-amt nc-th">'+(th.code===99?"Gewitter mit kräftigem Hagel möglich":th.code===96?"Gewitter mit Hagel möglich":"Gewitter möglich")+(th.at?", etwa ab "+th.at+" Uhr":"")+".</p>":"";
+ if(!W(0)&&first<0){box.innerHTML='<p class="sr">'+msg+"</p>"+(th&&th.code>=95?'<p class="nc-amt nc-th">Danach sind laut Wettermodell '+(th.code===99?"Gewitter mit kräftigem Hagel":th.code===96?"Gewitter mit Hagel":"Gewitter")+" möglich"+(th.at?", etwa ab "+th.at+" Uhr":"")+".</p>":"")+(j._ncSrc?SRCB+'<p class="nc-src srcf">Laut Radar: '+esc(j._ncSrc)+".</p>":"");heroSay();return}
+ /* Menge in den 2 Stunden je Art und wie stark es am stärksten wird (Stufen wie beim DWD: Regen leicht unter 2,5 mm
+    pro Stunde, mäßig bis 10, stark darüber; Schnee leicht unter 1 cm pro Stunde, mäßig bis 3, stark darüber). Neuschnee
+    aus dem Wasser mit der Dichte von frischem Schnee bei der jetzigen Temperatur (wie snowPack). */
+ const Tn=c.temperature_2m!=null?Math.min(0,+c.temperature_2m):0,cmPerMm=100/Math.min(150,67.92+51.25*Math.exp(Tn/2.59));
+ const tot={rain:0,mix:0,snow:0};let pk=null;
+ v.forEach((x,k)=>{if(!W(k))return;const mm=Math.max(+x||0,k<run?0.05:0),q=ty(k)||"rain";tot[q]+=mm;
+  const lv=q==="snow"?(mm*4*cmPerMm<1?0:mm*4*cmPerMm<3?1:2):(mm*4<2.5?0:mm*4<10?1:2);if(!pk||lv>pk.lv||(lv===pk.lv&&mm>pk.mm))pk={lv,mm,k,q}});
+ const fm=x=>(x<10?String(Math.round(x*10)/10):String(Math.round(x))).replace(".",","),parts=[];
+ if(tot.rain>=0.1)parts.push(fm(tot.rain)+" mm Regen");
+ if(tot.mix>=0.1)parts.push(fm(tot.mix)+" mm Schneeregen");
+ if(tot.snow>=0.05){const cm=tot.snow*cmPerMm;parts.push(cm<0.5?"etwas Schnee (unter 1 cm)":fm(cm)+" cm Schnee")}
+ const LV=["leicht","mäßig","stark"];
+ let amt=parts.length?"In den 2 Stunden etwa "+(parts.length>1?parts.slice(0,-1).join(", ")+" und "+parts[parts.length-1]:parts[0])+(pk?", am stärksten "+(pk.k===0?"jetzt":"um "+t(pk.k)+" Uhr")+" ("+LV[pk.lv]+")":"")+".":"";
+ const amtTxt=(amt?'<p class="nc-amt">'+amt+"</p>":"")+thTxt;
  const rgb=a=>"rgb("+a.map(Math.round).join(",")+")";
  const col=k=>{const x=v[k];if(!W(k))return"var(--line)";const q=ty(k)||"rain",rc=rgb(ramp(RAINC,x)),sc=rgb(ramp(SNOWC,x));return q==="snow"?sc:q==="mix"?"linear-gradient(180deg,"+rc+","+sc+")":rc};
  box.innerHTML='<p class="sr">'+msg+'</p><div class="nc-bars">'+v.map((x,k)=>'<div title="'+t(k)+" Uhr: "+(NAME[ty(k)]||"trocken")+" "+String(Math.round((+x||0)*100)/100).replace(".",",")+' mm"><i style="height:'+Math.max(W(k)?12:3,Math.min(100,(x||0)/1.5*100))+"%;background:"+col(k)+'"></i></div>').join("")+'</div><div class="nc-t"><span>'+t(0)+"</span><span>"+t(Math.min(4,v.length-1))+"</span><span>"+t(v.length-1)+"</span></div>"+
-  (anySnow?'<div class="nc-key"><span><i style="background:var(--rain)"></i>Regen</span><span><i style="background:var(--snow)"></i>Schnee</span><span><i style="background:linear-gradient(90deg,var(--rain),var(--snow))"></i>Schneeregen</span></div>':"")+
+  amtTxt+(anySnow?'<div class="nc-key"><span><i style="background:var(--rain)"></i>Regen</span><span><i style="background:var(--snow)"></i>Schnee</span><span><i style="background:linear-gradient(90deg,var(--rain),var(--snow))"></i>Schneeregen</span></div>':"")+
   SRCB+'<p class="nc-src srcf">'+(j._ncSrc?"Erst aus dem Radar: "+esc(j._ncSrc)+", danach ":"Aus dem ")+"Wettermodell "+esc(j._ncMod?(j._ncMod===RUC?"DWD ICON-D2-RUC":LOKN[j._ncMod]||j._ncMod):"von Open-Meteo")+(j._ncMod&&j._ncMod!==RUC?" (hier zuletzt am treffsichersten beim Regen)":"")+".</p>"+msTxt;
  heroSay();
 }
@@ -8425,7 +8461,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=148,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=149,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */
