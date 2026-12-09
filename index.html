@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-JLpDZf1gLJkPQJk2Y1euC2/ET4FrBT8xQqxGJk2lMIk=' 'sha256-Yx/Tw2W4lmmQ9JLzXHvJPX/qeBXP3ku6pQX1zCdqBH8=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-JLpDZf1gLJkPQJk2Y1euC2/ET4FrBT8xQqxGJk2lMIk=' 'sha256-JOzELMT1zUwM8yFFsKmZPbGsOn1dl2ldQr9CGwMA684=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -16,7 +16,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <meta name="app-build" content="155">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Die App misst beim Öffnen, welcher Schritt wie lange dauert (nur Zeiten, nichts Persönliches). So lässt sich finden, warum der Start manchmal lange dauert.">
+<meta name="app-notes" content="Neu: Für die letzten 4 Orte ist beim Öffnen und beim Ortswechsel jetzt alles sofort da (Warnungen, Messwerte, Glätte und Schnee, Trend, Sonne, Luft und mehr), nicht nur oben. Die frischen Daten ersetzen es gleich darauf. Außerdem misst die App beim Öffnen, welcher Schritt wie lange dauert (nur Zeiten, nichts Persönliches), damit sich langsame Starts finden lassen.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -1912,16 +1912,54 @@ function lsSetP(b,o){const s=JSON.stringify(o);try{localStorage.setItem(b,s)}cat
  try{const k=lsKP(),ix=JSON.parse(localStorage.getItem(b+"#")||"[]").filter(x=>x!==k);ix.unshift(k);
   for(const x of ix.slice(4))localStorage.removeItem(b+"|"+x);
   localStorage.setItem(b+"#",JSON.stringify(ix.slice(0,4)));localStorage.setItem(b+"|"+k,s)}catch(e){}}
+/* Alles sofort da (9.12.2026): was die einzelnen Karten (Warnungen, Messwerte, Glätte und Schnee, Trend, Sonne, Luft, für
+   Wetterfans auch Modelle, Rückblick und KI) und die Zeilen oben (Messung, Niederschlag seit 0 Uhr, Schnee liegt) zuletzt für
+   einen Ort gezeigt haben, wird je Ort gemerkt (die letzten 4 Orte, höchstens 12 Stunden alt) und beim Öffnen oder Ortswechsel
+   sofort wieder hingestellt. Die frischen Daten ersetzen es, sobald sie da sind. Gemerkt wird nur, was nach dem Ortswechsel
+   neu für diesen Ort gezeichnet wurde (nie der Stand eines anderen Orts). */
+const SNAP=[["hobs"],["hrr"],["hsn"],["warns","sec-warn"],["obs","sec-obs"],["ice","sec-ice"],["trend","sec-trend"],["sun","sec-sun"],["air","sec-air"],["rank","sec-rank"],["ki","sec-ki"],["past","sec-past"],["models","sec-models"]];
+let snapPK="",snapK="",snapFresh={},snapBusy=false,snapTm=0;
+function snapRestore(){
+ snapPK=PK();snapK=lsKP();snapFresh={};
+ let o=null;try{o=JSON.parse(localStorage.getItem("wetter-snap|"+snapK)||"null")}catch(e){}
+ if(!o||!o.s||!(Date.now()-o.t<12*3600000))return;
+ snapBusy=true;setTimeout(()=>{snapBusy=false},0);
+ for(const [id,sid] of SNAP){const x=o.s[id],el=$(id);if(!x||!el)continue;
+  try{el.innerHTML=x.h;el.hidden=!!x.eh;if(sid&&$(sid))$(sid).hidden=!!x.sh}catch(e){}}
+}
+function snapSave(){
+ clearTimeout(snapTm);
+ /* unter dem Ort, für den gezeichnet wurde (beim Ortswechsel steht im Fenster noch der alte) */
+ if(!snapK||!Object.keys(snapFresh).length)return;
+ let o=null;try{o=JSON.parse(localStorage.getItem("wetter-snap|"+snapK)||"null")}catch(e){}
+ if(!o||!o.s)o={s:{}};
+ for(const [id,sid] of SNAP){if(!snapFresh[id])continue;const el=$(id);if(!el)continue;const h=el.innerHTML;
+  if(h.length>60000){delete o.s[id];continue}
+  o.s[id]={h,eh:el.hidden?1:0,sh:sid&&$(sid)&&$(sid).hidden?1:0}}
+ o.t=Date.now();
+ const k=snapK;
+ try{const ix=JSON.parse(localStorage.getItem("wetter-snap#")||"[]").filter(x=>x!==k);ix.unshift(k);
+  for(const x of ix.slice(4))localStorage.removeItem("wetter-snap|"+x);
+  localStorage.setItem("wetter-snap#",JSON.stringify(ix.slice(0,4)));localStorage.setItem("wetter-snap|"+k,JSON.stringify(o))}catch(e){}
+}
+try{
+ for(const [id,sid] of SNAP){const el=$(id);if(!el)continue;
+  const mo=new MutationObserver(()=>{if(snapBusy||!snapPK||PK()!==snapPK)return;snapFresh[id]=1;clearTimeout(snapTm);snapTm=setTimeout(snapSave,3000)});
+  mo.observe(el,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["hidden"]});
+  if(sid&&$(sid))mo.observe($(sid),{attributes:true,attributeFilter:["hidden"]})}
+ addEventListener("pagehide",snapSave);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)snapSave()});
+}catch(e){}
 async function loadWeather(auto){
  const my=++wSeq;if(!auto)lwAt=Date.now();
- if(!auto){showErr("");ncState=null;ncLast=null;preStart()}
+ if(!auto){showErr("");ncState=null;ncLast=null;preStart();if(snapPK!==PK()){snapSave();snapRestore()}}
  $("pname").textContent=place.name;
  document.body.classList.toggle("follow",follow);
  /* Sofortanzeige beim Start: der letzte Stand für diesen Ort (höchstens 12 Stunden alt, z. B. vom Vorabend) steht da, bevor das Netz antwortet.
     Die frischen Daten ersetzen ihn gleich darauf; oben steht solange die Uhrzeit des alten Stands. */
  if(!auto&&(!lastJ||lastJK!==PK())){
   try{const o=lsGetP("wetter-last");
-   if(o&&o.j&&o.j.current&&o.j.hourly&&o.j.daily&&o.k===lsKP()&&Date.now()-o.t<(lastJ?3:12)*3600000&&Date.now()>=o.t){renderAll(o.j,o.t);window.__mark("altStand")}}catch(e){console.error(e)}
+   if(o&&o.j&&o.j.current&&o.j.hourly&&o.j.daily&&o.k===lsKP()&&Date.now()-o.t<12*3600000&&Date.now()>=o.t){renderAll(o.j,o.t);window.__mark("altStand")}}catch(e){console.error(e)}
  }
  /* Kurzvorhersage (Radar) und Messwerte gleich mitladen, nicht erst nach der Vorhersage: sonst stand beim Ortswechsel
     eine Weile „Regen“ und die Modelltemperatur da, bis Radar und Messung kamen (9.12.2026, Wohlmuthen: es schneite) */
