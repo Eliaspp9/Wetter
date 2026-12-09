@@ -329,14 +329,14 @@ async function gmServe(req, env, url) {
     /* dazu der Stand unserer Kurzvorhersage */
     const [ix, sx] = await Promise.all([kv.get("gr:idx"), kv.get("sn:idx")]);
     const j = JSON.parse(ix || "{}"), s = JSON.parse(sx || "null");
-    if (s && s.t0) j.sn = { t0: s.t0, st: s.st };
+    if (s && s.t0) j.sn = { t0: s.t0, st: s.st, l: (s.l || []).slice(-18) };
     return new Response(JSON.stringify(j), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
   }
   if (url.pathname === "/gm") {
     const ix = (await kv.get(url.pathname.slice(1) + ":idx")) || "{}";
     return new Response(ix, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
   }
-  const P = url.pathname, m = P.match(/^\/gm\/(?:p\/)?(\d{9,11})\/(\d{9,11})$/), g = P.match(/^\/gr\/(?:p\/)?(rr|a|t|sn)\/(\d{9,11})$/);
+  const P = url.pathname, m = P.match(/^\/gm\/(?:p\/)?(\d{9,11})\/(\d{9,11})$/), g = P.match(/^\/gr\/(?:p\/)?(rr|a|t|sn|so)\/(\d{9,11})$/);
   if (!m && !g) return new Response("Nicht gefunden", { status: 404 });
   const key = m ? ["gm", m[1], m[2]] : [g[1], g[2]];
   /* fertig aufbereitet für die App (siehe site/pack.js): Radar schon beim Holen vorbereitet, sonst jetzt und dann im

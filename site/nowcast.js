@@ -439,6 +439,9 @@ export async function snRun(env, h) {
   for (let i = 0; i < WH; i++) if (b.has[i]) n++;
   const buf = await gz([b.has, ...fr], { v: 1, t, base: t0, n, W, H, nV: fr.length, S: false, SM: 0, CC: 0, src: "sn" });
   await kv.put("gr:p:sn:" + t0, buf, { expirationTtl: 3 * 3600 });
+  /* das Messbild allein (Europa-Radar mit Regenmessern, klein): zeigt die App im Radar „Österreich“ als Rückblick, wenn
+     GeoSphere länger nichts Neues liefert (gesehen am 9.12.2026: von 11 Uhr bis nach Mittag nichts) */
+  try { await kv.put("gr:p:so:" + t0, await gz([b.has, fr[0]], { v: 1, t: [t0], base: t0, n, W, H, nV: 1, S: false, SM: 0, CC: 0, src: "so" }), { expirationTtl: 3 * 3600 }); } catch (e) {}
   /* Wahrscheinlichkeit aus 20 Varianten (für „Nächste 2 Stunden“ und die Regen-Hinweise) */
   try {
     const t1 = Date.now(), P = snEnsemble(b.R, b.has, fld, t0);

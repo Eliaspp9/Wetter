@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-yBiL3X4wWvFtBMne9zRn0+nJGQZrIp7G/7R93sMF8o8=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-j0VT1wwgtb5XCgDaxuZ9nLydaUZoKMkCjpmTHuQtEaE=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="147">
+<meta name="app-build" content="148">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Die eigene Radar-Vorhersage für Österreich rechnet die Zugbahn der Regengebiete jetzt in vier Feinheiten (52 bis 17 km) und nimmt selbst die, die zuletzt am besten getroffen hat, getrennt bei Gewittern und sonst. Die Vorhersage von GeoSphere erscheint außerdem früher im Radar.">
+<meta name="app-notes" content="Neu: Wenn GeoSphere länger keine neuen Radardaten liefert, zeigt das Radar Österreich jetzt trotzdem den aktuellen Regen. Dann kommen die Bilder aus dem Europa-Radar mit Regenmessern (alle 10 Minuten) und danach die eigene Kurzvorhersage.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -3829,6 +3829,17 @@ function atCompose(){
  /* eigene Kurzvorhersage vom Server (alle 5 Minuten, siehe site/nowcast.js): ihre Bilder kommen dazu, solange sie mindestens
     gleich viel zählt wie GeoSphere; zu den Zeiten von GeoSphere wird gemischt (atMixSn) */
  const sn=atSnUse(r);let T=r.t,VV=r.V.map((v,i)=>atBlendNc(r,i,tEnd)),src=T.map(()=>0);
+ /* GeoSphere liefert länger nichts Neues (der Lauf ist über 45 Minuten alt, sonst 17 bis 36; am 9.12.2026 gut zwei Stunden):
+    dann ab dem letzten Bild von GeoSphere die Messbilder des Europa-Radars mit Regenmessern (alle 10 Minuten, atSo) und
+    danach ganz unsere eigene Kurzvorhersage, statt der alten Vorhersage von GeoSphere. Dahinter das Wettermodell. */
+ if(sn&&Date.now()/1000-r.ref>45*60){
+  const so=[...atSo.keys()].filter(t=>t>r.ref+60&&t<sn.t0-60).sort((a,b)=>a-b),sT=sn.t.slice(),snEnd=sT[sT.length-1];
+  const mk2=[...atMod.f.keys()].filter(k=>k>snEnd+60).sort((a,b)=>a-b);
+  T=[r.t[0],...so,...sT];VV=[r.V[0],...so.map(t=>atSo.get(t)),...sn.V];src=[0,...so.map(()=>2),...sT.map(()=>3)];
+  return Object.assign({},r,{t:[...hk,...T,...mk2],V:[...hk.map(k=>atHist.get(k)),...VV,...mk2.map(k=>atMod.f.get(k).V)],
+   SM:[...hk.map(k=>atHistS.get(k)||null),...T.map(()=>null),...mk2.map(k=>atModSM(k))],h0:hk.length,m0:hk.length+T.length,S:atT2?atT2.S:null,ver:++atVer,
+   sn:{t0:sn.t0,st:sn.st},stale:1,snSrc:[...hk.map(()=>0),...src,...mk2.map(()=>0)]});
+ }
  if(sn){
   const ts=new Set(T);for(const t of sn.t)if(t>r.ref+60&&t<=tEnd&&atSnW(sn,r,t)>=.4)ts.add(t);
   T=[...ts].sort((a,b)=>a-b);VV=T.map(t=>atMixSn(r,sn,t,tEnd));src=T.map(t=>t>r.ref+60&&atSnW(sn,r,t)>0?1:0);
@@ -3843,7 +3854,19 @@ function atCompose(){
 /* ============ eigene Kurzvorhersage (Server) und Bewertung ============
    atSk: wie gut jede Vorhersage zuletzt war (FSS je Vorlauf in Minuten, vom Server, siehe skRun in site/nowcast.js).
    Gewicht der Kurzvorhersage gegen GeoSphere: a² / (a² + b²), in den letzten 20 Minuten der Kurzvorhersage auslaufend. */
-let atSk=null,atSn=null,atSnWant=null,atSnBusy=false,atSnNext=0;
+let atSk=null,atSn=null,atSnWant=null,atSnBusy=false,atSnNext=0,atSo=new Map(),atSoBusy=false;
+/* Messbilder des Europa-Radars mit Regenmessern (je eines alle 10 Minuten), nur wenn GeoSphere länger nichts Neues liefert */
+async function atSoLoad(){
+ if(mode!=="at"||lay!=="rain"||!fVis||document.hidden||atSoBusy||!atRun||!atSnWant||!atSnWant.l)return;
+ const now=Date.now()/1000;if(now-atRun.ref<=45*60)return;
+ for(const k of [...atSo.keys()])if(k<now-4*3600)atSo.delete(k);
+ const want=atSnWant.l.filter(t=>t>atRun.ref+60&&t<atSnWant.t0-60&&!atSo.has(t)).slice(-12);
+ if(!want.length)return;
+ atSoBusy=true;let got=0;
+ try{for(const t of want){try{const m=await atReq("rr",location.origin+"/gr/so/"+t,{ms:20000});if(m&&m.pk&&m.V&&m.V[0]&&atRun&&m.V[0].length===atRun.V[0].length){atSo.set(t,m.V[0]);got++}}catch(e){}}}
+ finally{atSoBusy=false}
+ if(got&&atRun&&mode==="at")atRedo();
+}
 const SK0={sn:L=>.82-.005*L,gs:L=>.74-.0022*L,gm:()=>.45};
 function skAt(src,L){
  const tb=atSk&&atSk[src],ks=tb?Object.keys(tb).map(Number).sort((a,b)=>a-b):[];
@@ -4039,7 +4062,7 @@ async function atSrvIdx(){
   /* Angleichung des Europa-Radars an GeoSphere (Server, siehe grBias): nur wenn frisch (bis 3 Stunden) */
   const b=j.bf;atBiasF=b&&b.f>0&&Date.now()/1000-b.t<3*3600?b.f:1;
   /* Bewertung und eigene Kurzvorhersage (siehe atCompose) */
-  atSk=j.sk||null;if(j.sn&&j.sn.t0){atSnWant=j.sn;atSnLoad()}
+  atSk=j.sk||null;if(j.sn&&j.sn.t0){atSnWant=j.sn;atSnLoad();atSoLoad()}
   return j}}catch(e){}
  return null;
 }
@@ -4155,11 +4178,11 @@ function atHooks(){
  map.on("moveend",()=>{if(mode!=="at"||lay!=="rain")return;clearTimeout(atMoveT);atMoveT=setTimeout(()=>loadAt(false),700)});
 }
 const hmT=t=>hm(new Date(t*1000));
-/* GeoSphere selbst liefert nichts Neues (der neueste Lauf ist älter als 50 Minuten, sonst sind es 17 bis 36) */
+/* GeoSphere selbst liefert nichts Neues (der neueste Lauf ist älter als 45 Minuten, sonst sind es 17 bis 36) */
 function atStaleNote(){
  const r=Math.max(atMetaR||0,atData?atData.ref:0);
- if(mode!=="at"||!r||Date.now()/1000-r<=50*60)return false;
- $("fnote").textContent="GeoSphere hat seit "+hmT(r)+" Uhr keine neuen Radardaten veröffentlicht. Sobald es wieder welche gibt, lädt die App sie von selbst. Den aktuellen Regen zeigt solange „Weltweit“.";
+ if(mode!=="at"||!r||Date.now()/1000-r<=45*60)return false;
+ $("fnote").textContent="GeoSphere hat seit "+hmT(r)+" Uhr keine neuen Radardaten veröffentlicht. "+(atData&&atData.stale?"Bis dahin zeigt das Radar das Europa-Radar mit Regenmessern (alle 10 Minuten) und bis "+hmT(atData.sn.t0+3600)+" Uhr unsere eigene Kurzvorhersage. ":"Den aktuellen Regen zeigt solange „Weltweit“. ")+"Sobald GeoSphere wieder liefert, lädt die App das von selbst.";
  return true;
 }
 async function loadAt(force){
@@ -5710,7 +5733,7 @@ function rVal(la,lo){
  const f=frames[idx];if(!f||lay!=="rain")return null;
  let v=null,src="";
  if(f.dw!=null&&mode==="dwd"){v=dwVal(la,lo,f.dw);src="DWD-Radar"}
- else if(f.at!=null&&mode==="at"){v=atVal(la,lo,f.at);src=atData&&atData.snSrc&&atData.snSrc[f.at]?"Eigene Vorhersage mit GeoSphere":"GeoSphere Austria"}
+ else if(f.at!=null&&mode==="at"){v=atVal(la,lo,f.at);const q=atData&&atData.snSrc?atData.snSrc[f.at]:0;src=q===2?"Europa-Radar mit Regenmessern":q===3?"Eigene Vorhersage (Europa-Radar)":q?"Eigene Vorhersage mit GeoSphere":"GeoSphere Austria"}
  else if(f.fc!=null){v=fcVal(la,lo,f.fc);src="Wettermodell"}
  else if(mode==="nat"&&f.ex!=null&&natMv&&NATR[ccNow()]&&NATR[ccNow()].rc){const m=f.ex*10;v=natVal(la-natMv.n*m/110.57,lo-natMv.e*m/(111.32*Math.cos(la*Math.PI/180)),layers[pastCount-1]);src="Radar "+NATR[ccNow()].n+" (Bewegung weitergerechnet)"}
  else if(mode==="nat"&&NATR[ccNow()]&&NATR[ccNow()].rc){v=natVal(la,lo);src="Radar "+NATR[ccNow()].n}
@@ -8392,7 +8415,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=146,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=147,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */
