@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-d1NtuXZD9ZF13dQOhNzADhW0pGtmdxigrsagscLsPiA=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-+Rva4ZDfgXvfoYHI5tnUr0xnauh1rKxCse03hxRO/7o=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="151">
+<meta name="app-build" content="152">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Unter dem Radar Österreich steht jetzt „GeoSphere Austria“ statt „Österreich“, und auch bei GeoSphere steht dabei, wie viele Minuten das letzte Bild alt ist.">
+<meta name="app-notes" content="Neu: Beim Wechseln des Orts steht sofort der zuletzt fertige Stand da, und Radar und Messwerte laden gleich mit. Oben steht jetzt dasselbe wie in der Kurzvorhersage, also „Schneefall“, wenn es laut Radar schneit. „Niederschlag seit 0 Uhr“ trennt jetzt Regen (mm) und Schnee (cm) und sagt, wie viel Schnee liegen geblieben ist.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -1890,6 +1890,14 @@ function gs1Put(raw,g,b){
  return true;
 }
 let wFail=0,lwAt=0;
+/* letzter fertiger Stand je Ort (bis 4 Orte), damit beim Wechseln sofort der zuletzt fertig gerechnete Stand dasteht (mit
+   Messung, Radar und allen Korrekturen) statt erst die rohe Modellvorhersage; der frische Stand ersetzt ihn gleich darauf */
+function lsKP(){return(+place.lat).toFixed(2)+","+(+place.lon).toFixed(2)}
+function lsGetP(b){try{return JSON.parse(localStorage.getItem(b+"|"+lsKP())||localStorage.getItem(b)||"null")}catch(e){return null}}
+function lsSetP(b,o){const s=JSON.stringify(o);try{localStorage.setItem(b,s)}catch(e){}
+ try{const k=lsKP(),ix=JSON.parse(localStorage.getItem(b+"#")||"[]").filter(x=>x!==k);ix.unshift(k);
+  for(const x of ix.slice(4))localStorage.removeItem(b+"|"+x);
+  localStorage.setItem(b+"#",JSON.stringify(ix.slice(0,4)));localStorage.setItem(b+"|"+k,s)}catch(e){}}
 async function loadWeather(auto){
  const my=++wSeq;if(!auto)lwAt=Date.now();
  if(!auto){showErr("");ncState=null;ncLast=null;preStart()}
@@ -1897,10 +1905,13 @@ async function loadWeather(auto){
  document.body.classList.toggle("follow",follow);
  /* Sofortanzeige beim Start: der letzte Stand für diesen Ort (höchstens 12 Stunden alt, z. B. vom Vorabend) steht da, bevor das Netz antwortet.
     Die frischen Daten ersetzen ihn gleich darauf; oben steht solange die Uhrzeit des alten Stands. */
- if(!auto&&!lastJ){
-  try{const o=JSON.parse(localStorage.getItem("wetter-last"));
-   if(o&&o.j&&o.j.current&&o.j.hourly&&o.j.daily&&o.k===(+place.lat).toFixed(2)+","+(+place.lon).toFixed(2)&&Date.now()-o.t<12*3600000&&Date.now()>=o.t)renderAll(o.j,o.t)}catch(e){console.error(e)}
+ if(!auto&&(!lastJ||lastJK!==PK())){
+  try{const o=lsGetP("wetter-last");
+   if(o&&o.j&&o.j.current&&o.j.hourly&&o.j.daily&&o.k===lsKP()&&Date.now()-o.t<(lastJ?3:12)*3600000&&Date.now()>=o.t)renderAll(o.j,o.t)}catch(e){console.error(e)}
  }
+ /* Kurzvorhersage (Radar) und Messwerte gleich mitladen, nicht erst nach der Vorhersage: sonst stand beim Ortswechsel
+    eine Weile „Regen“ und die Modelltemperatur da, bis Radar und Messung kamen (9.12.2026, Wohlmuthen: es schneite) */
+ let early=false;if(!auto){early=true;try{loadNowcast();loadObs();DUE.nc=Date.now()+300000;DUE.obs=Date.now()+120000}catch(e){console.error(e)}}
  /* Kachelmann gleichzeitig mit dem Wettermodell anfragen statt danach (die Antwort liegt dann schon im Zwischenspeicher).
     Steht schon etwas für diesen Ort da (Sofortanzeige), wird Kachelmann auch gleich eingesetzt. */
  if(!auto){try{kcWarm();if(lastJ&&lastJK===PK()){loadKcDaily();loadKc()}}catch(e){console.error(e)}}
@@ -1953,7 +1964,7 @@ async function loadWeather(auto){
   /* KI-Vorhersage (Server, alle Modelle selbstlernend zusammengesetzt); kommt sie später, wird nachgebessert */
   {let late=false;const ki=await Promise.race([kiP,new Promise(r=>setTimeout(()=>{late=true;r(null)},Math.max(0,(wDl||Date.now()+1000)-Date.now())))]);
    if(ki)try{kiApply(j,ki)}catch(e){console.error(e)}
-   else if(late){const jj=j,pk=PK();kiP.then(k=>{if(k&&lastJ===jj&&PK()===pk){try{kiApply(jj,k);renderAll(jj,Date.now());loadTrend();localStorage.setItem("wetter-last",JSON.stringify({k:(+place.lat).toFixed(2)+","+(+place.lon).toFixed(2),t:Date.now(),j:jj}))}catch(e){console.error(e)}}})}}
+   else if(late){const jj=j,pk=PK();kiP.then(k=>{if(k&&lastJ===jj&&PK()===pk){try{kiApply(jj,k);renderAll(jj,Date.now());loadTrend();lsSetP("wetter-last",{k:lsKP(),t:Date.now(),j:jj})}catch(e){console.error(e)}}})}}
   j.cc=usedCC;
   if(!pp)pp=await bfW(bfPP);
   if(pp)try{bfProb(j,pp)}catch(e){console.error(e)}
@@ -1963,14 +1974,14 @@ async function loadWeather(auto){
   if(auto)showErr("");
   wFail=0;
   renderAll(j,Date.now());omNext=omSlot(j);
-  try{localStorage.setItem("wetter-last",JSON.stringify({k:(+place.lat).toFixed(2)+","+(+place.lon).toFixed(2),t:Date.now(),j}))}catch(x){}
+  try{lsSetP("wetter-last",{k:lsKP(),t:Date.now(),j})}catch(x){}
  }catch(e){
   console.error(e);
   /* Fehler unsichtbar an den eigenen Server melden (nur Text und Stelle im Code, keine persönlichen Daten), zur Fehlersuche */
   if(BF_ON)try{fetch(location.origin+"/bf/log",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({w:"loadWeather",m:String(e&&e.message||e).slice(0,200),s:String(e&&e.stack||"").slice(0,1200),b:+(document.querySelector('meta[name="app-build"]')||{}).content||0})}).catch(()=>{})}catch(x){}
   if(my!==wSeq)return;
   let used=false;
-  try{const o=JSON.parse(localStorage.getItem("wetter-last"));if(o&&o.j&&o.k===(+place.lat).toFixed(2)+","+(+place.lon).toFixed(2)){renderAll(o.j,o.t);used=true;showErr("Keine Verbindung. Du siehst den Stand von "+new Date(o.t).toLocaleString("de-AT",{weekday:"short",hour:"2-digit",minute:"2-digit"})+" Uhr.")}}catch(x){}
+  try{const o=lsGetP("wetter-last");if(o&&o.j&&o.k===lsKP()){renderAll(o.j,o.t);used=true;showErr("Keine Verbindung. Du siehst den Stand von "+new Date(o.t).toLocaleString("de-AT",{weekday:"short",hour:"2-digit",minute:"2-digit"})+" Uhr.")}}catch(x){}
   if(!used){showErr("Wetterdaten konnten nicht geladen werden. Prüfe die Internetverbindung.");if(!lastJ)$("desc").textContent="Keine Verbindung"}
   /* von selbst noch einmal versuchen: nach 8 und nach 20 Sekunden, danach wie gewohnt jede Minute */
   if(wFail<2){const w=wFail?20000:8000;wFail++;setTimeout(()=>{if(!document.hidden&&my===wSeq)loadWeather(true)},w)}
@@ -1979,8 +1990,8 @@ async function loadWeather(auto){
  /* jede Minute: Warnungen und Kachelmann (hat eigenen Zwischenspeicher); die anderen, sobald es Neues geben kann */
  loadWarnings();loadKc();loadKcDaily();loadTn();klLoad();renderFavs();
  const dN=due("nc",300000),dO=due("obs",120000),dI=due("ice",900000);
- if(!auto||dN)loadNowcast();
- if(!auto||dO){loadObs();loadSnowNow()}
+ if((!auto&&!early)||dN)loadNowcast();
+ if(!auto||dO){if(!early||dO)loadObs();loadSnowNow()}
  if(!auto||due("rr0",600000))loadRr0();
  if(!auto||dI)loadIce();
  if(!auto||Date.now()-lastSlow>=SLOW_MS){lastSlow=Date.now();loadPtypes();loadAir();loadSun();loadTrend();loadAlpine();if(fansOn){loadPast();loadModels();loadKi()}}
@@ -2126,8 +2137,20 @@ function measWet(){
  if(!h.length)return null;const L=h[h.length-1];
  return{wet:h.some(x=>x.R!=null&&x.R>=0.1),T:L.T,name:L.name,dist:L.dist,ap:L.ap,ty:(h.filter(x=>x.ty).slice(-1)[0]||{}).ty};
 }
+/* Wetter oben wie die Kurzvorhersage (Radar, Messung): fällt gerade Schnee, steht oben nicht „Regen“ aus dem Wettermodell
+   (9.12.2026, Wohlmuthen: oben „Regen“, darunter „Es schneit“); zeigt das Radar am Ort gerade nichts, keine Regenwolke */
+function heroNowSync(){
+ const j=lastJ,n=ncState;if(!j||!j.current||!n||lastJK!==PK())return;
+ const c=j.current;if(c.weather_code>=95)return;
+ const day=!!(c.is_day==null?1:c.is_day);let k=null,d=null;
+ if(n.wet0){k=n.ty0==="rain"?"rain":"snow";d={rain:"Regen",snow:"Schneefall",mix:"Schneeregen"}[n.ty0]||"Regen"}
+ else if(kind(c.weather_code,day)==="rain"||kind(c.weather_code,day)==="snow"){const cc=c.cloud_cover;k=cc!=null&&cc<60?(day?"pcd":"pcn"):"cloud";d=cc!=null&&cc<60?"Wolkig":"Bedeckt"}
+ if(!k)return;
+ setHeroIcon(k);$("micon").innerHTML=ic(k);$("desc").textContent=d;
+ setSky(skyKey(k,day));$("top").dataset.fx=k==="rain"?"rain":k==="snow"?"snow":"";
+}
 function heroSay(){
- const j=lastJ;if(!j||!j.current)return;
+ const j=lastJ;if(!j||!j.current||lastJK!==PK())return;
  const c=j.current,H=j.hourly||{time:[]},n=ncState;
  const s0=H.time.findIndex(t=>t>=c.time.slice(0,13)+":00"),s=s0<0?0:s0;
  const SUB={rain:"Nimm einen Schirm mit.",snow:"Es kann glatt werden.",mix:"Es kann glatt werden."};
@@ -2167,6 +2190,7 @@ function heroSay(){
  if(!tk)tk=skyNow(c);
  const ht=$("h-now");if(ht){ht.textContent=n&&n.wet0&&c.weather_code<95?(NOWT[tk]||"Regen")+(n.end<0?" jetzt und in den nächsten 2\u00a0Stunden":" jetzt, bis etwa "+n.tEnd+"\u00a0Uhr"):(NOWT[tk]||"Wetter")+" in den nächsten 2\u00a0Stunden";ht.className="k-"+tk}
  checkAlarm();
+ heroNowSync();
 }
 const DROP_S='<svg viewBox="0 0 10 13" aria-hidden="true"><path d="M5 0C6.8 3 9 5.3 9 8a4 4 0 0 1-8 0c0-2.7 2.2-5 4-8z" fill="currentColor"/></svg>';
 let hoursHtml="",hoursNow="";
@@ -2786,7 +2810,7 @@ function ncModel(){
 async function loadNowcast(){
  const md=ncModel(),u0="https://api.open-meteo.com/v1/forecast?latitude="+place.lat+"&longitude="+place.lon+"&current=temperature_2m&forecast_days=2&timezone=auto",q=seq("nc");
  /* Schnellstart: der letzte Stand für diesen Ort (höchstens 20 Minuten alt) steht sofort da */
- if(!q.keep()){try{const o=JSON.parse(localStorage.getItem("wetter-nc")||"null");
+ if(!q.keep()){try{const o=lsGetP("wetter-nc");
   if(o&&o.k===PK()&&Date.now()-o.t<20*60000&&o.j&&o.j.current){const off=+o.j.utc_offset_seconds||0;o.j.current.time=new Date(Math.floor(Date.now()/900000)*900000+off*1000).toISOString().slice(0,16);renderNowcast(o.j,o.j.current)}}catch(e){}}
  try{
   let j;
@@ -2798,7 +2822,7 @@ async function loadNowcast(){
   let late=false;
   const rp=await Promise.race([rpP,new Promise(r=>setTimeout(()=>{late=true;r(null)},4000))]);
   if(!q.ok())return;
-  const fin=r=>{ncMerge(j,r);renderNowcast(j,j.current);q.done();try{localStorage.setItem("wetter-nc",JSON.stringify({k:PK(),t:Date.now(),j}))}catch(e){}};
+  const fin=r=>{ncMerge(j,r);renderNowcast(j,j.current);q.done();lsSetP("wetter-nc",{k:PK(),t:Date.now(),j})};
   fin(rp);
   if(late)rpP.then(r=>{if(r&&q.ok())fin(r)});
  }catch(e){if(q.ok()&&!q.keep())$("nc").innerHTML='<p class="muted">Regen-Vorschau konnte nicht geladen werden.</p>'}
@@ -6182,6 +6206,7 @@ function kcApplyHeader(){
  heroStats();
  try{heroScene()}catch(e){console.error(e)}
  tnApply();
+ heroNowSync();
 }
 /* ============ Lernende Korrektur ============
    Der Worker lernt jede Stunde für deine Orte (Lieblingsorte und Standort, höchstens 6), wie weit ECMWF und Kachelmann dort
@@ -6994,7 +7019,7 @@ async function loadSnowNow(){
  const el=$("hsn"),j=lastJ,q=seq("snow");if(!el||!j)return;
  const la=+place.lat,lo=+place.lon,c=j.current||{},snowing=[71,73,75,77,85,86].includes(c.weather_code)||(+c.snowfall||0)>0;
  const AT=inBox2([46.3,49.1,9.5,17.2]);
- let cm=null,src="",med=null;
+ let cm=null,src="",med=null,snRatio=null;
  try{med=await snowModelsMed(la,lo)}catch(e){}
  try{
   if(AT){
@@ -7043,7 +7068,7 @@ async function loadSnowNow(){
      let sp=0,sm=0,n=0;nb.forEach((o,i)=>{if(pk[i+1]!=null){sp+=pk[i+1];sm+=o.ms;n++}});
      let v=pk[0],cor="";
      /* +1 cm oben und unten: bei wenig Schnee oder wenigen Stationen kippt das Verhältnis sonst zu leicht */
-     if(n){v=pk[0]*Math.min(2,(sm+1)/(sp+1));cor=", abgeglichen mit "+n+" Station"+(n>1?"en":"")+" mit Schneepegel"}
+     if(n){snRatio=Math.min(2,(sm+1)/(sp+1));v=pk[0]*snRatio;cor=", abgeglichen mit "+n+" Station"+(n>1?"en":"")+" mit Schneepegel"}
      cm=v;src="Schneemodell GeoSphere für genau diesen Ort (Stand "+new Date(t).toLocaleDateString("de-AT",{day:"numeric",month:"numeric"})+")"+how+cor}
    }
   }catch(e){}
@@ -7064,8 +7089,8 @@ async function loadSnowNow(){
  if(!q.ok())return;
  /* für die Karte „Glätte, Frost und Schnee“ merken (gleicher Wert dort) und sie bei einer Änderung neu zeichnen */
  if(cm!=null){const old=snowNow&&snowNow.pk===PK()?Math.round(snowNow.cm):null;
-  snowNow={pk:PK(),at:Date.now(),cm,src,short:/gemessen/.test(src)?"gemessen":/Schneemodell/.test(src)?"Schneemodell":/abgeglichen/.test(src)?"Modelle + Messung":/berechnet/.test(src)?"berechnet":"Modelle"};
-  if(old!==Math.round(cm)&&$("sec-ice")&&!$("sec-ice").hidden)loadIce()}
+  snowNow={pk:PK(),at:Date.now(),cm,src,ratio:snRatio,short:/gemessen/.test(src)?"gemessen":/Schneemodell/.test(src)?"Schneemodell":/abgeglichen/.test(src)?"Modelle + Messung":/berechnet/.test(src)?"berechnet":"Modelle"};
+  if(old!==Math.round(cm)&&$("sec-ice")&&!$("sec-ice").hidden)loadIce();rr0Show()}
  if(cm==null||(!snowing&&cm<1)){el.hidden=true;q.done();return}
  el.textContent="Schnee liegt: "+(cm<1?"unter 1 cm":Math.round(cm)+" cm")+" ("+src+")";el.hidden=false;q.done();
 }
@@ -7076,29 +7101,52 @@ async function loadSnowNow(){
 async function loadRr0(){
  const el=$("hrr"),j=lastJ,q=seq("rr0");if(!el||!j)return;
  const off=(+j.utc_offset_seconds||0)*1000,now=Date.now(),mid=Math.floor((now+off)/86400000)*86400000-off,la=+place.lat,lo=+place.lon;
- const fm=v=>(v<10?String(Math.round(v*10)/10):String(Math.round(v))).replace(".",",");
  const hhL=ms=>new Date(ms+off).toISOString().slice(11,13).replace(/^0/,"");
- let sum=null,txt="";
+ /* aufgeteilt in Regen (mm) und Schnee (cm Neuschnee), seit 9.12.2026: Schneeanteil und Neuschnee wie beim Weiterrechnen
+    der Schneedecke (snowPack: bis 0,5 °C Schnee, ab 1,5 °C Regen, dazwischen gemischt; Dichte von frischem Schnee nach
+    Temperatur, Messer fangen Schnee bei Wind zu wenig auf) */
+ let sum=null,txt="",rain=0,snow=0;
+ const part=(p,t,w)=>{if(!(p>0))return;if(t==null){rain+=p;return}const fs=t<=0.5?1:t>=1.5?0:1.5-t;rain+=p*(1-fs);
+  if(fs>0)snow+=p*fs*Math.min(1.8,1.4+0.05*(w==null?1:w))*100/Math.min(150,67.92+51.25*Math.exp(Math.min(0,t)/2.59))};
  try{
   if(inBox2([46.3,49.1,9.5,17.2])){
-   const g=await getJ("https://dataset.api.hub.geosphere.at/v1/timeseries/historical/inca-v1-1h-1km?parameters=RR&lat_lon="+la.toFixed(4)+","+lo.toFixed(4)+"&start="+new Date(mid).toISOString().slice(0,16)+"&end="+new Date(now).toISOString().slice(0,16),15000);
-   const T=(g.timestamps||[]).map(x=>Date.parse(x)),R=g.features&&g.features[0]&&g.features[0].properties.parameters.RR&&g.features[0].properties.parameters.RR.data;
-   if(R){let s0=0,last=null;T.forEach((t,i)=>{if(t>mid&&t<=now&&R[i]!=null){s0+=+R[i];last=t}});if(last){sum=s0;txt=" (bis "+hhL(last)+" Uhr)"}}
+   const g=await getJ("https://dataset.api.hub.geosphere.at/v1/timeseries/historical/inca-v1-1h-1km?parameters=RR,T2M,UU,VV&lat_lon="+la.toFixed(4)+","+lo.toFixed(4)+"&start="+new Date(mid).toISOString().slice(0,16)+"&end="+new Date(now).toISOString().slice(0,16),15000);
+   const T=(g.timestamps||[]).map(x=>Date.parse(x)),P=g.features&&g.features[0]&&g.features[0].properties.parameters,R=P&&P.RR&&P.RR.data;
+   if(R){let s0=0,last=null;T.forEach((t,i)=>{if(t>mid&&t<=now&&R[i]!=null){s0+=+R[i];last=t;const u=P.UU&&P.UU.data[i],v=P.VV&&P.VV.data[i];part(+R[i],P.T2M?P.T2M.data[i]:null,u==null||v==null?null:Math.hypot(u,v))}});if(last){sum=s0;txt=" (bis "+hhL(last)+" Uhr)"}}
   }
   if(sum==null&&inBox2([47.2,55.1,5.8,15.1])){
+   rain=0;snow=0;
    const b=await getJ("https://api.brightsky.dev/weather?lat="+la+"&lon="+lo+"&date="+new Date(mid).toISOString()+"&last_date="+new Date(now).toISOString(),15000);
-   let s0=0,n=0,last=null;(b.weather||[]).forEach(w=>{const t=Date.parse(w.timestamp);if(t>mid&&t<=now&&w.precipitation!=null){s0+=+w.precipitation;n++;last=t}});
+   let s0=0,n=0,last=null;(b.weather||[]).forEach(w=>{const t=Date.parse(w.timestamp);if(t>mid&&t<=now&&w.precipitation!=null){s0+=+w.precipitation;n++;last=t;part(+w.precipitation,w.temperature,w.wind_speed!=null?w.wind_speed/3.6:null)}});
    if(n>=1){sum=s0;txt=" (bis "+hhL(last)+" Uhr, DWD-Station)"}
   }
  }catch(e){console.warn("Niederschlag seit 0 Uhr:",e.message)}
  if(!q.ok())return;
  if(sum==null){
-  /* geschätzt aus dem Wettermodell: heutige Stunden bis jetzt */
+  /* geschätzt aus dem Wettermodell: heutige Stunden bis jetzt (Schnee direkt aus dem Modell, in cm) */
+  rain=0;snow=0;
   const H=j.hourly,today=new Date(now+off).toISOString().slice(0,10),nowS=new Date(now+off).toISOString().slice(0,13)+":00";
-  if(H&&H.time&&H.precipitation){let s0=0,n=0;H.time.forEach((t,i)=>{if(t.slice(0,10)===today&&t<=nowS&&H.precipitation[i]!=null){s0+=+H.precipitation[i];n++}});if(n){sum=s0;txt=" (geschätzt)"}}
+  if(H&&H.time&&H.precipitation){let s0=0,n=0;H.time.forEach((t,i)=>{if(t.slice(0,10)===today&&t<=nowS&&H.precipitation[i]!=null){const p=+H.precipitation[i],sf=H.snowfall&&H.snowfall[i]!=null?+H.snowfall[i]:0;s0+=p;n++;snow+=sf;rain+=Math.max(0,p-sf/.7)}});if(n){sum=s0;txt=" (geschätzt)"}}
  }
  if(sum==null){el.hidden=true;return}
- el.textContent="Niederschlag seit 0 Uhr: "+(sum<.05?"0 mm":fm(sum)+" mm")+txt;el.hidden=false;q.done();
+ rr0Last={pk:PK(),sum,rain,snow,txt};rr0Show();q.done();
+}
+/* Anzeige „Niederschlag seit 0 Uhr“: nur Regen wie bisher in mm; mit Schnee Regen in mm und Schnee in cm getrennt. Zeigen die
+   Schneepegel der Stationen in der Nähe, dass weniger liegen geblieben ist als gerechnet (Abgleich in loadSnowNow, z. B. weil
+   bei Temperaturen um 0 Grad nasser Schnee auf dem Boden schmilzt), wird der Schnee im gleichen Verhältnis kleiner
+   (9.12.2026, Wohlmuthen: gerechnet 12 cm, an den Stationen im Innviertel blieb fast nichts liegen) */
+let rr0Last=null;
+function rr0Show(){
+ const el=$("hrr"),o=rr0Last;if(!el||!o||o.pk!==PK())return;
+ const fm=v=>(v<10?String(Math.round(v*10)/10):String(Math.round(v))).replace(".",",");
+ const r=snowNow&&snowNow.pk===PK()&&snowNow.ratio!=null?Math.min(1,snowNow.ratio):1,cmR=o.snow*r,rn=o.rain>=0.1,sw=Math.max(0,o.sum-o.rain);
+ let t;
+ if(o.sum<.05)t="0 mm";
+ else if(o.snow<0.5)t=fm(o.sum)+" mm";
+ /* weniger liegen geblieben als gefallen: das Wasser als Schnee in mm, dazu was davon liegt */
+ else if(r<0.9)t=(rn?fm(o.rain)+" mm Regen und ":"")+fm(sw)+" mm als Schnee, davon "+(cmR<1?"unter 1 cm":fm(cmR)+" cm")+" liegen geblieben";
+ else t=(rn?fm(o.rain)+" mm Regen und ":"")+fm(o.snow)+" cm Schnee";
+ el.textContent="Niederschlag seit 0 Uhr: "+t+o.txt;el.hidden=false;
 }
 
 /* ============ Luft und Pollen ============ */
@@ -8461,7 +8509,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=150,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=151,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */
