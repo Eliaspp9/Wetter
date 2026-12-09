@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-+Rva4ZDfgXvfoYHI5tnUr0xnauh1rKxCse03hxRO/7o=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-+mg2qBOpg+y0FxebA83GI2UMnmHm5KFvOvpZVB4gafQ=' 'sha256-Cr8t1mDbNzSclHvg12xiEhRIwK0+62qHxZIjN5DjEeM=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -1990,7 +1990,8 @@ async function loadWeather(auto){
  /* jede Minute: Warnungen und Kachelmann (hat eigenen Zwischenspeicher); die anderen, sobald es Neues geben kann */
  loadWarnings();loadKc();loadKcDaily();loadTn();klLoad();renderFavs();
  const dN=due("nc",300000),dO=due("obs",120000),dI=due("ice",900000);
- if((!auto&&!early)||dN)loadNowcast();
+ /* früh geladen, aber erst jetzt ist bekannt, welches Modell hier zuletzt am besten traf: dann mit diesem neu */
+ if((!auto&&!early)||dN||(early&&ncMdUsed&&ncMdUsed.pk===PK()&&ncMdUsed.md!==ncModel()))loadNowcast();
  if(!auto||dO){if(!early||dO)loadObs();loadSnowNow()}
  if(!auto||due("rr0",600000))loadRr0();
  if(!auto||dI)loadIce();
@@ -2807,8 +2808,9 @@ function ncModel(){
  if(r&&Object.keys(r).length>=2){const m=Object.keys(r).sort((a,b)=>r[b]-r[a])[0];if(m&&r[m]>Math.min(...Object.values(r)))return m}
  return rucOn()?RUC:"";
 }
+let ncMdUsed=null;
 async function loadNowcast(){
- const md=ncModel(),u0="https://api.open-meteo.com/v1/forecast?latitude="+place.lat+"&longitude="+place.lon+"&current=temperature_2m&forecast_days=2&timezone=auto",q=seq("nc");
+ const md=ncModel();ncMdUsed={pk:PK(),md};const u0="https://api.open-meteo.com/v1/forecast?latitude="+place.lat+"&longitude="+place.lon+"&current=temperature_2m&forecast_days=2&timezone=auto",q=seq("nc");
  /* Schnellstart: der letzte Stand für diesen Ort (höchstens 20 Minuten alt) steht sofort da */
  if(!q.keep()){try{const o=lsGetP("wetter-nc");
   if(o&&o.k===PK()&&Date.now()-o.t<20*60000&&o.j&&o.j.current){const off=+o.j.utc_offset_seconds||0;o.j.current.time=new Date(Math.floor(Date.now()/900000)*900000+off*1000).toISOString().slice(0,16);renderNowcast(o.j,o.j.current)}}catch(e){}}
