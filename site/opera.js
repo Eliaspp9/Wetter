@@ -41,8 +41,9 @@ async function head(h, url) {
   if (!r.ok) throw new Error("OPERA " + r.status);
   const b = new Uint8Array(await r.arrayBuffer()), dv = new DataView(b.buffer), le = b[0] === 0x49;
   if (!le && b[0] !== 0x4d) throw new Error("OPERA kein TIFF");
-  const g16 = (o) => dv.getUint16(o, le), g32 = (o) => dv.getUint32(o, le), ifd = g32(4), n = g16(ifd), T = {};
-  for (let i = 0; i < n; i++) { const o = ifd + 2 + i * 12; T[g16(o)] = { typ: g16(o + 2), cnt: g32(o + 4), off: o + 8 }; }
+  const g16 = (o) => dv.getUint16(o, le), g32 = (o) => dv.getUint32(o, le);
+  let T = {};
+  const rd = (ifd) => { const n = g16(ifd), X = {}; for (let i = 0; i < n; i++) { const o = ifd + 2 + i * 12; X[g16(o)] = { typ: g16(o + 2), cnt: g32(o + 4), off: o + 8 }; } return [X, g32(ifd + 2 + n * 12)]; };
   const arr = (t) => {
     const x = T[t];
     if (!x) return null;
@@ -52,6 +53,8 @@ async function head(h, url) {
     for (let i = 0; i < x.cnt; i++) { const o = base + i * sz; out.push(x.typ === 3 ? g16(o) : x.typ === 4 ? g32(o) : x.typ === 12 ? dv.getFloat64(o, le) : b[o]); }
     return out;
   };
+  let [T0, nxt] = rd(g32(4));
+  T = T0;
   const W = arr(256)[0], H = arr(257)[0], tw = arr(322)[0], th = arr(323)[0], spp = (arr(277) || [1])[0], comp = arr(259)[0];
   const bps = arr(258), sf = arr(339) || [1], scale = arr(33550), tie = arr(33922), keys = arr(34735), dbl = arr(34736) || [];
   if (comp !== 8 || bps[0] !== 32 || sf[0] !== 3 || (arr(284) || [1])[0] !== 1) throw new Error("OPERA Format");
@@ -61,7 +64,17 @@ async function head(h, url) {
   /* 3088 = Länge der Mitte, 3089 = Breite der Mitte (GeoTIFF), 3082/3083 = Verschiebung */
   const lo0 = gk[3088], la0 = gk[3089], fe = gk[3082] || 0, fn = gk[3083] || 0;
   if (gk[3075] !== 10 || !isFinite(la0) || !isFinite(lo0)) throw new Error("OPERA Projektion");
-  return { W, H, tw, th, spp, off: arr(324), cnt: arr(325), sx: scale[0], sy: scale[1], x0: tie[3], y0: tie[4], la0, lo0, fe, fn, nx: Math.ceil(W / tw) };
+  /* Stufen: volle Auflösung (1 km) und die Übersichten der Datei (2, 4, 8, 16 km), für die Karte herausgezoomt */
+  const L = [{ W, H, tw, th, off: arr(324), cnt: arr(325), nx: Math.ceil(W / tw), f: 1 }];
+  for (let k = 0; nxt && nxt + 2 < b.length && k < 6; k++) {
+    try {
+      [T, nxt] = rd(nxt);
+      const w = arr(256)[0], hh = arr(257)[0], t2 = arr(322)[0], t3 = arr(323)[0];
+      if (t2 !== tw || t3 !== th || (arr(277) || [1])[0] !== spp) break;
+      L.push({ W: w, H: hh, tw, th, off: arr(324), cnt: arr(325), nx: Math.ceil(w / tw), f: W / w });
+    } catch (e) { break; }
+  }
+  return { W, H, tw, th, spp, off: L[0].off, cnt: L[0].cnt, sx: scale[0], sy: scale[1], x0: tie[3], y0: tie[4], la0, lo0, fe, fn, nx: L[0].nx, L };
 }
 
 /* Lage der Zellen der App in der Datei (einmal je Lage der Datei gerechnet): je Zelle 4 Punkte (Viertel der Zelle) */
@@ -143,4 +156,108 @@ export async function opLatest(h, now, after) {
     } catch (e) {}
   }
   return after && now - after <= 1800 ? after : null;
+}
+
+/* ============ Kartenbilder für das Radar „Weltweit“ (seit 12.12.2026) ============
+   Eine Kachel der Karte (Web-Mercator, 256 oder 512 Punkte) aus dem OPERA-Bild, im selben Format wie LibreWXR (Grauwert =
+   dBZ + 32, sonst durchsichtig), damit die App sie genau gleich einfärbt. Je nach Zoomstufe aus der passenden Stufe der
+   Datei (1 bis 16 km). Lage: auf einem Gitter alle 16 Punkte genau gerechnet, dazwischen geradlinig (Fehler unter 10 m).
+   Ergebnis: Bildpunkte (RGBA) und wie viele Punkte keine Radardaten haben (außerhalb Europas, die füllt der Server aus
+   LibreWXR). */
+const HEADS = new Map(), TILES = new Map();
+const lru = (M, k, v, n) => { M.delete(k); M.set(k, v); while (M.size > n) M.delete(M.keys().next().value); };
+export async function opHead(h, t) {
+  if (HEADS.has(t)) return HEADS.get(t);
+  const hd = await head(h, opUrl(t));
+  if (hd) lru(HEADS, t, hd, 40);
+  return hd;
+}
+async function lvTile(h, t, hd, li, k) {
+  const key = t + "|" + li + "|" + k;
+  if (TILES.has(key)) { const v = TILES.get(key); lru(TILES, key, v, 18); return v; }
+  const L = hd.L[li], a = L.off[k], n = L.cnt[k];
+  if (!n) return null;
+  const r = await h.tfetch(opUrl(t), 20000, { Range: "bytes=" + a + "-" + (a + n - 1) }, true);
+  if (r.status !== 206 && r.status !== 200) throw new Error("OPERA Kachel " + r.status);
+  const raw = new Uint8Array(await r.arrayBuffer());
+  const d = new Uint8Array(await new Response(new Blob([raw.subarray(0, n)]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
+  const v = new Float32Array(d.buffer, d.byteOffset, (hd.tw * hd.th * hd.spp));
+  lru(TILES, key, v, 18);
+  return v;
+}
+export async function opRender(h, t, z, x, y, S) {
+  const hd = await opHead(h, t);
+  if (!hd) return null;
+  const n = Math.pow(2, z), N = n * S, P = laeaInit(hd.la0, hd.lo0), STP = 16, GN = S / STP + 1;
+  const latOf = (py) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * py) / N))) * 180) / Math.PI;
+  /* Gitter: Lage in der Datei (Meter mit Verschiebung) */
+  const GX = new Float64Array(GN * GN), GY = new Float64Array(GN * GN);
+  for (let j = 0; j < GN; j++) {
+    const la = latOf(y * S + j * STP);
+    for (let i = 0; i < GN; i++) {
+      const lo = ((x * S + i * STP) / N) * 360 - 180, [X, Y] = laea(P, Math.max(-85, Math.min(85, la)), lo);
+      GX[j * GN + i] = hd.fe + X; GY[j * GN + i] = hd.fn + Y;
+    }
+  }
+  /* Stufe: so grob wie möglich, aber nicht gröber als ein Bildpunkt der Karte */
+  const latC = latOf(y * S + S / 2), pk = (40075016 * Math.cos((latC * Math.PI) / 180)) / N;
+  let li = 0;
+  while (li + 1 < hd.L.length && hd.sx * hd.L[li + 1].f <= pk) li++;
+  /* gebrauchte Kacheln der Datei (Rechteck um alle Gitterpunkte); zu viele: eine Stufe gröber */
+  let need;
+  for (;;) {
+    const L = hd.L[li], f = L.f;
+    let c0 = 1e9, c1 = -1e9, r0 = 1e9, r1 = -1e9;
+    for (let q = 0; q < GX.length; q++) { const c = (GX[q] - hd.x0) / (hd.sx * f), r = (hd.y0 - GY[q]) / (hd.sy * f); if (c < c0) c0 = c; if (c > c1) c1 = c; if (r < r0) r0 = r; if (r > r1) r1 = r; }
+    c0 = Math.max(0, Math.floor(c0)); r0 = Math.max(0, Math.floor(r0)); c1 = Math.min(L.W - 1, Math.floor(c1)); r1 = Math.min(L.H - 1, Math.floor(r1));
+    need = [];
+    if (c0 <= c1 && r0 <= r1) for (let ty = Math.floor(r0 / hd.th); ty <= Math.floor(r1 / hd.th); ty++) for (let tx = Math.floor(c0 / hd.tw); tx <= Math.floor(c1 / hd.tw); tx++) need.push(ty * L.nx + tx);
+    if (need.length <= 9 || li + 1 >= hd.L.length) break;
+    li++;
+  }
+  const L = hd.L[li], f = L.f, T = new Map();
+  await Promise.all(need.map(async (k) => { T.set(k, await lvTile(h, t, hd, li, k)); }));
+  const out = new Uint8Array(S * S * 4), tw = hd.tw, th = hd.th, sp = hd.spp, isx = 1 / (hd.sx * f), isy = 1 / (hd.sy * f);
+  let nod = 0, cov = 0;
+  for (let py = 0; py < S; py++) {
+    const gj = Math.min(GN - 2, (py / STP) | 0), v = (py + 0.5 - gj * STP) / STP;
+    for (let px = 0; px < S; px++) {
+      const gi = Math.min(GN - 2, (px / STP) | 0), u = (px + 0.5 - gi * STP) / STP, q = gj * GN + gi;
+      const X = (GX[q] * (1 - u) + GX[q + 1] * u) * (1 - v) + (GX[q + GN] * (1 - u) + GX[q + GN + 1] * u) * v;
+      const Y = (GY[q] * (1 - u) + GY[q + 1] * u) * (1 - v) + (GY[q + GN] * (1 - u) + GY[q + GN + 1] * u) * v;
+      const c = Math.floor((X - hd.x0) * isx), r = Math.floor((hd.y0 - Y) * isy), o = (py * S + px) * 4;
+      if (c < 0 || r < 0 || c >= L.W || r >= L.H) { nod++; out[o + 3] = 1; continue; }
+      const tl = T.get(((r / th) | 0) * L.nx + ((c / tw) | 0));
+      if (!tl) { nod++; out[o + 3] = 1; continue; }
+      const zv = tl[((r % th) * tw + (c % tw)) * sp];
+      if (zv < -1e5) { nod++; out[o + 3] = 1; continue; }
+      cov++;
+      if (zv >= ZMIN) { const g = Math.max(0, Math.min(255, Math.round(zv + 32))); out[o] = out[o + 1] = out[o + 2] = g; out[o + 3] = 255; }
+    }
+  }
+  return { px: out, nod, cov, li };
+}
+
+/* PNG schreiben (RGBA, 8 Bit) */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function chunk(type, data) {
+  const out = new Uint8Array(12 + data.length), dv = new DataView(out.buffer);
+  dv.setUint32(0, data.length);
+  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+  out.set(data, 8);
+  dv.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
+  return out;
+}
+export async function pngEncode(px, S) {
+  const raw = new Uint8Array(S * (S * 4 + 1));
+  for (let y = 0; y < S; y++) { raw[y * (S * 4 + 1)] = 0; raw.set(px.subarray(y * S * 4, (y + 1) * S * 4), y * (S * 4 + 1) + 1); }
+  const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+  const ih = new Uint8Array(13), dv = new DataView(ih.buffer);
+  dv.setUint32(0, S); dv.setUint32(4, S); ih[8] = 8; ih[9] = 6;
+  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ih), chunk("IDAT", z), chunk("IEND", new Uint8Array(0))];
+  const len = parts.reduce((a, p) => a + p.length, 0), o = new Uint8Array(len);
+  let q = 0;
+  for (const p of parts) { o.set(p, q); q += p.length; }
+  return o;
 }

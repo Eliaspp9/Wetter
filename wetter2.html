@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-JLpDZf1gLJkPQJk2Y1euC2/ET4FrBT8xQqxGJk2lMIk=' 'sha256-h2xvNVRHjJosuuQFHBMMmSgt0OaZkHf/SUoc/Np0dyU=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-JLpDZf1gLJkPQJk2Y1euC2/ET4FrBT8xQqxGJk2lMIk=' 'sha256-up5KvxHZ2unFyARof/QQ3+3q9E7GBN4cdn97/8JwRmI=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="156">
+<meta name="app-build" content="157">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Das Radar Österreich ist frischer. Zwischen dem letzten Bild von GeoSphere und jetzt kommen alle 5 Minuten neue Messbilder des Europa-Radars (direkt von EUMETNET OPERA, mit Regenmessern angeglichen), in denselben Farben. Auch die eigene Kurzvorhersage rechnet jetzt alle 5 Minuten neu.">
+<meta name="app-notes" content="Neu: Im Radar „Weltweit“ kommt ganz Europa jetzt direkt vom europäischen Radarverbund (EUMETNET OPERA): alle 5 statt alle 10 Minuten ein neues Bild und ein paar Minuten frischer, in denselben Farben. Außerhalb Europas bleibt es wie bisher.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -2815,7 +2815,7 @@ async function radarPoint(){
  /* überall sonst: das weltweite Radar (LibreWXR, in Europa das Radar aller Wetterdienste) mit seiner Vorhersage
     (etwa 60 Minuten), an der Stelle ausgelesen (5 × 5 Bildpunkte, etwa 3 km) */
  const wx=async()=>{
-  const j=await getJt(RVSRC[0].url,8000),rd=j&&j.radar;if(!rd)return null;
+  const {j,src:ws}=await rvMaps(8000),rd=j&&j.radar;if(!rd)return null;
   const fr=[...(rd.past||[]).slice(-2),...(rd.nowcast||[])];if(!fr.length)return null;
   const z=8,n=1<<z,xf=(lo+180)/360*n,sl=Math.sin(la*Math.PI/180),yf=(.5-Math.log((1+sl)/(1-sl))/(4*Math.PI))*n;
   const tx=Math.floor(xf),ty=Math.floor(yf),px=Math.min(251,Math.max(2,Math.floor((xf-tx)*256))),py=Math.min(251,Math.max(2,Math.floor((yf-ty)*256)));
@@ -2828,7 +2828,7 @@ async function radarPoint(){
   const V=(await Promise.all(fr.map(one))).filter(Boolean);if(V.length<3)return null;
   const B={};for(const v of V){const k=Math.ceil(v.t/900000)*900000;(B[k]||(B[k]={a:0,n:0})).a+=v.r;B[k].n++}
   const out=Object.keys(B).map(Number).sort((a,b)=>a-b).map(k=>({t:k,mm:B[k].a/B[k].n/4}));
-  return out.length?{src:"Radar weltweit (LibreWXR) mit Radar-Vorhersage",s:out}:null;
+  return out.length?{src:ws.id==="op"?"Radar (in Europa EUMETNET OPERA, sonst LibreWXR) mit Radar-Vorhersage von LibreWXR":"Radar weltweit (LibreWXR) mit Radar-Vorhersage",s:out}:null;
  };
  const order=cc==="AT"||(!dwCovered(la,lo)&&atCovered(la,lo))?[atAll,de,wx]:dwCovered(la,lo)?[de,atAll,wx]:atCovered(la,lo)?[atAll,wx]:[wx];
  for(const f of order){try{if(f===atAll&&!atCovered(la,lo))continue;if(f===de&&!dwCovered(la,lo))continue;const r=await f();if(r)return r}catch(e){}}
@@ -3154,9 +3154,13 @@ function moveMap(){
   else{let um=null;try{um=localStorage.getItem("wetter-mode")}catch(e){}if(!um&&dwCovered(pla,plo))setMode("dwd");else if(!um&&atCovered(pla,plo))setMode("at");else{atTkNext=0;atTrackOnly()}}}
  mmKey=key;
 }
-/* Radar „Weltweit“: zuerst LibreWXR (in Europa das OPERA-Radar von EUMETNET, 1 km, mit 60-Minuten-Vorhersage),
-   wenn das nicht klappt RainViewer. Beide liefern dasselbe Format. */
+/* Radar „Weltweit“: seit 12.12.2026 zuerst der eigene Server (in Europa das OPERA-Radar direkt, alle 5 Minuten, außerhalb
+   LibreWXR, siehe /op in site/worker.js), dann LibreWXR (in Europa das OPERA-Radar von EUMETNET, 1 km, alle 10 Minuten,
+   mit 60-Minuten-Vorhersage), wenn das nicht klappt RainViewer. Alle liefern dasselbe Format (Grauwert = dBZ + 32), darum
+   gleiche Farben. */
 const RVSRC=[
+ ...(BF_ON?[{id:"op",url:location.origin+"/op/maps.json",att:"Radar: EUMETNET OPERA (Europa, direkt), sonst LibreWXR (librewxr.net)",
+  note:"In Europa das gemeinsame Radarbild der europäischen Wetterdienste direkt von EUMETNET OPERA (184 Radare, 1 km, alle 5 Minuten), sonst LibreWXR (nationale Radare oder Satellitenschätzung). Nach „Jetzt“ folgt die Radar-Vorhersage von LibreWXR für etwa 60 Minuten. Die Mengen in der Legende sind aus der Stärke des Radarechos umgerechnet und nur ungefähr."}]:[]),
  {id:"lx",url:"https://api.librewxr.net/public/weather-maps.json",att:"Radar: LibreWXR (librewxr.net), in Europa EUMETNET OPERA",
   note:"Radar von LibreWXR: in Europa das gemeinsame Radarbild der europäischen Wetterdienste (EUMETNET OPERA, 184 Radare, 1 km), sonst nationale Radare oder Satellitenschätzung. Nach „Jetzt“ folgt eine Radar-Vorhersage für etwa 60 Minuten. Die Mengen in der Legende sind aus der Stärke des Radarechos umgerechnet und nur ungefähr."},
  {id:"rv",url:"https://api.rainviewer.com/public/weather-maps.json",att:"Radar: RainViewer",
@@ -3164,25 +3168,33 @@ const RVSRC=[
 ];
 let rvSrc=0,rvSrcT=0,lxNat=10,rvLast=0;
 function getJt(u,ms){return Promise.race([getJ(u),new Promise((_,no)=>setTimeout(()=>no(new Error("timeout")),ms))])}
+const rvId=()=>RVSRC[rvSrc].id,rvTiled=id=>id==="lx"||id==="op";
 function rvFail(why){
- if(rvSrc!==0)return;
- if(why==="tiles"&&lxNat>7){lxNat=7}else{rvSrc=1;rvSrcT=Date.now()}
+ const id=rvId();if(id==="rv")return;
+ if(id==="lx"&&why==="tiles"&&lxNat>7){lxNat=7}else{rvSrc=Math.min(RVSRC.length-1,rvSrc+1);rvSrcT=Date.now()}
  rvLast=0;loadRadar();
+}
+/* Liste der Radarbilder: erste Quelle, die antwortet (für Karte im Hintergrund und Wert am Ort) */
+async function rvMaps(ms){
+ for(let k=0;k<RVSRC.length-1;k++){try{const j=await getJt(RVSRC[k].url,ms);if(j&&j.host&&j.radar&&j.radar.past&&j.radar.past.length)return{j,src:RVSRC[k]}}catch(e){}}
+ throw new Error("kein Radar");
 }
 function freshNote(t){const min=Math.round((Date.now()/1000-t)/60);$("fresh").textContent="Letztes Radarbild: "+new Date(t*1000).toLocaleTimeString("de-AT",{hour:"2-digit",minute:"2-digit"})+" Uhr"+(min>=0?" (vor "+min+" Min.)":"")}
 async function loadRadar(){
  if(mode==="dwd")return loadDwd();
  if(mode==="at")return loadAt();
  if(mode==="nat")return loadNat();
- if(rvSrc===1&&Date.now()-rvSrcT>3600000){rvSrc=0;lxNat=10;rvLast=0}
+ if(rvSrc>0&&Date.now()-rvSrcT>(RVSRC[0].id==="op"?600000:3600000)){rvSrc=0;lxNat=10;rvLast=0}
  const src=RVSRC[rvSrc];
  try{
   let j;
   try{j=await getJt(src.url,9000);if(!(j&&j.host&&j.radar&&j.radar.past&&j.radar.past.length))throw new Error("leer")}
-  catch(e){if(rvSrc===0){rvSrc=1;rvSrcT=Date.now();rvLast=0;return loadRadar()}throw e}
+  catch(e){if(rvSrc<RVSRC.length-1){rvSrc++;rvSrcT=Date.now();rvLast=0;return loadRadar()}throw e}
   if(mode!=="rv")return;
   let past=(j.radar&&j.radar.past)||[];
-  if(past.length>13){const k=[];for(let q=past.length-1;q>=0;q-=2)k.unshift(past[q]);past=k}
+  /* OPERA direkt: die letzte Stunde alle 5 Minuten, davor alle 10; sonst höchstens 13 Bilder */
+  if(src.id==="op"){const tl=past.length?past[past.length-1].time:0;past=past.filter(f=>f.time>=tl-3600||(tl-f.time)%600===0)}
+  else if(past.length>13){const k=[];for(let q=past.length-1;q>=0;q-=2)k.unshift(past[q]);past=k}
   const lastT=past.length?past[past.length-1].time:0;
   if(lastT&&lastT===rvLast&&layers.length&&mode==="rv"&&frames.length&&frames[0].path){freshNote(lastT);return}
   rvLast=lastT;
@@ -3195,14 +3207,14 @@ async function loadRadar(){
   pastCount=past.length;
   exReset();
   layers.forEach(l=>{try{map.removeLayer(l)}catch(e){}l._wOn=0});
-  const nat=src.id==="lx"?lxNat:7;
+  const nat=src.id==="lx"?lxNat:src.id==="op"?8:7;
   /* Farbschema 0 (Graustufen = dBZ + 32) holen und in den Farben der App neu malen, wie GeoSphere und DWD */
   /* LibreWXR: Kacheln mit 512 Bildpunkten (doppelt so scharf, auf Handys mit hochauflösendem Bildschirm sichtbar) */
-  const sh=src.id==="lx";
+  const sh=rvTiled(src.id);
   layers=frames.map(f=>rcLayer("tile",host+f.path+(sh?"/512/":"/256/")+"{z}/{x}/{y}/0/1_0.png",{rcPx:sh?512:256,opacity:0,maxNativeZoom:nat,maxZoom:19,zIndex:5,className:"rdr",attribution:src.att,crossOrigin:"anonymous"},"WX"));
   $("mnote").textContent=src.note;
   /* Lädt das aktuelle Bild von LibreWXR gar nicht, auf RainViewer wechseln */
-  if(src.id==="lx"){const lj=layers[pastCount-1];if(lj){let ok=0,bad=0;lj.on("tileload",()=>{ok++});lj.on("tileerror",()=>{bad++;if(!ok&&bad===6&&layers.indexOf(lj)>=0)rvFail("tiles")})}}
+  if(rvTiled(src.id)){const lj=layers[pastCount-1];if(lj){let ok=0,bad=0;lj.on("tileload",()=>{ok++});lj.on("tileerror",()=>{bad++;if(!ok&&bad===6&&layers.indexOf(lj)>=0)rvFail("tiles")})}}
   idx=0;
   refreshFcFrames();
   show(Math.max(0,pastCount-1));
@@ -4686,13 +4698,13 @@ async function atBgLoad(){
  if(Date.now()-atBgT<4*60000&&atBg.length)return;
  atBgT=Date.now();
  try{
-  const j=await getJt(RVSRC[0].url,9000);if(mode!=="at"||!map)return;
+  const {j,src:bs}=await rvMaps(9000);if(mode!=="at"||!map)return;
   const past=(j.radar&&j.radar.past)||[],nc=(j.radar&&j.radar.nowcast)||[];if(!past.length)return;
   atBgHide(true);
   /* Messbilder von LibreWXR, die neuer sind als die letzte Messung von GeoSphere (GeoSphere stellt sie erst 17 bis 21
      Minuten später bereit, das Europa-Radar meist schon nach 5 bis 10): zusätzlich ohne Aussparung, die zeigen dann auch
      über Österreich die echte Messung statt der Vorhersage */
-  const r0=atRun?atRun.ref:Infinity,mk=(f,k)=>rcLayer("tile",j.host+f.path+"/512/{z}/{x}/{y}/0/1_0.png",{rcPx:512,opacity:0,maxNativeZoom:lxNat,maxZoom:19,zIndex:k==="WX"?6:4,className:"rdr",attribution:RVSRC[0].att,crossOrigin:"anonymous"},k);
+  const r0=atRun?atRun.ref:Infinity,mk=(f,k)=>rcLayer("tile",j.host+f.path+"/512/{z}/{x}/{y}/0/1_0.png",{rcPx:512,opacity:0,maxNativeZoom:bs.id==="op"?8:lxNat,maxZoom:19,zIndex:k==="WX"?6:4,className:"rdr",attribution:bs.att,crossOrigin:"anonymous"},k);
   atBg=[...past.slice(-13).map(f=>Object.assign({ms:1},f)),...nc].map(f=>({time:f.time,l:mk(f,"WXA"),lf:(f.ms&&f.time>r0+60)||(!f.ms&&isFinite(r0))?mk(f,"WX"):null}));
   atLxT=past.length?past[past.length-1].time:0;if(atData)atFresh(atData);
   atBgMask=atRun;atBgK=-1;const f=frames[idx];if(f&&f.at!=null)atBgShow(f.time);
@@ -5863,7 +5875,7 @@ function rVal(la,lo){
  else if(f.fc!=null){v=fcVal(la,lo,f.fc);src="Wettermodell"}
  else if(mode==="nat"&&f.ex!=null&&natMv&&NATR[ccNow()]&&NATR[ccNow()].rc){const m=f.ex*10;v=natVal(la-natMv.n*m/110.57,lo-natMv.e*m/(111.32*Math.cos(la*Math.PI/180)),layers[pastCount-1]);src="Radar "+NATR[ccNow()].n+" (Bewegung weitergerechnet)"}
  else if(mode==="nat"&&NATR[ccNow()]&&NATR[ccNow()].rc){v=natVal(la,lo);src="Radar "+NATR[ccNow()].n}
- else if(mode==="rv"&&f.path&&rvSrc===0){v=natVal(la,lo);src="Radar weltweit (LibreWXR)"}
+ else if(mode==="rv"&&f.path&&rvTiled(rvId())){v=natVal(la,lo);src=rvId()==="op"?"Radar (in Europa EUMETNET OPERA)":"Radar weltweit (LibreWXR)"}
  else return{none:mode==="nat"?"Das Radar des Landes ist ein fertiges Bild, daraus lassen sich keine Mengen ablesen.":
   "„Weltweit“ ist ein fertiges Radarbild, daraus lassen sich keine Mengen ablesen. Welche Farbe ungefähr wie viel bedeutet, steht in der Legende."+(dwCovered(la,lo)?" Genaue Werte zeigt „DWD 1 km“.":atCovered(la,lo)?" Genaue Werte zeigt „Österreich“.":"")};
  if(v)v.src=src;
@@ -8593,7 +8605,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=155,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=156,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */

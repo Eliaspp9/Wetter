@@ -6,7 +6,7 @@
      (HttpOnly, nur für diese Seite). Ohne gültiges Cookie kommt login.html. Geprüft wird das Token beim wetter-proxy (/auth). */
 import { packed, convert } from "./pack.js";
 import { snRun, skRun, ptServe } from "./nowcast.js";
-import { opDecode } from "./opera.js";
+import { opDecode, opRender, pngEncode } from "./opera.js";
 import { bfKI } from "./ki.js";
 import { bfSnow } from "./snow.js";
 import { plServe, plEnsure } from "./places.js";
@@ -530,6 +530,68 @@ async function tpServe(req, env, url) {
   const body = await r.arrayBuffer();
   try { await caches.default.put(ck, new Response(body, { headers: { "Content-Type": ct, "Cache-Control": "public, max-age=900" } })); } catch (e) {}
   return new Response(body, { headers: Object.assign({}, H, { "Content-Type": ct }) });
+}
+/* ============ Radar „Weltweit“ mit dem Europa-Radar direkt von OPERA (seit 12.12.2026) ============
+   /op/maps.json: Liste wie bei LibreWXR (gleiches Format, die App braucht nichts anderes): Messbilder alle 5 Minuten der
+   letzten 2 Stunden (bis zum neuesten Bild, das die eigene Kurzvorhersage schon verarbeitet hat), danach die Radar-Vorhersage
+   von LibreWXR. /op/<Zeit>/<256|512>/<z>/<x>/<y>/0/1_0.png: Kachel aus OPERA (siehe site/opera.js), wo OPERA nichts misst
+   (außerhalb Europas) aus dem Bild von LibreWXR zur selben Zeit gefüllt; ganz außerhalb von Europa die Kachel von LibreWXR.
+   /op/lx/…: Vorhersage-Kacheln von LibreWXR (durchgereicht). */
+let LXM = { t: 0, j: null };
+async function lxMaps() {
+  if (LXM.j && Date.now() - LXM.t < 60000) return LXM.j;
+  const j = await (await tfetch("https://api.librewxr.net/public/weather-maps.json", 8000)).json();
+  LXM = { t: Date.now(), j };
+  return j;
+}
+const opLx = (t, S, z, x, y) => "https://api.librewxr.net/v2/radar/" + t + "/" + S + "/" + z + "/" + x + "/" + y + "/0/1_0.png";
+async function opServe(req, env, url) {
+  if (!(await valid(env, getCookie(req, COOKIE)))) return new Response("Nicht angemeldet", { status: 401 });
+  if (url.pathname === "/op/maps.json") {
+    const ix = JSON.parse((env.GM && (await env.GM.get("sn:idx"))) || "null"), now = Date.now() / 1000;
+    /* nur wenn OPERA gerade läuft; sonst nimmt die App wie früher LibreWXR */
+    if (!ix || !ix.st || ix.st.src !== "op" || now - ix.t0 > 40 * 60) return new Response("{}", { status: 503, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    const past = [];
+    for (let t = ix.t0 - 7200; t <= ix.t0; t += 300) past.push({ time: t, path: "/op/" + t });
+    let nowcast = [];
+    try { const j = await lxMaps(); nowcast = ((j.radar && j.radar.nowcast) || []).filter((f) => f.time > ix.t0 + 60).map((f) => ({ time: f.time, path: "/op/lx/" + f.time })); } catch (e) {}
+    return new Response(JSON.stringify({ version: "2.0", generated: Math.round(now), host: url.origin, radar: { past, nowcast } }), { headers: { "Content-Type": "application/json", "Cache-Control": "private, max-age=30" } });
+  }
+  const m = /^\/op\/(lx\/)?(\d{9,11})\/(256|512)\/(\d{1,2})\/(\d+)\/(\d+)\/0\/1_0\.png$/.exec(url.pathname);
+  if (!m) return new Response("Nicht gefunden", { status: 404 });
+  const t = +m[2], S = +m[3], z = +m[4], x = +m[5], y = +m[6], lx = !!m[1];
+  if (z > 12 || x >= 2 ** z || y >= 2 ** z) return new Response("Ungültig", { status: 400 });
+  const H = { "Content-Type": "image/png", "Cache-Control": "private, max-age=" + (lx ? 300 : 86400) };
+  const ck = new Request("https://op.cache/v1/" + (lx ? "lx/" : "") + t + "/" + S + "/" + z + "/" + x + "/" + y);
+  const hit = await caches.default.match(ck);
+  if (hit) return new Response(hit.body, { headers: H });
+  const keep = async (body, ttl) => { try { await caches.default.put(ck, new Response(body, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=" + ttl } })); } catch (e) {} };
+  /* LibreWXR (Vorhersage, oder Ersatz): Bild mit der Zeit, die zu den Daten passt (LibreWXR nennt seine Bilder 5 Minuten
+     nach der Messung, alle 10 Minuten) */
+  const lxGet = async (lt) => { const r = await tfetch(opLx(lt, S, z, x, y), 12000); return r.ok ? new Uint8Array(await r.arrayBuffer()) : null; };
+  const lt = lx ? t : Math.floor((t + 300) / 600) * 600;
+  if (!lx) {
+    let r = null;
+    try { r = await opRender({ tfetch }, t, z, x, y, S); } catch (e) { console.warn("OPERA-Kachel", e && e.message); }
+    if (r && r.cov > 0) {
+      if (r.nod > 0) {
+        let f = null;
+        try { const b = await lxGet(lt); if (b) f = await pngRGBA(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); } catch (e) {}
+        const P = r.px;
+        for (let i = 3; i < P.length; i += 4) if (P[i] === 1) {
+          if (f && f.W === S && f.H === S) { P[i - 3] = f.d[i - 3]; P[i - 2] = f.d[i - 2]; P[i - 1] = f.d[i - 1]; P[i] = f.d[i]; } else P[i] = 0;
+        }
+      }
+      const png = await pngEncode(r.px, S);
+      await keep(png, 86400);
+      return new Response(png, { headers: H });
+    }
+  }
+  try {
+    const b = await lxGet(lt);
+    if (b) { await keep(b, lx ? 300 : 86400); return new Response(b, { headers: H }); }
+  } catch (e) {}
+  return new Response("Kein Bild", { status: 502 });
 }
 /* Kacheln eines Bildes für Österreich und Umgebung (46 bis 49,6° N, 8,8 bis 17,8° O) in den Zoomstufen zs holen und je
    Zoomstufe als ein Paket speichern. tpl(z, x, y) liefert die Adresse einer Kachel. Schon vorhandene Pakete werden
@@ -1190,6 +1252,7 @@ export default {
       if (url.pathname === "/pre") return secure(await preServe(req, env, ctx));
       if (url.pathname === "/tp/mv") { if (!(await valid(env, getCookie(req, COOKIE)))) return new Response("{}", { status: 401 }); return new Response((env.GM && (await env.GM.get("tp:mv"))) || "{}", { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }); }
       if (url.pathname === "/tp") return await tpServe(req, env, url);
+      if (url.pathname.startsWith("/op/")) return await opServe(req, env, url);
       if (url.pathname.startsWith("/om/")) return secure(await omServe(req, env, url));
       if (url.pathname.startsWith("/bf/")) return secure(await bfServe(req, env, url));
       if (url.pathname === "/gm" || url.pathname.startsWith("/gm/") || url.pathname === "/gr" || url.pathname.startsWith("/gr/")) return secure(await gmServe(req, env, url));
