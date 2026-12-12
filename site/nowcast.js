@@ -1,6 +1,7 @@
-/* ============ Eigene Kurzvorhersage für Österreich (neu, sobald das Europa-Radar ein neues Bild hat, meist alle 10 Minuten;
+/* ============ Eigene Kurzvorhersage für Österreich (neu, sobald das Europa-Radar ein neues Bild hat, alle 5 Minuten;
    Bilder im 5-Minuten-Abstand bis 60 Minuten voraus, 1 km) ============
-   Aus dem Europa-Radar (LibreWXR, OPERA, Zoom 7, Grauwert = dBZ + 32) auf das Raster der App (site/pack.js):
+   Aus dem Europa-Radar (seit 12.12.2026 direkt von EUMETNET OPERA, siehe site/opera.js; als Ersatz LibreWXR, Zoom 7,
+   Grauwert = dBZ + 32) auf das Raster der App (site/pack.js):
    1. Messbilder: das neueste und eines etwa 15 Minuten davor.
    2. Angleichung an GeoSphere (Faktor bf aus grBias), bei Gewittern andere Umrechnung (Blitze von EUMETSAT MTG),
       dann die Regenmesser (TAWES, alle 10 Minuten): wo eine Station mehr oder weniger misst als das Radar, wird das Bild
@@ -12,6 +13,7 @@
    Ergebnis gepackt wie die Bilder von GeoSphere (gr:p:sn:<t0>), die App mischt es je nach Trefferquote (Bewertung skRun)
    mit der Vorhersage von GeoSphere. */
 import { G, AT_CS, RC_MIN, RC_L, merc, unpackSrv, convert } from "./pack.js";
+import { opDecode, opLatest } from "./opera.js";
 
 const W = G.W, H = G.H, WH = W * H;
 export const SN_STEP = 300, SN_N = 13;
@@ -393,21 +395,40 @@ function snOne(R, has, f, tau) {
 export async function snRun(env, h) {
   const kv = env.GM;
   if (!kv) return;
-  const mp = await (await h.tfetch("https://api.librewxr.net/public/weather-maps.json", 10000)).json();
-  const past = ((mp.radar && mp.radar.past) || []).slice().sort((a, b) => a.time - b.time);
-  if (past.length < 2) return;
-  const fb = past[past.length - 1], ix = JSON.parse((await kv.get("sn:idx")) || "null") || { l: [] };
-  if (ix.t0 && fb.time <= ix.t0) return;
-  /* Bild davor: möglichst 15 Minuten (mindestens 10) */
-  let fa = null, bd = 1e9;
-  for (const f of past) { const d = fb.time - f.time; if (d >= 600 && d <= 1800 && Math.abs(d - 900) < bd) { bd = Math.abs(d - 900); fa = f; } }
-  if (!fa) return;
-  const t0 = fb.time, dt = fb.time - fa.time;
-  const [b, a] = await Promise.all([snDecode(h, mp.host + fb.path), snDecode(h, mp.host + fa.path)]);
-  if (!b || !a) return;
+  const ix = JSON.parse((await kv.get("sn:idx")) || "null") || { l: [] }, now = Date.now() / 1000;
+  /* seit 12.12.2026: das Europa-Radar direkt von OPERA (alle 5 Minuten, siehe site/opera.js); jede Minute wird nachgesehen.
+     Das Bild davor: 15 Minuten früher (sonst 10 oder 20). Nur wenn OPERA länger nichts liefert, wie früher LibreWXR. */
+  let t0 = 0, ta = 0, a = null, b = null, src = "op";
+  const tL = await opLatest(h, now, ix.t0).catch(() => null);
+  if (tL && tL === ix.t0) return;
+  if (tL) {
+    /* läuft dieses Bild noch vom Durchgang der Minute davor? */
+    if ((await kv.get("sn:lock")) === String(tL)) return;
+    await kv.put("sn:lock", String(tL), { expirationTtl: 600 });
+    b = await opDecode(h, tL).catch((e) => { console.warn("OPERA", e && e.message); return null; });
+    if (b) for (const d of [900, 600, 1200]) { a = await opDecode(h, tL - d).catch(() => null); if (a) { ta = tL - d; break; } }
+    if (b && a) t0 = tL;
+  }
+  if (!t0) {
+    /* Ersatz: LibreWXR (alle 10 Minuten), wie vor dem 12.12.2026, nur alle 5 Minuten nachsehen */
+    if (Math.floor(now / 60) % 5 !== 4) return;
+    src = "lx";
+    const mp = await (await h.tfetch("https://api.librewxr.net/public/weather-maps.json", 10000)).json();
+    const past = ((mp.radar && mp.radar.past) || []).slice().sort((p, q) => p.time - q.time);
+    if (past.length < 2) return;
+    const fb = past[past.length - 1];
+    if (ix.t0 && fb.time <= ix.t0) return;
+    let fa = null, bd = 1e9;
+    for (const f of past) { const d = fb.time - f.time; if (d >= 600 && d <= 1800 && Math.abs(d - 900) < bd) { bd = Math.abs(d - 900); fa = f; } }
+    if (!fa) return;
+    [b, a] = await Promise.all([snDecode(h, mp.host + fb.path), snDecode(h, mp.host + fa.path)]);
+    if (!b || !a) return;
+    t0 = fb.time; ta = fa.time;
+  }
+  const dt = t0 - ta;
   const gi = JSON.parse((await kv.get("gr:idx")) || "null"), bf = gi && gi.bf && gi.bf.f > 0 && t0 - gi.bf.t < 3 * 3600 ? gi.bf.f : 1;
   for (const R of [a.R, b.R]) for (let i = 0; i < WH; i++) R[i] *= bf;
-  const st = { bf };
+  const st = { bf, src };
   /* Zugbahn vor den Korrekturen (gleiche Grundlage für beide Bilder). Seit 8.12.2026 in mehreren Feinheiten (Blöcke von
      etwa 52, 35, 26 und 17 km); welche zuletzt am besten traf, lernt die Bewertung (skRun, getrennt für Gewitterlagen und
      sonst). Gerechnet wird mit der besten; die anderen werden nur für die Bewertung gemerkt. Feiner als etwa 15 km geht
@@ -429,7 +450,7 @@ export async function snRun(env, h) {
     /* Vergleich mit dem Messbild, das zur Mitte der 10 Minuten der Station am besten passt; was seither weitergezogen ist,
        wird mit der Zugbahn verschoben */
     const ts = obs.length ? obs.map((o) => o.t).sort((p, q) => p - q)[obs.length >> 1] - 300 : t0;
-    const useB = Math.abs(ts - t0) <= Math.abs(ts - fa.time), tc = useB ? t0 : fa.time;
+    const useB = Math.abs(ts - t0) <= Math.abs(ts - ta), tc = useB ? t0 : ta;
     const sh = (x, y, e) => [bil(fld.U, x / C, y / C) * C * e, bil(fld.V, x / C, y / C) * C * e];
     if (Math.abs(ts - tc) <= 600 && t0 - ts < 1800) Object.assign(st, snGauges(b.R, useB ? b.R : a.R, obs, sh, tc - ts, t0 - ts));
     try { st.gb = await gbLearn(kv, obs); } catch (e) { st.gb = -1; }

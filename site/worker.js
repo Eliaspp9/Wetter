@@ -6,6 +6,7 @@
      (HttpOnly, nur für diese Seite). Ohne gültiges Cookie kommt login.html. Geprüft wird das Token beim wetter-proxy (/auth). */
 import { packed, convert } from "./pack.js";
 import { snRun, skRun, ptServe } from "./nowcast.js";
+import { opDecode } from "./opera.js";
 import { bfKI } from "./ki.js";
 import { bfSnow } from "./snow.js";
 import { plServe, plEnsure } from "./places.js";
@@ -93,8 +94,10 @@ const GM_URL = "https://dataset.api.hub.geosphere.at/v1/grid/forecast/nwp-v2-1h-
 const isoM = (t) => new Date(t * 1000).toISOString().slice(0, 16);
 /* Abruf mit Zeitgrenze, die auch für das Lesen der Antwort gilt (früher endete sie, sobald die ersten Bytes da waren:
    blieb ein Dienst danach hängen, wartete der Server bis zum Abbruch durch Cloudflare) */
-async function tfetch(u, ms) {
-  return fetch(u, { signal: AbortSignal.timeout(ms) });
+async function tfetch(u, ms, hd, ns) {
+  /* hd: zusätzliche Kopfzeilen (z. B. Range), ns: nicht zwischenspeichern (sonst merkt sich Cloudflare z. B. ein „noch nicht
+     da“ einige Minuten lang) */
+  return fetch(u, Object.assign({ signal: AbortSignal.timeout(ms) }, hd ? { headers: hd } : {}, ns ? { cache: "no-store" } : {}));
 }
 function gmWanted(ref, now) {
   const end = Math.min(ref + 60 * 3600, now + 48 * 3600), out = [];
@@ -271,6 +274,21 @@ const AT_BOX_W = [45.5, 8.1, 49.48, 17.74], AT_CS_W = 1.08 / (111.32 * Math.cos(
 const mercW = (la) => (Math.log(Math.tan(Math.PI / 4 + (la * Math.PI) / 360)) * 180) / Math.PI;
 const zRainW = (z) => Math.pow(Math.pow(10, z / 10) / 200, 0.625);
 async function grBias(d, ref) {
+  /* seit 12.12.2026 mit dem Europa-Radar direkt von OPERA zur selben Zeit (gleiches Raster wie GeoSphere, siehe site/opera.js);
+     nur wenn es das nicht gibt, wie früher mit LibreWXR */
+  try {
+    const o = await opDecode({ tfetch }, ref);
+    if (o && o.R.length === d.W * d.H) {
+      const V = d.V[0];
+      let sg = 0, se = 0, cnt = 0;
+      for (let i = 0; i < V.length; i++) {
+        if (!d.has[i] || !o.has[i]) continue;
+        const c = V[i], g = c >= 2 ? RC_MIN_W * Math.exp(((c - 2) / 253) * RC_L_W) : 0, e = o.R[i];
+        if (g >= 0.2 && e >= 0.2) { sg += g; se += e; cnt++; }
+      }
+      if (cnt >= 300 && se > 0) return { f: sg / se, n: cnt, src: "op" };
+    }
+  } catch (e) { console.warn("bias OPERA", e && e.message); }
   const mp = await (await tfetch("https://api.librewxr.net/public/weather-maps.json", 10000)).json();
   const past = (mp.radar && mp.radar.past) || [];
   let fr = null, bd = 1e9;
@@ -1203,8 +1221,9 @@ export default {
     if (mi % 10 === 7) ctx.waitUntil(xstRun(env).catch((e) => console.error("xstRun", e && e.message)));
     /* Ortsnamen für die Karte einmalig aufbereiten (siehe site/places.js) */
     if (mi % 5 === 0) ctx.waitUntil(plEnsure(env).catch((e) => console.error("plEnsure", e && e.message)));
-    /* eigene Kurzvorhersage (Europa-Radar, Regenmesser, Blitze), sobald ein neues Messbild da ist */
-    if (mi % 5 === 4) ctx.waitUntil(snRun(env, { tfetch, pngRGBA }).catch((e) => console.error("snRun", e && e.message)));
+    /* eigene Kurzvorhersage (Europa-Radar, Regenmesser, Blitze), sobald ein neues Messbild da ist: seit 12.12.2026 jede Minute
+       nachsehen (das Europa-Radar direkt von OPERA hat alle 5 Minuten ein neues Bild, etwa 4 Minuten nach seiner Zeit) */
+    ctx.waitUntil(snRun(env, { tfetch, pngRGBA }).catch((e) => console.error("snRun", e && e.message)));
     if (mi % 10 === 0) ctx.waitUntil(gmRun(env).catch((e) => console.error("gmRun", e && e.message)));
   },
 };

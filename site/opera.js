@@ -1,0 +1,146 @@
+/* ============ Europa-Radar direkt von EUMETNET OPERA (seit 12.12.2026) ============
+   Das gemeinsame Radarbild der europäischen Wetterdienste (CIRRUS, größte Reflektivität, 1 km, alle 5 Minuten), frei und
+   ohne Anmeldung als Cloud-Optimized GeoTIFF in einem öffentlichen Speicher (openradar-24h, die letzten 24 Stunden,
+   Lizenz CC BY 4.0). Ein neues Bild ist etwa 4 Minuten nach seiner Zeit da (gemessen am 12.12.2026); LibreWXR, das bisher
+   verwendet wurde, nimmt dieselben Daten, bietet sie aber nur alle 10 Minuten und später an.
+   Gelesen werden nur die Kacheln (512 x 512 Punkte) über dem Raster der App (site/pack.js), mit Bereichsabfragen: etwa
+   0,2 bis 0,5 MB statt 2,5 MB je Bild.
+   Aufbau der Datei: Lambert-flächentreu (Mitte 55° N, 10° O, WGS84), 3800 x 4400 Punkte zu 1 km, je Punkt zwei Zahlen
+   (float32): dBZ (NaN = gemessen, aber kein Echo; -9999000 = außerhalb der Radare) und eine Güte (0 bis 1), die hier
+   nicht gebraucht wird.
+   Ergebnis wie snDecode (site/nowcast.js): Regen in mm/h je Zelle (Z = 200 R^1,6, ab 5 dBZ) und ob die Zelle Daten hat. */
+import { G, AT_CS } from "./pack.js";
+
+const S3 = "https://s3.r1.cloud.eumetsat.int/openradar-24h/";
+export const OP_STEP = 300;
+const p2 = (n) => (n < 10 ? "0" : "") + n;
+export function opUrl(t) {
+  const d = new Date(t * 1000), Y = d.getUTCFullYear(), M = p2(d.getUTCMonth() + 1), D = p2(d.getUTCDate());
+  return S3 + Y + "/" + M + "/" + D + "/OPERA/COMP/OPERA@" + Y + M + D + "T" + p2(d.getUTCHours()) + p2(d.getUTCMinutes()) + "@0@DBZH.tiff";
+}
+
+/* Lambert-flächentreu auf dem Ellipsoid (Snyder 1987, S. 187), Ergebnis in Metern mit Verschiebung wie in der Datei */
+const A = 6378137, F = 1 / 298.257223563, E2 = 2 * F - F * F, E = Math.sqrt(E2), RAD = Math.PI / 180;
+const qf = (s) => (1 - E2) * (s / (1 - E2 * s * s) - (1 / (2 * E)) * Math.log((1 - E * s) / (1 + E * s)));
+const QP = qf(1), RQ = A * Math.sqrt(QP / 2);
+function laeaInit(la0, lo0) {
+  const s1 = Math.sin(la0 * RAD), b1 = Math.asin(qf(s1) / QP), m1 = Math.cos(la0 * RAD) / Math.sqrt(1 - E2 * s1 * s1);
+  return { lo0, sb1: Math.sin(b1), cb1: Math.cos(b1), D: (A * m1) / (RQ * Math.cos(b1)) };
+}
+function laea(P, la, lo) {
+  const b = Math.asin(qf(Math.sin(la * RAD)) / QP), sb = Math.sin(b), cb = Math.cos(b), dl = (lo - P.lo0) * RAD;
+  const B = RQ * Math.sqrt(2 / (1 + P.sb1 * sb + P.cb1 * cb * Math.cos(dl)));
+  return [B * P.D * cb * Math.sin(dl), (B / P.D) * (P.cb1 * sb - P.sb1 * cb * Math.cos(dl))];
+}
+export const opLaea = (la, lo, h) => { const P = laeaInit(h.la0, h.lo0), [x, y] = laea(P, la, lo); return [h.fe + x, h.fn + y]; };
+
+/* Kopf der Datei lesen (die ersten 16 KB): Größe, Kacheln, Lage */
+async function head(h, url) {
+  const r = await h.tfetch(url, 12000, { Range: "bytes=0-16383" }, true);
+  if (r.status === 404 || r.status === 403) return null;
+  if (!r.ok) throw new Error("OPERA " + r.status);
+  const b = new Uint8Array(await r.arrayBuffer()), dv = new DataView(b.buffer), le = b[0] === 0x49;
+  if (!le && b[0] !== 0x4d) throw new Error("OPERA kein TIFF");
+  const g16 = (o) => dv.getUint16(o, le), g32 = (o) => dv.getUint32(o, le), ifd = g32(4), n = g16(ifd), T = {};
+  for (let i = 0; i < n; i++) { const o = ifd + 2 + i * 12; T[g16(o)] = { typ: g16(o + 2), cnt: g32(o + 4), off: o + 8 }; }
+  const arr = (t) => {
+    const x = T[t];
+    if (!x) return null;
+    const sz = { 1: 1, 2: 1, 3: 2, 4: 4, 12: 8 }[x.typ], base = x.cnt * sz <= 4 ? x.off : g32(x.off);
+    if (base + x.cnt * sz > b.length) throw new Error("OPERA Kopf zu groß");
+    const out = [];
+    for (let i = 0; i < x.cnt; i++) { const o = base + i * sz; out.push(x.typ === 3 ? g16(o) : x.typ === 4 ? g32(o) : x.typ === 12 ? dv.getFloat64(o, le) : b[o]); }
+    return out;
+  };
+  const W = arr(256)[0], H = arr(257)[0], tw = arr(322)[0], th = arr(323)[0], spp = (arr(277) || [1])[0], comp = arr(259)[0];
+  const bps = arr(258), sf = arr(339) || [1], scale = arr(33550), tie = arr(33922), keys = arr(34735), dbl = arr(34736) || [];
+  if (comp !== 8 || bps[0] !== 32 || sf[0] !== 3 || (arr(284) || [1])[0] !== 1) throw new Error("OPERA Format");
+  /* Mitte und Verschiebung der Projektion aus den GeoTIFF-Schlüsseln */
+  const gk = {};
+  for (let i = 4; i + 3 < keys.length; i += 4) gk[keys[i]] = keys[i + 1] === 34736 ? dbl[keys[i + 3]] : keys[i + 3];
+  /* 3088 = Länge der Mitte, 3089 = Breite der Mitte (GeoTIFF), 3082/3083 = Verschiebung */
+  const lo0 = gk[3088], la0 = gk[3089], fe = gk[3082] || 0, fn = gk[3083] || 0;
+  if (gk[3075] !== 10 || !isFinite(la0) || !isFinite(lo0)) throw new Error("OPERA Projektion");
+  return { W, H, tw, th, spp, off: arr(324), cnt: arr(325), sx: scale[0], sy: scale[1], x0: tie[3], y0: tie[4], la0, lo0, fe, fn, nx: Math.ceil(W / tw) };
+}
+
+/* Lage der Zellen der App in der Datei (einmal je Lage der Datei gerechnet): je Zelle 4 Punkte (Viertel der Zelle) */
+let MAP = null;
+function cellMap(hd) {
+  const k = [hd.la0, hd.lo0, hd.fe, hd.fn, hd.sx, hd.sy, hd.x0, hd.y0, hd.W, hd.H, hd.tw].join();
+  if (MAP && MAP.k === k) return MAP;
+  const P = laeaInit(hd.la0, hd.lo0), W = G.W, H = G.H, idx = new Int32Array(W * H * 4), tiles = new Set();
+  const im = (my) => (Math.atan(Math.exp((my * Math.PI) / 180)) * 360) / Math.PI - 90;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let q = 0; q < 4; q++) {
+    const lo = G.lo0 + (x + 0.25 + 0.5 * (q & 1)) * AT_CS, la = im(G.yT - (y + 0.25 + 0.5 * (q >> 1)) * AT_CS);
+    const [X, Y] = laea(P, la, lo), c = Math.floor((hd.fe + X - hd.x0) / hd.sx), r = Math.floor((hd.y0 - (hd.fn + Y)) / hd.sy);
+    const o = (y * W + x) * 4 + q;
+    if (c < 0 || r < 0 || c >= hd.W || r >= hd.H) { idx[o] = -1; continue; }
+    idx[o] = r * hd.W + c;
+    tiles.add(Math.floor(r / hd.th) * hd.nx + Math.floor(c / hd.tw));
+  }
+  MAP = { k, idx, tiles: [...tiles].sort((a, b) => a - b) };
+  return MAP;
+}
+const GRZ = (z) => Math.pow(Math.pow(10, z / 10) / 200, 0.625);
+/* ab 8 dBZ (etwa 0,12 mm/h) als Niederschlag: im Vergleich mit GeoSphere (INCA, mit Regenmessern) am 11./12.12.2026 an 6
+   Zeitpunkten am besten getroffen (5, 8, 10 und 13 dBZ verglichen; Unterschiede klein). LibreWXR traf schlechter
+   (Regen ab 0,5 mm/h: CSI 0,32 bis 0,41 gegen 0,34 bis 0,42 direkt) und zeigte zu wenig Fläche. */
+const ZMIN = 8;
+
+/* ein Bild (Zeit t, Sekunden) lesen; null, wenn es (noch) nicht da ist */
+export async function opDecode(h, t) {
+  const url = opUrl(t), hd = await head(h, url);
+  if (!hd) return null;
+  const M = cellMap(hd), bytes = hd.tw * hd.th * hd.spp * 4;
+  /* Kacheln holen: nebeneinander liegende in einer Abfrage */
+  const runs = [];
+  for (const k of M.tiles) { const a = hd.off[k], n = hd.cnt[k], L = runs[runs.length - 1]; if (L && a === L.e && a + n - L.a < 2e6) { L.e = a + n; L.k.push(k); } else runs.push({ a, e: a + n, k: [k] }); }
+  const T = new Map();
+  await Promise.all(runs.map(async (u) => {
+    const r = await h.tfetch(url, 20000, { Range: "bytes=" + u.a + "-" + (u.e - 1) }, true);
+    if (r.status !== 206 && r.status !== 200) throw new Error("OPERA Kachel " + r.status);
+    const all = new Uint8Array(await r.arrayBuffer());
+    if (all.length < u.e - u.a) throw new Error("OPERA Kachel kurz");
+    await Promise.all(u.k.map(async (k) => {
+      const s = hd.off[k] - u.a, raw = all.subarray(s, s + hd.cnt[k]);
+      const d = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
+      if (d.length < bytes) throw new Error("OPERA Kachel kaputt");
+      T.set(k, new Float32Array(d.buffer, d.byteOffset, bytes / 4));
+    }));
+  }));
+  const WH = G.W * G.H, R = new Float32Array(WH), has = new Uint8Array(WH), nx = hd.nx, tw = hd.tw, th = hd.th, sp = hd.spp, Wd = hd.W;
+  let nData = 0;
+  for (let i = 0; i < WH; i++) {
+    let s = 0, c = 0;
+    for (let q = 0; q < 4; q++) {
+      const p = M.idx[i * 4 + q];
+      if (p < 0) continue;
+      const r = (p / Wd) | 0, cc = p - r * Wd, tl = T.get(((r / th) | 0) * nx + ((cc / tw) | 0));
+      if (!tl) continue;
+      const z = tl[((r % th) * tw + (cc % tw)) * sp];
+      /* -9999000: außerhalb der Radare (keine Daten); NaN: gemessen, aber kein Echo (trocken); sonst dBZ */
+      if (z < -1e5) continue;
+      c++;
+      if (z >= ZMIN) s += GRZ(z);
+    }
+    if (c >= 2) { R[i] = s / c; has[i] = 1; nData++; }
+  }
+  if (nData < WH * 0.3) return null;
+  return { R, has, t };
+}
+
+/* neuestes vorhandenes Bild suchen (Zeit, ohne es zu lesen): ab jetzt in 5-Minuten-Schritten zurück, höchstens 30 Minuten
+   und nicht weiter als bis nach „after“ (das schon verarbeitete Bild; meist ist dann nur eine Abfrage nötig).
+   Ergebnis: Zeit, after (nichts Neues) oder null (gar nichts da, OPERA gestört) */
+export async function opLatest(h, now, after) {
+  const t1 = Math.floor(now / OP_STEP) * OP_STEP, lo = Math.max(t1 - 1800, after ? after + OP_STEP : -Infinity);
+  for (let t = t1; t >= lo; t -= OP_STEP) {
+    try {
+      const r = await h.tfetch(opUrl(t), 8000, { Range: "bytes=0-0" }, true);
+      try { await r.arrayBuffer(); } catch (e) {}
+      if (r.status === 206 || r.status === 200) return t;
+    } catch (e) {}
+  }
+  return after && now - after <= 1800 ? after : null;
+}
