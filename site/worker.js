@@ -7,6 +7,7 @@
 import { packed, convert } from "./pack.js";
 import { snRun, skRun, ptServe } from "./nowcast.js";
 import { opDecode, opRender, pngEncode } from "./opera.js";
+import { dwdTouches, dwdMerge } from "./dwdtile.js";
 import { bfKI } from "./ki.js";
 import { bfSnow } from "./snow.js";
 import { plServe, plEnsure } from "./places.js";
@@ -574,6 +575,9 @@ async function opServe(req, env, url) {
     let r = null;
     try { r = await opRender({ tfetch }, t, z, x, y, S); } catch (e) { console.warn("OPERA-Kachel", e && e.message); }
     if (r && r.cov > 0) {
+      /* Deutschland: DWD-Radar (siehe site/dwdtile.js); noch nicht da: nur kurz merken und später neu zeichnen */
+      let dwOk = true;
+      if (dwdTouches(z, x, y)) { try { dwOk = await dwdMerge(tfetch, r.px, t, z, x, y, S); } catch (e) { dwOk = false; console.warn("DWD-Kachel", e && e.message); } }
       if (r.nod > 0) {
         let f = null;
         try { const b = await lxGet(lt); if (b) f = await pngRGBA(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); } catch (e) {}
@@ -583,8 +587,8 @@ async function opServe(req, env, url) {
         }
       }
       const png = await pngEncode(r.px, S);
-      await keep(png, 86400);
-      return new Response(png, { headers: H });
+      await keep(png, dwOk ? 86400 : 120);
+      return new Response(png, { headers: dwOk ? H : Object.assign({}, H, { "Cache-Control": "private, max-age=120" }) });
     }
   }
   try {
