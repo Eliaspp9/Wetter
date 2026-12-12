@@ -45,13 +45,20 @@ async function valid(env, tok) {
   if (!tok || tok.length > 2000 || !/^[\w.-]+$/.test(tok)) return false;
   const t = ok.get(tok);
   if (t && t > Date.now()) return true;
-  try {
-    const r = await env.PROXY.fetch(new Request("https://wetter-proxy/auth", { headers: { Authorization: "Bearer " + tok } }));
-    if (!r.ok) return false;
-    if (ok.size > 200) ok.clear();
-    ok.set(tok, Date.now() + 10 * 60000);
-    return true;
-  } catch (e) { return false; }
+  /* reißt die Verbindung zum wetter-proxy ab oder antwortet er mit einem Serverfehler: nach 0,2 Sekunden noch einmal
+     (sonst wäre die Abfrage „nicht angemeldet“, obwohl das Token gültig ist) */
+  for (let a = 0; a < 2; a++) {
+    if (a) await new Promise((res) => setTimeout(res, 200));
+    try {
+      const r = await env.PROXY.fetch(new Request("https://wetter-proxy/auth", { headers: { Authorization: "Bearer " + tok } }));
+      if (r.status >= 500) continue;
+      if (!r.ok) return false;
+      if (ok.size > 200) ok.clear();
+      ok.set(tok, Date.now() + 10 * 60000);
+      return true;
+    } catch (e) {}
+  }
+  return false;
 }
 async function api(req, env, url) {
   const path = url.pathname.slice(4) || "/";
@@ -490,8 +497,15 @@ async function tpServe(req, env, url) {
   const hit = await caches.default.match(ck);
   if (hit) return new Response(hit.body, { headers: Object.assign({}, H, { "Content-Type": hit.headers.get("Content-Type") || "image/png" }) });
   /* 3. beim Dienst */
-  let r;
-  try { r = await tfetch(u, 15000); } catch (e) { return new Response("Dienst nicht erreichbar", { status: 502 }); }
+  /* bei einem Fehler oder 5xx nach 0,3 Sekunden noch einmal: der DWD-Kartendienst antwortet manchmal beim ersten Versuch mit
+     502 und beim zweiten mit dem Bild (geprüft am 12.12.2026) */
+  let r = null;
+  for (let a = 0; a < 2; a++) {
+    if (a) await new Promise((res) => setTimeout(res, 300));
+    try { r = await tfetch(u, a ? 10000 : 15000); } catch (e) { r = null; continue; }
+    if (r.status < 500) break;
+  }
+  if (!r) return new Response("Dienst nicht erreichbar", { status: 502 });
   if (!r.ok) return new Response("Dienst " + r.status, { status: r.status === 404 ? 404 : 502 });
   const ct = r.headers.get("Content-Type") || "image/png";
   if (!/^image\//.test(ct)) return new Response("Kein Bild", { status: 502 });

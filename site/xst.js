@@ -188,7 +188,17 @@ export async function xstRun(env) {
   let geo = await tawesAll(h, kv).catch((e) => { console.warn("xmap GeoSphere", e && e.message); return null; });
   if (geo && geo.length) await kv.put("xmap:geo", JSON.stringify({ at: Math.round(t0 / 1000), st: geo }), { expirationTtl: 3600 });
   else { const o = JSON.parse((await kv.get("xmap:geo")) || "null"); geo = o && t0 / 1000 - o.at < 1800 ? o.st : []; }
-  const met = await metarAll(h).catch((e) => { console.error("xmap METAR", e && e.message); return []; });
+  /* Flughäfen: bei einem Fehler (z. B. abgebrochene Datei, 3-mal in 3 Tagen im Dezember 2026) nach 2 Sekunden noch einmal,
+     sonst die Flughäfen vom letzten Durchlauf (höchstens 30 Minuten alt), damit sie nicht für eine Minute von der Karte fehlen */
+  let met = await metarAll(h).catch(() => null);
+  if (!met) { await new Promise((r) => setTimeout(r, 2000)); met = await metarAll(h).catch((e) => { console.warn("xmap METAR", e && e.message); return null; }); }
+  if (!met) {
+    try {
+      const o = JSON.parse((await kv.get("xmap:now")) || "null");
+      met = o && t0 / 1000 - o.at < 1800 ? o.st.filter((a) => a[6] === "Flughafen").map((a) => ({ id: a[0], n: a[1], la: a[2], lo: a[3], T: a[4], t: a[5], src: a[6], h: a[7] })) : [];
+      console.warn("xmap METAR: Flughäfen vom letzten Durchlauf", met.length);
+    } catch (e) { met = []; }
+  }
   const M = now.concat(geo);
   const seen = new Set(M.map((x) => Math.round(x.la * 50) + ":" + Math.round(x.lo * 35)));
   for (const o of met) if (!seen.has(Math.round(o.la * 50) + ":" + Math.round(o.lo * 35))) M.push(o);

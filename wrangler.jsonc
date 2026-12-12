@@ -19,5 +19,9 @@
   // KI von Cloudflare (Workers AI) für die Tipps des Tages
   "ai": { "binding": "AI" },
   "triggers": { "crons": ["* * * * *"] },
+  // Rechenzeit je Aufruf: Standard wären 30 Sekunden, der Minuten-Lauf brauchte im Dezember 2026 schon bis zu 29 Sekunden
+  // (GeoSphere-Lauf einpacken und bewerten). Mit 2 Minuten Luft wird er nie mittendrin abgebrochen. Die Grenze selbst kostet
+  // nichts: bezahlt wird nur, was wirklich gerechnet wird.
+  "limits": { "cpu_ms": 120000 },
   "observability": { "enabled": true }
 }
