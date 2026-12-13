@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-JLpDZf1gLJkPQJk2Y1euC2/ET4FrBT8xQqxGJk2lMIk=' 'sha256-ezPF5ToVI/40jiRGpQAb63sPRlxW9FnOeJB0rUQDYV4=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-JLpDZf1gLJkPQJk2Y1euC2/ET4FrBT8xQqxGJk2lMIk=' 'sha256-KYban4Lto2cOQyHx5i57wRbWbm3Lvms4jxWFJxePZ+s=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="157">
+<meta name="app-build" content="158">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Im Radar „Weltweit“ kommt ganz Europa jetzt direkt vom europäischen Radarverbund (EUMETNET OPERA): alle 5 statt alle 10 Minuten ein neues Bild und ein paar Minuten frischer, in denselben Farben. In Deutschland und rundherum zeigt es das Radar des DWD, das dort die Regenmengen genauer trifft. Außerhalb Europas bleibt es wie bisher.">
+<meta name="app-notes" content="Behoben: Im Radar Österreich wurde zwischen dem letzten GeoSphere-Bild und jetzt das Europa-Radar gezeigt, das dort ohne die österreichischen Radare oft danebenlag. Jetzt kommt es nur noch dort, wo es nachweislich besser trifft als GeoSphere (sonst, wie früher, die Vorhersage von GeoSphere).">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -3972,8 +3972,12 @@ function atCompose(){
   /* seit 12.12.2026: zwischen dem letzten Bild von GeoSphere und der neuesten Messung des Europa-Radars (OPERA, alle 5
      Minuten, etwa 4 Minuten alt) die Messbilder selbst (mit Regenmessern angeglichen, atSo, und das neueste aus der
      Kurzvorhersage) statt der Vorhersage von GeoSphere für diese Zeit; gleiche Farben, weil gleich gemalt wie GeoSphere.
-     Wo ein Messbild fehlt, bleibt die Vorhersage von GeoSphere. */
-  const so=sn.t0>r.ref+60?[...atSo.keys()].filter(t=>t>r.ref+60&&t<sn.t0-60).sort((a,b)=>a-b):[],meas=sn.t0>r.ref+60?[...so,sn.t0]:[];
+     Wo ein Messbild fehlt oder schlechter trifft, bleibt die Vorhersage von GeoSphere. */
+  /* nur wo das Messbild nachweislich besser trifft als die Vorhersage von GeoSphere für diese Zeit: Vergleich mit dem
+     nächsten GeoSphere-Bild (Bewertung skRun, sn0 gegen gs je Vorlauf). Am 12./13.12.2026 traf GeoSphere bis etwa 30
+     Minuten Vorlauf besser (0,71 gegen 0,54; das Europa-Radar hat keine österreichischen Radare), danach das Messbild. */
+  const s0=skAt("sn",0),better=t=>s0>skAt("gs",(t-r.ref)/60)+.02;
+  const so=sn.t0>r.ref+60?[...atSo.keys()].filter(t=>t>r.ref+60&&t<sn.t0-60&&better(t)).sort((a,b)=>a-b):[],meas=sn.t0>r.ref+60?[...so,...(better(sn.t0)?[sn.t0]:[])]:[];
   const near=t=>meas.some(m=>Math.abs(m-t)<240),M=new Map(so.map(t=>[t,atSo.get(t)]));
   if(meas.length)M.set(sn.t0,sn.V[0]);
   const ts=new Set(T.filter(t=>t<=r.ref+60||!near(t)));for(const t of meas)ts.add(t);
@@ -4749,6 +4753,9 @@ function atBgShow(t){
  if(best&&best.lf&&atData&&t>atData.ref+60){if(t<=nw+60)w=1;else if(fill)w=Math.max(0,Math.min(1,1-(t-nw)/3600))}
  /* ab der eigenen Kurzvorhersage zeigt das Österreich-Bild selbst das Neueste (Europa-Radar mit Regenmessern) */
  if(atData&&atData.sn&&(t>=atData.sn.t0-60||(atData.soIn&&t>atData.ref+60)))w=0;
+ /* das rohe Europa-Radar nur, wo es besser trifft als die Vorhersage von GeoSphere für diese Zeit (wie in atCompose;
+    seit 13.12.2026, vorher immer: das Europa-Radar hat keine österreichischen Radare und lag oft daneben) */
+ if(w>0&&atData&&skAt("sn",0)<=skAt("gs",(t-atData.ref)/60)+.02)w=0;
  const lf=w>0?best.lf:null;
  /* Speicher sparen (iPhone): nur das gezeigte Bild und das nächste (unsichtbar vorgeladen) hängen an der Karte, alle
     anderen werden abgenommen. Vorher blieben alle Bilder, die einmal gezeigt wurden, unsichtbar dran; beim Herauszoomen
@@ -8605,7 +8612,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=156,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=157,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */
