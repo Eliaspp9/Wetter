@@ -299,13 +299,18 @@ export async function tawesMeta(h, kv) {
 }
 async function tawesNow(h, kv) {
   const meta = await tawesMeta(h, kv), by = new Map(meta.map((m) => [String(m[0]), m]));
-  const j = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=RR,TL&station_ids=" + meta.map((m) => m[0]).join(","), 20000)).json();
+  /* die letzten 40 Minuten, je Station der letzte vorhandene Wert: beim „current“-Abruf fehlte der letzte Wert oft bei allen
+     Stationen (noch nicht gemeldet), dann wurde kein einziger Regenmesser verwendet (17.12.2026: 0 statt sonst etwa 50) */
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 16);
+  const j = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=RR,TL&station_ids=" + meta.map((m) => m[0]).join(",") + "&start=" + iso(Date.now() - 40 * 60000) + "&end=" + iso(Date.now()), 20000)).json();
   const ts = (j.timestamps || []).map((t) => Date.parse(t) / 1000), out = [];
   for (const f of j.features || []) {
     const p = f.properties || {}, P = p.parameters || {}, m = by.get(String(p.station));
     if (!m) continue;
-    const d = P.RR && P.RR.data, i = d ? d.length - 1 : -1;
-    if (i < 0 || d[i] == null || !(ts[i] > Date.now() / 1000 - 40 * 60)) continue;
+    const d = P.RR && P.RR.data;
+    let i = d ? d.length - 1 : -1;
+    while (i >= 0 && d[i] == null) i--;
+    if (i < 0 || !(ts[i] > Date.now() / 1000 - 40 * 60)) continue;
     const tl = P.TL && P.TL.data ? P.TL.data[i] : null;
     out.push({ la: m[2], lo: m[3], rr: +d[i] * 6, tl: tl == null ? null : +tl, t: ts[i] });
   }
@@ -501,11 +506,33 @@ export function mwPub(sk) {
   for (const [L, e] of Object.entries((sk && sk.mw) || {})) if (e && e.n >= 12 && e.s && e.s.length === MW.length) o[L] = MW[e.s.indexOf(Math.max(...e.s))];
   return Object.keys(o).length ? o : null;
 }
+/* Bewertung nur in Österreich (seit 17.12.2026): GeoSphere (INCA) ist nur dort verlässlich, wo es österreichische Radare und
+   Messstationen gibt. Am Rand des Gebiets zeigte INCA am 17.12.2026 abends kein Regen, während es in Norditalien und im
+   Tessin regnete (Flughäfen Mailand, Lugano: Regen); das Europa-Radar sah den Regen richtig und wurde dafür als „falsch“
+   gewertet (Trefferquote 0,03 statt sonst 0,7 bis 0,8). Gebiet: Zellen bis 12 km um eine Station von GeoSphere (TAWES). */
+let ATM = null;
+async function atMask(kv) {
+  if (ATM) return ATM;
+  const meta = JSON.parse((await kv.get("rq:meta")) || "null");
+  if (!meta || meta.length < 100) return null;
+  const M = new Uint8Array(WH), r = Math.ceil(12 / 1.08);
+  for (const m of meta) {
+    const [x0, y0] = cellOf(m[2], m[3]);
+    if (x0 < -r || y0 < -r || x0 >= W + r || y0 >= H + r) continue;
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (i * i + j * j > r * r) continue; const x = x0 + i, y = y0 + j; if (x >= 0 && y >= 0 && x < W && y < H) M[y * W + x] = 1; }
+  }
+  ATM = M;
+  return M;
+}
 export async function skRun(env, ref, d, ncBytes) {
-  const kv = env.GM, T = d.V[0], has = d.has, sk = JSON.parse((await kv.get("sk:v")) || "null") || { sn: {}, gs: {}, gm: {} }, done = [];
+  const kv = env.GM, T = d.V[0], sk = JSON.parse((await kv.get("sk:v")) || "null") || { sn: {}, gs: {}, gm: {} }, done = [];
   /* derselbe Lauf schon bewertet (zwei Durchgänge gleichzeitig): nicht doppelt zählen */
   const pubOf = () => { const pub = {}; for (const s of ["sn", "gs", "gm"]) { pub[s] = {}; for (const [L, e] of Object.entries(sk[s] || {})) if (e[1] >= 4) pub[s][L] = e[0]; } const mw = mwPub(sk); if (mw) pub.mw = mw; return pub; };
   if (sk.at >= ref) return pubOf();
+  let has = d.has;
+  try { const M = await atMask(kv); if (M) { has = new Uint8Array(d.has.length); for (let i = 0; i < has.length; i++) has[i] = d.has[i] && M[i] ? 1 : 0; } } catch (e) {}
+  /* einmalig nach der Umstellung: die alten Werte (mit dem Rand bewertet) zählen nur noch wenig, damit die neuen schnell gelten */
+  if (!sk.m1) { for (const s0 of ["sn", "gs", "gm"]) for (const e of Object.values(sk[s0] || {})) e[1] = Math.min(e[1], 4); for (const e of Object.values(sk.mw || {})) if (e && e.n != null) e.n = Math.min(e.n, 12); sk.m1 = 1; }
   const upd = (src, L, x) => { if (x == null) return; const e = sk[src][L] || [0.5, 0]; const a = Math.max(0.03, 1 / (e[1] + 1)); e[0] = Math.round((e[0] + a * (x - e[0])) * 10000) / 10000; e[1] = Math.min(9999, e[1] + 1); sk[src][L] = e; done.push(src + L + ":" + x.toFixed(2)); };
   const sx = JSON.parse((await kv.get("sn:idx")) || "null");
   if (sx && sx.l) for (const L of [0, 15, 30, 45, 60]) {
