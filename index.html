@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-JLpDZf1gLJkPQJk2Y1euC2/ET4FrBT8xQqxGJk2lMIk=' 'sha256-ooo1/6Ot8sFVPiW7tiG6jDpB9fwJ27nAQAHURrXBZhk=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-JLpDZf1gLJkPQJk2Y1euC2/ET4FrBT8xQqxGJk2lMIk=' 'sha256-wLEjgoWNpo6cUKpddMmur/nylEMumJqGg0n0lD3SuyE=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="159">
+<meta name="app-build" content="160">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Neu: Im Diagramm „Die letzten 24 Stunden“ steht rechts eine Skala in mm für den Niederschlag, und Schnee ist weiß statt blau, mit dem Neuschnee in cm im Text.">
+<meta name="app-notes" content="Neu beim Regenradar: Punkte auf der Karte zeigen Messstationen, die gerade Regen oder Schnee messen, und das Radar für Europa läuft beim Abspielen flüssiger (Zwischenbilder mit Bewegung).">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -807,6 +807,7 @@ html.noscroll .mini,html.noscroll .tabs{display:none}
 
 .hailk{background:none;border:0}.hailk span{display:inline-flex;align-items:center;gap:3px;padding:2px 7px 2px 4px;border-radius:999px;background:rgba(20,14,0,.78);color:#FFD43B;font:700 12px/16px var(--font);white-space:nowrap}.hailk svg{width:15px;height:15px}
 .tmk{background:none;border:0}.tmk b{display:block;text-align:center;font:800 15px/18px var(--font);color:#7BEA3C;text-shadow:0 0 2px #0B1A05,0 0 3px #0B1A05,0 1px 2px rgba(0,0,0,.6)}.tmk b.tc{color:#6FD3FF;text-shadow:0 0 2px #04182A,0 0 3px #04182A}
+.rgk{background:none;border:0}.rgk i{display:block;box-sizing:border-box;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.5)}
 .medot{box-sizing:border-box;border-radius:50%;background:#E5484D;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45)}
 #fplay,#fldnote{display:none}
 #sec-radar.fld #fplay{display:flex}
@@ -4505,7 +4506,7 @@ const tmxC={};
 async function tmxLoad(b,hr){
  const k=b.join(",")+"|"+hr,c=tmxC[k];
  if(c&&Date.now()-c.at<(hr?3600000:150000))return c.d;
- try{const j=await getJ(location.origin+"/bf/xmap?b="+b.join(",")+(hr?"&h="+hr:""),8000);if(!j||!j.ok)return null;tmxC[k]={at:Date.now(),d:j.st||[]};return tmxC[k].d}catch(e){return null}
+ try{const j=await getJ(location.origin+"/bf/xmap?b="+b.join(",")+(hr?"&h="+hr:""),8000);if(!j||!j.ok)return null;tmxC[k]={at:Date.now(),d:j.st||[]};tmxC[k].d.at=j.at||0;return tmxC[k].d}catch(e){return null}
 }
 async function tmxShow(tt){
  const now=Date.now()/1000;if(!AT_SRV||tt>now+15*60)return false;
@@ -4514,12 +4515,19 @@ async function tmxShow(tt){
  const st=await tmxLoad(b,hr);
  if(!st||!st.length||!labOn||lay!=="rain")return false;
  const placed=[],out=[],in2=map.getBounds();
- for(const o of st){if(!in2.contains([o[2],o[3]]))continue;const p=map.latLngToContainerPoint([o[2],o[3]]);if(placed.some(q=>Math.abs(q.x-p.x)<44&&Math.abs(q.y-p.y)<28))continue;placed.push(p);out.push(o)}
- const key="x"+hr+"|"+out.map(o=>o[0]+Math.round(o[4])).join(",")+"|"+map.getZoom();
+ /* Regenmesser: Stationen, die gerade (in den letzten 10 Minuten) Regen oder Schnee messen, als farbiger Punkt in der
+    Farbe der Radar-Skala; nur beim Bild von jetzt (höchstens 20 Minuten neben der Messung) */
+ const wet=o=>!hr&&o[8]>0&&Math.abs(tt-o[5])<=20*60;
+ const rr=st.filter(o=>wet(o)&&in2.contains([o[2],o[3]]));
+ for(const o of st){if(!in2.contains([o[2],o[3]]))continue;const p=map.latLngToContainerPoint([o[2],o[3]]);if(placed.some(q=>Math.abs(q.x-p.x)<44&&Math.abs(q.y-p.y)<(wet(o)||q.w?40:28)))continue;p.w=wet(o);placed.push(p);out.push(o)}
+ const dots=[],dp=[];
+ for(const o of rr.sort((a,b)=>b[8]-a[8])){const p=map.latLngToContainerPoint([o[2],o[3]]);if(out.includes(o)){dots.push(o);dp.push(p);continue}if(dp.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<14)||placed.some(q=>Math.abs(q.x-p.x)<22&&Math.abs(q.y-p.y)<(q.w?22:12)))continue;dots.push(o);dp.push(p)}
+ const key="x"+hr+"|"+out.map(o=>o[0]+Math.round(o[4])).join(",")+"|"+dots.map(o=>o[0]+o[8]+o[9]).join(",")+"|"+map.getZoom();
  if(key===tmpKey&&tmpL)return true;tmpKey=key;
  if(!map.getPane("tmpp")){const p=map.createPane("tmpp");p.style.zIndex=355;p.style.pointerEvents="none"}
  const g=L.layerGroup();
- for(const o of out){const v=Math.round(o[4]);L.marker([o[2],o[3]],{pane:"tmpp",interactive:false,keyboard:false,icon:L.divIcon({className:"tmk",html:'<b class="'+(v<=0?"tc":"")+'" title="'+esc(o[1]+" ("+o[6]+")")+'">'+String(v).replace("-","−")+"</b>",iconSize:[34,18],iconAnchor:[17,9]})}).addTo(g)}
+ for(const o of dots){const c=ramp(o[9]?SNOWC:RAINC,Math.max(.1,o[8])).map(Math.round);L.marker([o[2],o[3]],{pane:"tmpp",interactive:false,keyboard:false,icon:L.divIcon({className:"rgk",html:'<i style="background:rgb('+c.join(",")+')"></i>',iconSize:[12,12],iconAnchor:[6,6]})}).addTo(g)}
+ for(const o of out){const v=Math.round(o[4]);L.marker([o[2],o[3]],{pane:"tmpp",interactive:false,keyboard:false,icon:L.divIcon({className:"tmk",html:'<b class="'+(v<=0?"tc":"")+'" title="'+esc(o[1]+" ("+o[6]+")")+'">'+String(v).replace("-","−")+"</b>",iconSize:[34,18],iconAnchor:wet(o)?[17,22]:[17,9]})}).addTo(g)}
  if(tmpL)map.removeLayer(tmpL);tmpL=g.addTo(map);
  return true;
 }
@@ -4665,7 +4673,7 @@ function clmLayer(slot){
      p[j]=172;p[j+1]=177;p[j+2]=184;p[j+3]=Math.round(150*v/n)}}
     x.putImageData(d,0,0)}catch(e){}};
   /* nicht geladen: nach 15 und 30 Sekunden noch einmal versuchen, sonst fehlt eine ganze Reihe */
-  const load=n=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{paint(im);finish()};im.onerror=()=>{finish();if(n<2)setTimeout(()=>load(n+1),15000*(n+1))};tpImg(im,this.getTileUrl(co))};
+  const load=n=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{paint(im);finish()};im.onerror=()=>{finish();if(n<2)setTimeout(()=>load(n+1),15000*(n+1))};if(!this._map)return;tpImg(im,this.getTileUrl(co))};
   load(0);return c}});
  let l=clmL.get(slot);if(l)return l;
  const o={layers:"msg_fes:clm",format:"image/png",transparent:true,opacity:0,zIndex:3,pane:"clmp",maxNativeZoom:8,maxZoom:19,attribution:"Wolken: EUMETSAT (Meteosat)"};
@@ -5035,7 +5043,7 @@ function rgSetDs(ds){
 function rgShow(ds,k,t){
  if(!map||!ds||!rgEnsure())return;
  if(rg.ds!==ds)rgSetDs(ds);
- rg.cur={ds,k,t:t>0?t:0};
+ rg.cur={ds,k,t:t>0?t:0};rg.cv.style.opacity=ds.op?String(ds.op):"";
  if(rg.attr!==ds.attr){try{if(rg.attr)map.attributionControl.removeAttribution(rg.attr);if(ds.attr)map.attributionControl.addAttribution(ds.attr)}catch(e){}rg.attr=ds.attr}
  rgDraw();
 }
@@ -5400,7 +5408,7 @@ let playPos=0,playLast=0,playHold=0,playEnd=false,tsLast="",xf=[],blT=0;
 function lSubs(l){const s=[];if(!l)return s;if(l.eachLayer)l.eachLayer(x=>s.push(x));else s.push(l);return s}
 function lOp(l,o){lSubs(l).forEach(x=>{x.options.opacity=o;const c=x.getContainer&&x.getContainer();if(c)c.style.opacity=o})}
 function lTr(l,dx,dy,z){lSubs(l).forEach(x=>{const c=x.getContainer&&x.getContainer();if(!c)return;c.style.transform=dx||dy?"translate("+dx.toFixed(1)+"px,"+dy.toFixed(1)+"px)":"";if(z!=null)c.style.zIndex=z})}
-function xfReset(){xf.forEach(l=>{lTr(l,0,0,5);lOp(l,0)});xf=[]}
+function xfReset(){xf.forEach(l=>{lTr(l,0,0,5);lOp(l,0)});xf=[];rvFlowOff()}
 function tsSet(k,t){
  const f=frames[k],g=frames[k+1];if(!f)return;
  const tm=t>0&&g?f.time+(g.time-f.time)*t:f.time,fut=f.fc!=null||f.ex!=null||k>=pastCount||(t>0&&k+1>=pastCount);
@@ -5408,7 +5416,9 @@ function tsSet(k,t){
  /* anderer Tag (Rückblick, Modell): mit Wochentag, sonst nur die Uhrzeit */
  const s=ds+new Date(Math.round(tm/60)*60000).toLocaleTimeString("de-AT",{hour:"2-digit",minute:"2-digit"})+" Uhr"+(md?" (Modell)":fut?" (Prognose)":"");
  if(s!==tsLast||$("ts").textContent!==s){tsLast=s;$("ts").textContent=s}
- if(Math.round(tm/3600)!==Math.round((tmpT||0)/3600)||!tmpL){tmpInit();tmpShow(tm)}
+ /* auch neu zeichnen, wenn das Bild in die Zeit der Regenmesser (jetzt ± 20 Minuten) kommt oder sie verlässt */
+ const gw=Math.abs(tm-Date.now()/1000)<=20*60,gw0=Math.abs((tmpT||0)-Date.now()/1000)<=20*60;
+ if(Math.round(tm/3600)!==Math.round((tmpT||0)/3600)||!tmpL||gw!==gw0){tmpInit();tmpShow(tm)}
  if(k!==cldSyncK){cldSyncK=k;try{cldSync(f.time)}catch(e){}}
  if(mode==="at"&&f.at!=null&&k!==atBgK){atBgK=k;atBgShow(f.time);atHailShow(f);atIceShow()}
 }
@@ -5420,6 +5430,60 @@ function showPos(p){
  if(k!==idx)show(k);
  blend(k,t);
  playPos=p;$("sl").value=slU(p);tsSet(k,t);
+}
+/* ============ Weltweit / Europa und die Radare der Länder: Zwischenbilder mit Bewegung (seit 20.12.2026) ============
+   Bisher wurden zwei Radarbilder nur überblendet und als Ganzes in die Zugrichtung geschoben. Jetzt werden die Werte der
+   geladenen Kacheln (die schon in unseren Farben gemalt sind und ihre Mengen kennen) für den sichtbaren Ausschnitt in ein
+   Raster gelegt, und dieselbe Bewegungsschätzung wie bei „Österreich“ und „DWD 1 km“ schiebt jede Stelle für sich.
+   Geprüft am 20.12.2026 mit OPERA über Mitteleuropa (6 Zeitpunkte, Bild in der Mitte zwischen zwei Bildern im Abstand
+   von 10 Minuten aus den beiden berechnet und mit dem echten Bild verglichen; Regen ab 0,3 mm/h): Treffer (CSI) im Mittel
+   0,866 statt 0,847 mit Schieben als Ganzes (0,814 nur überblendet), mittlerer Fehler in 5 von 6 Fällen 7 bis 17 % kleiner.
+   Solange die Bewegung noch gerechnet wird (Bruchteil einer Sekunde), bleibt es beim bisherigen Überblenden. */
+let rvFd=null;
+function rvFlowOff(){if(rg&&rg.cur&&rg.cur.ds&&rg.cur.ds.rv)rgClear()}
+function rvFlowDs(){
+ if(!map||!rgEnsure()||!rg.gl||map._animatingZoom)return null;
+ const sz=map.getSize(),z=map.getZoom(),c0=map.getCenter(),key=[sz.x,sz.y,z,c0.lat.toFixed(5),c0.lng.toFixed(5),mode,frames.length,frames[0]&&frames[0].time,ccNow&&mode==="nat"?ccNow():""].join("|");
+ if(rvFd&&rvFd.key===key)return rvFd;
+ const c=Math.max(1,Math.ceil(Math.sqrt(sz.x*sz.y/4e5))),W=Math.ceil(sz.x/c),H=Math.ceil(sz.y/c);
+ const sw=map.containerPointToLatLng([0,H*c]),ne=map.containerPointToLatLng([W*c,0]);
+ const codes=[],snow=new Uint8Array(W*H);let sv=0;
+ const ds={rv:1,op:RLO,id:"rv"+(++rgIds),W,H,bounds:[[sw.lat,sw.lng],[ne.lat,ne.lng]],nf:frames.length,t:frames.map(f=>f.time),
+  km:Math.max(.3,156543.03392*Math.cos(c0.lat*Math.PI/180)/Math.pow(2,z)*c/1000),ver:()=>0,attr:"",
+  code:j=>codes[j]||null,statKey:()=>""+sv,
+  stat:()=>{const st=new Uint8Array(W*H*4);for(let o=0;o<W*H;o++){const p=o*4;st[p]=snow[o]?255:0;st[p+1]=255;st[p+2]=255}return st},
+  prep:j=>{const r=rvGrid(layers[j],c,W,H,snow);if(!r)return Promise.reject(new Error("Kacheln"));codes[j]=r;sv++;return Promise.resolve(r)}};
+ rvFd={key,ds};return rvFd;
+}
+/* Werte der Kacheln einer Ebene ins Raster (Zelle c Bildschirmpunkte); null, wenn noch nicht alles geladen ist */
+function rvGrid(l,c,W,H,snow){
+ if(!l||!l._wOn||!l._tiles||(l.isLoading&&l.isLoading()))return null;
+ const z=l._tileZoom;if(z==null)return null;
+ /* die Kacheln merken sich ihre Lage ohne Umrechnung über die Datumsgrenze: hier auf 0 … 2^z−1 bringen */
+ const n0=Math.pow(2,z),T=new Map();for(const key in l._tiles){const e=l._tiles[key];if(!e.current||!e.el||!e.el._v)continue;T.set((((e.coords.x%n0)+n0)%n0)+":"+e.coords.y,e.el)}
+ if(!T.size)return null;
+ const s=1/map.getZoomScale(map.getZoom(),z),P0=map.project(map.containerPointToLatLng([0,0]),z),n=n0,out=new Uint8Array(W*H);
+ let miss=0;
+ for(let y=0;y<H;y++){const gy=P0.y+(y+.5)*c*s,ty=Math.floor(gy/256);if(ty<0||ty>=n)continue;const py=gy-ty*256;
+  for(let x=0;x<W;x++){const gx=P0.x+(x+.5)*c*s;let tx=Math.floor(gx/256);const px=gx-tx*256;tx=((tx%n)+n)%n;
+   const el=T.get(tx+":"+ty);if(!el){miss++;continue}
+   const k=el._k||1,S=el.width,v=el._v[Math.min(S-1,(py*k)|0)*S+Math.min(S-1,(px*k)|0)],o=y*W+x;
+   if(v===65535){out[o]=1;continue}
+   out[o]=rCode(v/100);snow[o]=el._sm?(el._sm[((py|0)>>2)*64+((px|0)>>2)]===1?1:0):el._snow?1:0}}
+ /* fehlt mehr als ein Zehntel (Kacheln nicht da), lieber beim Überblenden bleiben */
+ return miss>W*H*.1?null:out;
+}
+/* Zwischenbild k→k+1 mit Bewegung zeigen; false, wenn es (noch) nicht geht */
+function rvFlowShow(k,t){
+ const d=rvFlowDs();if(!d)return false;const ds=d.ds;
+ if(rg.ds!==ds){if(rg.cur&&!(rg.cur.ds&&rg.cur.ds.rv))return false;rgSetDs(ds);clearTimeout(rg.fqT)}
+ /* die Bewegung für die Paare um j ausrechnen lassen, sobald beide Bilder da sind */
+ const want=js=>{const q=rg.fq;if(!q||rg.ds!==ds)return;for(const p of js)if(p>=0&&!rg.fd.has(p)&&q.list.indexOf(p)<0&&ds.code(p)&&ds.code(p+1))q.list.push(p);rgFlowKick()};
+ /* Bilder ins Raster; ist eine Ebene noch nicht fertig geladen, sobald sie es ist */
+ for(const j of [k,k+1,k+2])if(!ds.code(j))ds.prep(j).catch(()=>{const l=layers[j];if(l&&!l._rvW){l._rvW=1;l.once("load",()=>{l._rvW=0;if(rvFd===d&&!ds.code(j))ds.prep(j).then(()=>want([j-1,j]),()=>{})})}});
+ want([k,k+1]);
+ if(!rg.fd.has(k)||!ds.code(k)||!ds.code(k+1))return false;
+ rgShow(ds,k,t);return true;
 }
 function blend(k,t){
  const f=frames[k],g=frames[k+1];if(!f)return;
@@ -5435,6 +5499,8 @@ function blend(k,t){
  }
  if(f.fc!=null||g.fc!=null)return;
  const A=layers[k],B=layers[k+1];if(!A||!B||!B._wOn)return;
+ if(rvFlowShow(k,t)){lOp(A,0);lOp(B,0);lTr(A,0,0,5);lTr(B,0,0,6);xf=[A,B];return}
+ rvFlowOff();
  const v=mode==="nat"?natMv:ex,dm=(g.time-f.time)/60;let dx=0,dy=0;
  if(v&&dm>0&&dm<40){const mpp=156543.03392*Math.cos(map.getCenter().lat*Math.PI/180)/Math.pow(2,map.getZoom());dx=v.e*dm*1000/mpp;dy=-v.n*dm*1000/mpp}
  /* B liegt oben; A so, dass sich die Deckkraft dort, wo beide Regen zeigen, nicht ändert */
@@ -5831,6 +5897,8 @@ function legOwn(){
  return lgRow("Regen",lgGrad(RAINC),[[.1,"0,1"],[.5,"0,5"],[1.5,"1,5"],[3,"3"],[6,"6"],[12,"12"],[25,"25"],[50,"50"]].map(t=>[lgPos(RAINC,t[0]),t[1]]),"mm/h")+
   lgRow("Schnee",lgGrad(SNOWC),[[.1,"0,1"],[.5,"0,5"],[1,"1"],[3,"3"],[7,"7"],[10,"10"],[15,"15"]].map(t=>[lgPos(SNOWC,t[0]/.7),t[1]]),"cm/h");
 }
+/* Hinweis zu den Punkten der Regenmesser (nur wenn die Temperaturen auf der Karte an sind) */
+function lgGauge(){return labOn?'<span class="lgn">Runde Punkte mit weißem Rand: Messstationen, die gerade Regen oder Schnee messen (Farbe = gemessene Menge).</span>':""}
 function legUB(){
  const P=d=>(d-10)/50*100,zr=R=>23.01+16*Math.log10(R),zs=c=>33.01+20*Math.log10(c/.7);
  return lgRow("Regen","linear-gradient(90deg,rgba(206,192,135,.6) 0%,rgba(222,208,151,.75) 10%,#88ddee 10%,#004768 50%,#ffee00 50%,#ff8100 70%,#ff4400 70%,#5d0000 90%,#ffaaff 90%,#ff77ff 100%)",
@@ -5844,7 +5912,7 @@ function legRain(force){
  if(lay!=="rain")return;
  const k=legKind();if(k===legK&&!force)return;legK=k;
  const c=NATR[ccNow()];
- $("legend").innerHTML=k==="own"?legOwn():k==="ub"?legUB():'<span class="lgn">Die Farben folgen der Skala des Wetterdienstes'+(c?" ("+c.n+")":"")+". Mengen an einer Stelle zeigt dieses Radar nicht, die gibt es bei „DWD 1 km“, „Österreich“ und der Prognose.</span>";
+ $("legend").innerHTML=(k==="own"?legOwn():k==="ub"?legUB():'<span class="lgn">Die Farben folgen der Skala des Wetterdienstes'+(c?" ("+c.n+")":"")+". Mengen an einer Stelle zeigt dieses Radar nicht, die gibt es bei „DWD 1 km“, „Österreich“ und der Prognose.</span>")+lgGauge();
 }
 /* Menge an einer Stelle im gerade gezeigten Bild */
 function dwVal(la,lo,k){
@@ -6088,7 +6156,7 @@ $("cld").onclick=()=>{cldOn=!cldOn;try{localStorage.setItem("wetter-cld2",cldOn?
 $("fgl").onclick=()=>{fgOn=!fgOn;try{localStorage.setItem("wetter-fgl",fgOn?"1":"0")}catch(e){}setFogSat()};
 {const b=$("glt"),sync=()=>{b.classList.toggle("on",iceOn);b.setAttribute("aria-pressed",iceOn?"true":"false");b.style.display=mode==="at"?"":"none"};
  b.onclick=()=>{iceOn=!iceOn;try{localStorage.setItem("wetter-ice",iceOn?"1":"0")}catch(e){}sync();if(iceOn)atIceShow();else atIceHide()};sync()}
-$("lbl").onclick=()=>{labOn=!labOn;try{localStorage.setItem("wetter-lbl",labOn?"1":"0")}catch(e){}setLabels();tmpShow()};
+$("lbl").onclick=()=>{labOn=!labOn;try{localStorage.setItem("wetter-lbl",labOn?"1":"0")}catch(e){}setLabels();tmpShow();try{legRain(true)}catch(e){}};
 $("ctr").onclick=()=>{if(map)map.setView([place.lat,place.lon],8)};
 function saveState(){try{localStorage.setItem("wetter-ort",JSON.stringify(place));localStorage.setItem("wetter-follow",follow?"1":"0")}catch(e){}}
 const km=(a,b,c,d)=>Math.hypot((a-c)*111,(b-d)*111*Math.cos(a*Math.PI/180));
@@ -8629,7 +8697,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=158,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=159,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */

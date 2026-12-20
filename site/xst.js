@@ -55,12 +55,12 @@ export function parseCH(now, meta) {
   const M = {}, out = [];
   const ml = meta.split(/\r?\n/), mh = csvRow(ml[0]), iA = mh.findIndex((x) => /^Abk/.test(x)), iH = mh.findIndex((x) => /Stationsh/.test(x)), iLa = mh.findIndex((x) => /Breitengrad/.test(x)), iLo = mh.findIndex((x) => /ngengrad/.test(x) && !/Breiten/.test(x));
   for (const l of ml.slice(1)) { const r = csvRow(l); if (r[iA]) M[r[iA]] = { n: r[0], h: +r[iH], la: +r[iLa], lo: +r[iLo] }; }
-  const nl = now.split(/\r?\n/), nh = csvRow(nl[0]), iT = nh.indexOf("tre200s0"), iU = nh.indexOf("ure200s0");
+  const nl = now.split(/\r?\n/), nh = csvRow(nl[0]), iT = nh.indexOf("tre200s0"), iU = nh.indexOf("ure200s0"), iR = nh.indexOf("rre150z0");
   for (const l of nl.slice(1)) {
     const r = csvRow(l), m = M[r[0]], T = parseFloat(r[iT]);
     if (!m || !isFinite(T) || !isFinite(m.la)) continue;
-    const d = r[1], t = Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), +d.slice(8, 10), +d.slice(10, 12)) / 1000, U = parseFloat(r[iU]);
-    out.push({ id: "ch:" + r[0], n: m.n, la: m.la, lo: m.lo, h: isFinite(m.h) ? m.h : null, T, RH: isFinite(U) ? U : undefined, t, src: "MeteoSchweiz" });
+    const d = r[1], t = Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), +d.slice(8, 10), +d.slice(10, 12)) / 1000, U = parseFloat(r[iU]), P = iR >= 0 ? parseFloat(r[iR]) : NaN;
+    out.push({ id: "ch:" + r[0], n: m.n, la: m.la, lo: m.lo, h: isFinite(m.h) ? m.h : null, T, RH: isFinite(U) ? U : undefined, P: isFinite(P) && P >= 0 ? P * 6 : undefined, t, src: "MeteoSchweiz" });
   }
   return out;
 }
@@ -181,7 +181,7 @@ export async function xstRun(env) {
   if (!L.length) return;
   await fillElev(h, kv, L);
   const r1 = (v) => (v == null ? undefined : Math.round(v * 10) / 10);
-  const now = L.map((o) => ({ id: o.id, n: o.n, la: Math.round(o.la * 1e4) / 1e4, lo: Math.round(o.lo * 1e4) / 1e4, h: o.h, T: r1(o.T), RH: r1(o.RH), HS: o.HS, t: Math.round(o.t), src: o.src }));
+  const now = L.map((o) => ({ id: o.id, n: o.n, la: Math.round(o.la * 1e4) / 1e4, lo: Math.round(o.lo * 1e4) / 1e4, h: o.h, T: r1(o.T), RH: r1(o.RH), HS: o.HS, P: r1(o.P), t: Math.round(o.t), src: o.src }));
   await kv.put("xst:now", JSON.stringify({ at: Math.round(t0 / 1000), st: now }), { expirationTtl: 3 * 3600 });
   /* für die Temperaturen auf der Radarkarte zusätzlich alle GeoSphere-Stationen und alle Flughäfen der Welt */
   /* GeoSphere antwortet manchmal zu langsam: dann die Werte vom letzten Durchlauf nehmen (höchstens 30 Minuten alt) */
@@ -202,7 +202,10 @@ export async function xstRun(env) {
   const M = now.concat(geo);
   const seen = new Set(M.map((x) => Math.round(x.la * 50) + ":" + Math.round(x.lo * 35)));
   for (const o of met) if (!seen.has(Math.round(o.la * 50) + ":" + Math.round(o.lo * 35))) M.push(o);
-  await kv.put("xmap:now", JSON.stringify({ at: Math.round(t0 / 1000), st: M.map((o) => [o.id, o.n, o.la, o.lo, o.T, o.t, o.src, o.h == null ? null : o.h]) }), { expirationTtl: 3 * 3600 });
+  /* seit 20.12.2026 dazu: Niederschlag jetzt (mm/h aus den letzten 10 Minuten, null = misst keinen) und ob Schnee
+     (Stationen: nach der Temperatur, bis 1 °C; Flughäfen: aus der Wettermeldung), für die Punkte auf der Radarkarte */
+  const snowOf = (o) => (o.S != null ? o.S : o.P > 0 && o.T != null && o.T <= 1 ? 1 : 0);
+  await kv.put("xmap:now", JSON.stringify({ at: Math.round(t0 / 1000), st: M.map((o) => [o.id, o.n, o.la, o.lo, o.T, o.t, o.src, o.h == null ? null : o.h, o.P == null ? null : Math.round(o.P * 10) / 10, snowOf(o)]) }), { expirationTtl: 3 * 3600 });
   now.push(...geo);
   /* Verlauf: Temperatur zu jeder vollen Stunde der letzten 3 Tage. Jeder Wert kommt in die Stunde, zu der er gemessen
      wurde (höchstens 15 Minuten daneben), egal bei welchem Durchlauf er ankommt (manche Quellen liefern mit 20 bis 40
@@ -233,15 +236,24 @@ async function tawesAll(h, kv) {
   const meta = JSON.parse((await kv.get("ki:meta")) || "null");
   if (!meta) return [];
   /* ohne Zwischenspeicher abrufen: sonst lieferte Cloudflare stundenlang denselben alten Stand (gesehen am 3.12.2026) */
-  const r = await fetch("https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=TL&station_ids=" + meta.map((x) => x[0]).join(","), { signal: AbortSignal.timeout(40000), cache: "no-store" });
+  const r = await fetch("https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=TL,RR&station_ids=" + meta.map((x) => x[0]).join(","), { signal: AbortSignal.timeout(40000), cache: "no-store" });
   if (!r.ok) throw new Error("GeoSphere " + r.status);
   const j = await r.json(), ts = j.timestamps || [], t = Date.parse(ts[ts.length - 1]) / 1000, out = [];
   for (const f of j.features || []) {
     const id = String(f.properties.station), m = meta.find((x) => String(x[0]) === id), d = f.properties.parameters.TL && f.properties.parameters.TL.data, v = d && d[d.length - 1];
     if (!m || v == null || !isFinite(t)) continue;
-    out.push({ id: "geo:" + id, n: m[1], la: m[2], lo: m[3], h: m[4], T: Math.round(v * 10) / 10, t, src: "GeoSphere" });
+    const rd = f.properties.parameters.RR && f.properties.parameters.RR.data, rr = rd && rd[rd.length - 1];
+    out.push({ id: "geo:" + id, n: m[1], la: m[2], lo: m[3], h: m[4], T: Math.round(v * 10) / 10, P: rr != null && rr >= 0 ? rr * 6 : undefined, t, src: "GeoSphere" });
   }
   return out;
+}
+/* Niederschlag aus der Wettermeldung eines Flughafens (z. B. „-RA“, „+SHSN“, „FZDZ“): ungefähre Stärke in mm/h für die Farbe
+   (leicht 0,5, mäßig 2, stark 6; Niesel ein Viertel davon) und ob Schnee (SN, SG, PL, GS, GR, IC) */
+export function metarWx(s) {
+  const t = String(s || "").split(/\s+/).find((x) => /(RA|SN|DZ|SG|PL|GS|GR|IC|UP)/.test(x) && !/^(VC|RE)/.test(x));
+  if (!t) return null;
+  const S = /(SN|SG|PL|GS|GR|IC)/.test(t) ? 1 : 0, base = t[0] === "-" ? 0.5 : t[0] === "+" ? 6 : 2;
+  return { P: /DZ/.test(t) && !/(RA|SN)/.test(t) ? base / 4 : base, S };
 }
 /* alle Flughäfen der Welt (aviationweather.gov, eine Datei, alle paar Minuten neu) */
 async function metarAll(h) {
@@ -250,11 +262,12 @@ async function metarAll(h) {
   const txt = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text();
   const L = txt.split("\n"), hi = L.findIndex((l) => l.startsWith("raw_text"));
   if (hi < 0) throw new Error("METAR Kopf");
-  const H = L[hi].split(","), iS = H.indexOf("station_id"), iT = H.indexOf("observation_time"), iLa = H.indexOf("latitude"), iLo = H.indexOf("longitude"), iC = H.indexOf("temp_c"), iE = H.indexOf("elevation_m"), now = Date.now() / 1000, out = [];
+  const H = L[hi].split(","), iS = H.indexOf("station_id"), iT = H.indexOf("observation_time"), iLa = H.indexOf("latitude"), iLo = H.indexOf("longitude"), iC = H.indexOf("temp_c"), iE = H.indexOf("elevation_m"), iW = H.indexOf("wx_string"), now = Date.now() / 1000, out = [];
   for (const l of L.slice(hi + 1)) {
     const c = l.split(","), T = parseFloat(c[iC]), la = +c[iLa], lo = +c[iLo], t = Date.parse(c[iT]) / 1000;
     if (!isFinite(T) || !isFinite(la) || !isFinite(lo) || !isFinite(t) || now - t > 7200) continue;
-    out.push({ id: "mt:" + c[iS], n: c[iS], la: Math.round(la * 1e4) / 1e4, lo: Math.round(lo * 1e4) / 1e4, h: iE >= 0 && c[iE] !== "" && isFinite(+c[iE]) ? +c[iE] : null, T, t, src: "Flughafen" });
+    const w = metarWx(iW >= 0 ? c[iW] : "");
+    out.push({ id: "mt:" + c[iS], n: c[iS], la: Math.round(la * 1e4) / 1e4, lo: Math.round(lo * 1e4) / 1e4, h: iE >= 0 && c[iE] !== "" && isFinite(+c[iE]) ? +c[iE] : null, T, t, src: "Flughafen", P: w ? w.P : iW >= 0 ? 0 : undefined, S: w ? w.S : undefined });
   }
   return out;
 }
@@ -274,6 +287,8 @@ export async function bfXmap(url, kv) {
   /* höchstens 600 Stationen, gleichmäßig verteilt (Raster) */
   if (st.length > 600) {
     const g = new Map(), cs = Math.sqrt(((N - S) * (E - W)) / 600);
+    /* Stationen, die gerade Niederschlag messen, zuerst (sie sollen beim Ausdünnen bleiben) */
+    if (!hr) st = st.filter((o) => o[8] > 0).concat(st.filter((o) => !(o[8] > 0)));
     for (const o of st) { const k = Math.floor(o[2] / cs) + ":" + Math.floor(o[3] / cs); if (!g.has(k)) g.set(k, o); }
     st = [...g.values()];
   }
