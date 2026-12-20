@@ -351,11 +351,17 @@ async function gmServe(req, env, url) {
     if (isFinite(la) && isFinite(lo)) try { o = await ptServe(env, la, lo); } catch (e) { o = { ok: 0, err: String((e && e.message) || e).slice(0, 80) }; }
     return new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
   }
+  if (url.pathname === "/gr/gc") {
+    const g = await kv.get("gr:gc");
+    return new Response(g || "{}", { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+  }
   if (url.pathname === "/gr") {
     /* dazu der Stand unserer Kurzvorhersage */
     const [ix, sx] = await Promise.all([kv.get("gr:idx"), kv.get("sn:idx")]);
     const j = JSON.parse(ix || "{}"), s = JSON.parse(sx || "null");
     if (s && s.t0) j.sn = { t0: s.t0, st: s.st, l: (s.l || []).slice(-18) };
+    /* Angleichung der Vorhersage an die Regenmesser (siehe gcRun): nur Lauf und Zeit, das Feld holt die App über /gr/gc */
+    try { const g = JSON.parse((await kv.get("gr:gc")) || "null"); if (g && g.ref === j.ref) j.gc = { ref: g.ref, tg: g.tg, n: g.n }; } catch (e) {}
     return new Response(JSON.stringify(j), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
   }
   if (url.pathname === "/gm") {

@@ -312,7 +312,9 @@ async function tawesNow(h, kv) {
     while (i >= 0 && d[i] == null) i--;
     if (i < 0 || !(ts[i] > Date.now() / 1000 - 40 * 60)) continue;
     const tl = P.TL && P.TL.data ? P.TL.data[i] : null;
-    out.push({ la: m[2], lo: m[3], rr: +d[i] * 6, tl: tl == null ? null : +tl, t: ts[i] });
+    /* dazu der Wert davor (für gcRun: Mittel über 20 Minuten) */
+    const rp = i > 0 && d[i - 1] != null && ts[i] - ts[i - 1] === 600 ? +d[i - 1] * 6 : null;
+    out.push({ la: m[2], lo: m[3], rr: +d[i] * 6, rp, tl: tl == null ? null : +tl, t: ts[i] });
   }
   return out;
 }
@@ -367,6 +369,85 @@ export function gbFactor(gb, snow, L) {
   const bi = L <= 32 ? 0 : L <= 62 ? 1 : 2, e = tab[bi];
   if (!e || e[2] < 200) return 1;
   return Math.max(0.8, Math.min(1.5, (e[1] + 20) / (e[0] + 20)));
+}
+
+/* ============ Radar-Vorhersage von GeoSphere an den Regenmessern angleichen (seit 20.12.2026) ============
+   GeoSphere rechnet seine Radar-Vorhersage etwa alle 15 Minuten, sie ist in der App 20 bis 35 Minuten alt, bevor die
+   nächste kommt. Die Regenmesser (TAWES, alle 10 Minuten, nur etwa 4 Minuten Verzögerung) zeigen, was davon gerade
+   wirklich fällt. Wie in snGauges: je Station das Verhältnis Messung zu Vorhersage für die letzten 20 Minuten (log,
+   höchstens Faktor 3), in der Umgebung gewichtet (Gauß, 20 km, plus 0,3 „ohne Änderung“) → Faktor je Feld zu 4,3 km.
+   Die App rechnet damit die Bilder der Vorhersage nach (bis 90 Minuten nach der Messung voll, dann bis 3 Stunden
+   auslaufend); die Regenwahrscheinlichkeit am Ort (ptServe) ebenso.
+   Test vom 20.12.2026 (12 Läufe, Regen und Schnee in ganz Österreich, an jeder Station mit dem Faktor aus den anderen
+   Stationen, Fehler der Menge log((Vorhersage + 0,15) / (Messung + 0,15))): mittlerer Fehler zur selben Zeit
+   15 Minuten nach Laufbeginn 0,80 → 0,71, 30 Minuten 1,07 → 0,85; mit dem Faktor von vor 30 Minuten 1,26 → 1,13,
+   von vor 60 Minuten 1,57 → 1,49, von vor 90 Minuten 1,69 → 1,64. Treffer für Regen ja/nein gleich oder leicht besser.
+   Die Vorhersage war vor allem zu nass (im Mittel Faktor 1,3 nach 15 und 1,8 nach 30 Minuten), das gleicht der Faktor
+   größtenteils aus. Getestet und verworfen: an Schnee-Stationen nur nach oben angleichen (Messer fangen Schnee schlechter
+   auf) – lag weiter daneben, auch gegen das Messbild von GeoSphere, das die Messer selbst verwendet. */
+export const GC_C = 4, GC_SIG = 20 / 1.08 / GC_C, GC_W0 = 0.3, GC_Q = 40;
+export async function gcRun(kv, obs) {
+  const gx = JSON.parse((await kv.get("gr:idx")) || "null");
+  if (!gx || !gx.ref || !obs.length) return 0;
+  const tg = obs.map((o) => o.t).sort((p, q) => p - q)[obs.length >> 1];
+  const old = JSON.parse((await kv.get("gr:gc")) || "null");
+  if (old && old.ref === gx.ref && old.tg >= tg) return 0;
+  const b = await kv.get("gr:p:rr:" + gx.ref, { type: "arrayBuffer" }), u = b && (await unpackSrv(b));
+  if (!u || tg < u.t[0] - 300) return 0;
+  let k = 0;
+  while (k < u.t.length - 2 && u.t[k + 1] < tg) k++;
+  const f = Math.max(0, Math.min(1, (tg - u.t[k]) / (u.t[k + 1] - u.t[k]))), A = u.V[k], B = u.V[k + 1];
+  const rate = (o) => { const a = A[o], c = B[o]; return (a >= 2 ? DEC[a] : 0) * (1 - f) + (c >= 2 ? DEC[c] : 0) * f; };
+  const P = [];
+  for (const s of obs) {
+    if (s.t !== tg || s.rp == null) continue;
+    const [x, y] = cellOf(s.la, s.lo);
+    if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) continue;
+    let r = 0, mx = 0, ok = true;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const o = (y + j) * W + x + i; if (!u.has[o]) ok = false; const v = rate(o); r += v; mx = Math.max(mx, v); }
+    if (!ok) continue;
+    P.push({ x, y, g: (s.rr + s.rp) / 2, r: r / 9, mx });
+  }
+  const LQ = (g, r) => Math.max(-Math.log(3), Math.min(Math.log(3), Math.log((g + 0.15) / (r + 0.15))));
+  /* Kontrolle: der Faktor vom letzten Mal (gleicher Lauf, 10 bis 30 Minuten alt) an den neuen Messungen, gegen ohne */
+  const st = JSON.parse((await kv.get("gc:st")) || "null") || { raw: 0, gc: 0, n: 0 };
+  if (old && old.ref === gx.ref && tg - old.tg <= 1800 && old.f) {
+    const F = Int8Array.from(atob(old.f), (c) => c.charCodeAt(0) << 24 >> 24);
+    for (const p of P) {
+      if (p.g < 0.1 && p.r < 0.1) continue;
+      const lf = bil(F, p.x / GC_C, p.y / GC_C) / GC_Q, e = p.r * Math.exp(lf), d0 = Math.log((p.r + 0.15) / (p.g + 0.15)), d1 = Math.log((e + 0.15) / (p.g + 0.15));
+      st.raw = st.raw * 0.998 + d0 * d0; st.gc = st.gc * 0.998 + d1 * d1; st.n = st.n * 0.998 + 1;
+    }
+  }
+  const valid = P.filter((p) => (p.g >= 0.2 || p.r >= 0.2) && !(p.g >= 0.3 && p.mx < 0.1));
+  const CWg = Math.ceil(W / GC_C), CHg = Math.ceil(H / GC_C), Fq = new Float32Array(CWg * CHg), Fw = new Float32Array(CWg * CHg), s2 = 2 * GC_SIG * GC_SIG, rr = Math.ceil(3 * GC_SIG);
+  for (const p of valid) {
+    const q = LQ(p.g, p.r), cx = p.x / GC_C, cy = p.y / GC_C;
+    for (let yy = Math.max(0, Math.floor(cy - rr)); yy <= Math.min(CHg - 1, Math.ceil(cy + rr)); yy++) for (let xx = Math.max(0, Math.floor(cx - rr)); xx <= Math.min(CWg - 1, Math.ceil(cx + rr)); xx++) {
+      const w = Math.exp(-((xx - cx) ** 2 + (yy - cy) ** 2) / s2); if (w < 0.01) continue;
+      const o = yy * CWg + xx; Fq[o] += w * q; Fw[o] += w;
+    }
+  }
+  const F = new Int8Array(CWg * CHg);
+  for (let i = 0; i < F.length; i++) F[i] = Math.max(-127, Math.min(127, Math.round((Fq[i] / (Fw[i] + GC_W0)) * GC_Q)));
+  let bin = ""; for (let i = 0; i < F.length; i++) bin += String.fromCharCode(F[i] & 255);
+  const n = valid.length;
+  await kv.put("gr:gc", JSON.stringify({ ref: gx.ref, tg, n, C: GC_C, CW: CWg, CH: CHg, Q: GC_Q, f: btoa(bin) }), { expirationTtl: 3 * 3600 });
+  for (const k2 of ["raw", "gc", "n"]) st[k2] = Math.round(st[k2] * 1000) / 1000;
+  await kv.put("gc:st", JSON.stringify(st));
+  return n;
+}
+/* Gewicht des Faktors für ein Bild zur Zeit t (Messung zur Zeit tg): bis 90 Minuten danach voll, bis 3 Stunden auslaufend */
+export const gcW = (t, tg) => { const d = t - tg; return d <= 5400 ? 1 : Math.max(0, 1 - (d - 5400) / 5400); };
+let gcCache = null;
+async function gcGet(kv, ref) {
+  const raw = await kv.get("gr:gc");
+  if (!raw) return null;
+  if (gcCache && gcCache.raw === raw) return gcCache.g && gcCache.g.ref === ref ? gcCache.g : null;
+  const g = JSON.parse(raw);
+  g.F = Int8Array.from(atob(g.f), (c) => c.charCodeAt(0) << 24 >> 24);
+  gcCache = { raw, g };
+  return g.ref === ref ? g : null;
 }
 
 /* Feinheiten der Zugbahn (Blockgröße und Glättung des Felds in groben Zellen zu etwa 4,3 km) */
@@ -459,6 +540,7 @@ export async function snRun(env, h) {
     const sh = (x, y, e) => [bil(fld.U, x / C, y / C) * C * e, bil(fld.V, x / C, y / C) * C * e];
     if (Math.abs(ts - tc) <= 600 && t0 - ts < 1800) Object.assign(st, snGauges(b.R, useB ? b.R : a.R, obs, sh, tc - ts, t0 - ts));
     try { st.gb = await gbLearn(kv, obs); } catch (e) { st.gb = -1; }
+    try { st.gc = await gcRun(kv, obs); } catch (e) { st.gc = -1; console.warn("gcRun", e && e.message); }
   } catch (e) { st.gerr = String((e && e.message) || e).slice(0, 60); }
   const fr = snExtrapolate(b.R, b.has, fld), t = fr.map((_, k) => t0 + k * SN_STEP);
   let n = 0;
@@ -695,6 +777,10 @@ export async function ptServe(env, la, lo) {
   /* Schnee oder Regen am Ort: Temperatur von GeoSphere (INCA, höchstens 1 °C = Schnee) */
   try { const tt = gx && gx.t2 ? await getPk(kv, "gr:p:t:" + gx.t2, "t") : null; if (tt && tt.S) out.s = tt.S[y * W + x] ? 1 : 0; } catch (e) {}
   const rad = (lead) => 1.5 + 0.12 * Math.max(0, lead) / 60;
+  /* an den Regenmessern angeglichen (gcRun); ohne frischen Faktor wie bisher mit gbFactor */
+  let gc = null;
+  try { gc = gs ? await gcGet(kv, gx.ref) : null; } catch (e) {}
+  const gcL = gc ? bil(gc.F, x / gc.C, y / gc.C) / gc.Q : 0;
   const gsAt = (t) => {
     if (!gs) return null;
     let k = -1;
@@ -702,7 +788,7 @@ export async function ptServe(env, la, lo) {
     if (k < 0) return null;
     const f = (t - gs.t[k]) / (gs.t[k + 1] - gs.t[k]), A = around(gs.V[k], gs.has, x, y, rad(gs.t[k] - gx.ref)), B = around(gs.V[k + 1], gs.has, x, y, rad(gs.t[k + 1] - gx.ref));
     /* Menge an den Regenmessern nachgemessen (gbLearn), getrennt nach Schnee und Regen */
-    const q = out.s != null ? gbFactor(gb, out.s === 1, (t - gx.ref) / 60) : 1;
+    const q = gc ? Math.exp(gcL * gcW(t, gc.tg)) : out.s != null ? gbFactor(gb, out.s === 1, (t - gx.ref) / 60) : 1;
     if (!A || !B) { const z = A || B; return z ? { p: z.p, r: z.r * q } : null; }
     return { p: A.p * (1 - f) + B.p * f, r: (A.r * (1 - f) + B.r * f) * q };
   };
