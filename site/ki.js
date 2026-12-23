@@ -36,8 +36,6 @@ const ENM = [
   ["meteoswiss_icon_ch2_ensemble_mean", "MeteoSchweiz-Ensemble", 1.69, 1], ["dwd_icon_eu_eps_ensemble_mean", "DWD-ICON-EU-Ensemble", 1.82, 1],
   ["dwd_icon_eps_ensemble_mean", "DWD-ICON-Ensemble", 1.78], ["ncep_gefs025_ensemble_mean", "NOAA-Ensemble", 2.06],
   ["cmc_gem_geps_ensemble_mean", "Kanada-Ensemble", 2.04], ["ukmo_global_ensemble_mean_20km", "UK-Met-Office-Ensemble", 2.04]];
-/* Sonnenscheindauer liefern bei den Ensembles nur diese */
-const SUNE = new Set(["ecmwf_aifs_europe_ensemble_mean", "ecmwf_ifs_europe_ensemble_mean"]);
 const isEU = (la, lo) => la > 30 && la < 72 && lo > -25 && lo < 45;
 const pickM = (L, eu) => L.filter((x) => !x[3] || (x[3] === 1) === eu);
 const TOP = 8, LW = 28;
@@ -275,7 +273,8 @@ export async function bfKI(la, lo, h, kv) {
       if (L ? !(s && s.h) : pri[m] == null) continue;
       C.push({ m, A, hi: a, lo: b, s });
     }
-    if (!C.length) return;
+    /* ganz hinten liefert oft nur noch ein Modell Werte: dann lieber kein Tag */
+    if (!C.length || (far && C.length < 2)) return;
     const comb = (f, sk) => {
       let V = C.map((x) => ({ m: x.m, v: x[f] - (x.s ? x.s[sk][0] * (far ? 0.5 : 1) : 0), sd: x.s ? x.s[sk][1] : pri[x.m] })).sort((p, q) => p.sd - q.sd);
       if (!far) V = V.slice(0, TOP);
@@ -333,7 +332,6 @@ export async function bfKI(la, lo, h, kv) {
     /* Sonnenstunden: die 3 besten, je an die gemessene Sonnenscheindauer angeglichen */
     const ui = k <= 1 ? 0 : k <= 3 ? 1 : k <= 5 ? 2 : 3, SU = [], SQ = [];
     for (const m of ids) {
-      if (isE.has(m) && !SUNE.has(m)) continue;
       const x = sumOf("sunshine_duration", m);
       if (x == null) continue;
       const u = L && L.S[m] && L.S[m].u[ui];
