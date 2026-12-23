@@ -183,11 +183,29 @@ export async function kiLearn(h, kv, st, quick) {
   T.forEach((t, i) => { if (day[i] < today) { if (!by.has(day[i])) by.set(day[i], []); by.get(day[i]).push(i); } });
   const obT = U.map((u) => { const v = u <= now ? OT.get(u) : null; return v == null ? NaN : v; });
   const stat = (A) => { if (A.length < 8) return null; const b = Math.max(-4, Math.min(4, A.reduce((a, x) => a + x, 0) / (A.length + 4))); return [r2(b), r2(Math.sqrt(A.reduce((a, x) => a + (x - b) ** 2, 0) / A.length))]; };
-  const temp = (A) => {
+  const temp = (A, m, L) => {
     if (!A) return null;
     const eh = [], el = [];
-    for (const [d, ix] of by) { const o = OD.get(d); if (!o || o.n < full || ix.length < 23) continue; let a = -99, b = 99, ok = true; for (const i of ix) { const v = A[i]; if (v == null) { ok = false; break; } if (v > a) a = v; if (v < b) b = v; } if (ok) { eh.push(a - o.hi); el.push(b - o.lo); } }
-    const sh = stat(eh), sl = stat(el);
+    for (const [d, ix] of by) {
+      const o = OD.get(d);
+      if (!o || ix.length < 23 || (o.n < full && ob.per > 1)) continue;
+      /* Stunden mit Messung (für lückenhafte Flughäfen); Nachmittag 11 bis 17 Uhr, früher Morgen 3 bis 8 Uhr */
+      let a = -99, b = 99, ok = true, a2 = -99, oa = -99, b2 = 99, ob2 = 99, na = 0, nb = 0;
+      for (const i of ix) {
+        const v = A[i], q = obT[i];
+        if (v == null) { ok = false; break; }
+        if (v > a) a = v; if (v < b) b = v;
+        if (q !== q) continue;
+        if (v > a2) a2 = v; if (q > oa) oa = q; if (v < b2) b2 = v; if (q < ob2) ob2 = q;
+        if (hh[i] >= 11 && hh[i] <= 17) na++; else if (hh[i] >= 3 && hh[i] <= 8) nb++;
+      }
+      if (!ok) continue;
+      if (o.n >= full) { eh.push(a - o.hi); el.push(b - o.lo); } else { if (na >= 5) eh.push(a2 - oa); if (nb >= 4) el.push(b2 - ob2); }
+    }
+    let sh = stat(eh), sl = stat(el);
+    /* etwa jeder achte Flughafen meldet nicht rund um die Uhr: fehlt dadurch der Höchst- oder der Tiefstwert, gilt dort der übliche
+       Fehler auf der ganzen Welt, der andere wird gelernt */
+    if (ob.per === 1 && !sh !== !sl) { const p = priOf(m, L); if (p) { sh = sh || p.h; sl = sl || p.l; } }
     if (!sh || !sl) return null;
     /* je Tageszeit (Ortszeit), über 3 Stunden geglättet, vorsichtig bei wenigen Werten */
     const s = new Float64Array(24), c = new Float64Array(24); let n = 0;
@@ -204,7 +222,7 @@ export async function kiLearn(h, kv, st, quick) {
   const sun = (A) => { if (!A) return null; const X = []; let f = 0, o = 0; for (const [d, ix] of by) { const q = OD.get(d); if (!q || q.ns < full || ix.length < 23) continue; const v = dsum(A, ix); if (v == null) continue; X.push([v, q.so]); f += v; o += q.so; } if (X.length < 8) return null; const k = Math.max(0.15, Math.min(1.5, (o + 3600) / (f + 3600))); return [r2(k), r2(X.reduce((a, [v, q]) => a + Math.abs(v * k - q), 0) / X.length / 3600)]; };
   const S = {};
   const add = (HH, m) => {
-    const R = LD.map((d) => { const t = temp(HH["temperature_2m_previous_day" + d + "_" + m]), p = rain(HH["precipitation_previous_day" + d + "_" + m]); if (!t && p == null) return null; const o = t || {}; if (p != null) o.p = p; return o; });
+    const R = LD.map((d) => { const t = temp(HH["temperature_2m_previous_day" + d + "_" + m], m, d), p = rain(HH["precipitation_previous_day" + d + "_" + m]); if (!t && p == null) return null; const o = t || {}; if (p != null) o.p = p; return o; });
     const u = SL.map((d) => sun(HH["sunshine_duration_previous_day" + d + "_" + m]));
     if (R.some(Boolean) || u.some(Boolean)) S[m] = { d: R, u };
   };
@@ -214,7 +232,7 @@ export async function kiLearn(h, kv, st, quick) {
   /* WeatherNext 3 aus dem eigenen Archiv: Vorhersage, die am Tag d − L gemerkt wurde */
   if (W3 && Array.isArray(W3.S) && W3.S.length >= 8) {
     const M = new Map(W3.S.map((x) => [x.d, x]));
-    const R = LD.map((L) => temp(U.map((u, i) => { const x = M.get(dPlus(day[i], -L)); if (!x) return null; const v = x.T[Math.round((u - x.h0) / 3600)]; return v == null ? null : v / 10; })));
+    const R = LD.map((L) => temp(U.map((u, i) => { const x = M.get(dPlus(day[i], -L)); if (!x) return null; const v = x.T[Math.round((u - x.h0) / 3600)]; return v == null ? null : v / 10; }), WN3, L));
     if (R.some(Boolean)) S[WN3] = { d: R, u: [null, null, null, null] };
   }
   if (!Object.keys(S).length) return null;
@@ -238,7 +256,7 @@ export async function kiLearn(h, kv, st, quick) {
     }
   }
   const rz = dayX.length >= 24 ? r2(shiftOf(dayX, 0, 0.7, 0.33)) : 0, rh = hourX.length >= 500 ? r2(shiftOf(hourX, RH0, 0.4, 0.05)) : RH0;
-  return { at: Math.round(now), q: quick || !JE ? 1 : 0, rz, rh, st: { src: st.src, id: st.id, name: (await nmP) || st.name, la: st.la, lo: st.lo, h: st.h }, S, nd: [...OD.values()].filter((o) => o.n >= full).length };
+  return { at: Math.round(now), q: quick || !JE ? 1 : 0, rz, rh, st: { src: st.src, id: st.id, name: (await nmP) || st.name, la: st.la, lo: st.lo, h: st.h }, S, nd: [...OD.values()].filter((o) => o.n >= full || (ob.per === 1 && o.n >= 10)).length };
 }
 /* ============ Regenwahrscheinlichkeit (neu am 24.12.2026) ============
    Geprüft an 90 Tagen (25.9. bis 22.12.2026), 30 Stationen in Österreich und 41 Flughäfen weltweit, gelernt immer nur aus den
