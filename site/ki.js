@@ -1,4 +1,4 @@
-import { iemHist } from "./metar.js";
+import { iemHist, metarHist } from "./metar.js";
 import { elev } from "./verify.js";
 /* ============ KI-Vorhersage: alle Wettermodelle und Ensembles, selbstlernend zusammengesetzt (morgen bis Tag 16, weltweit) ============
    Neu gemacht am 23.12.2026. Für einen Ort:
@@ -157,6 +157,8 @@ async function obsPts(h, st, days) {
 /* Lernen für eine Station. quick: nur die Einzelmodelle (schnell, beim ersten Öffnen eines neuen Orts); die Ensembles
    dauern beim Archiv bis zu einer Minute und kommen kurz danach vom Minuten-Lauf dazu (kiTick) */
 export async function kiLearn(h, kv, st, quick) {
+  /* Flughafen: den Namen dazu holen (bekannt ist nur das Kürzel) */
+  const nmP = st.src === "mt" ? metarHist(h.tfetch, [st.id], 6, 8000).then((a) => (a[0] && a[0].name ? "Flughafen " + String(a[0].name).split(",")[0] : null)).catch(() => null) : null;
   const ob = await obsPts(h, st, LW + 1);
   if (!ob || !ob.pts.length) return null;
   const eu = isEU(st.la, st.lo), LD = [1, 2, 3, 4, 5, 6, 7], SL = [1, 2, 4, 6];
@@ -220,7 +222,7 @@ export async function kiLearn(h, kv, st, quick) {
     if (R.some(Boolean)) S[WN3] = { d: R, u: [null, null, null, null] };
   }
   if (!Object.keys(S).length) return null;
-  return { at: Math.round(now), q: quick || !JE ? 1 : 0, st: { src: st.src, id: st.id, name: st.name, la: st.la, lo: st.lo, h: st.h }, S, nd: [...OD.values()].filter((o) => o.n >= full).length };
+  return { at: Math.round(now), q: quick || !JE ? 1 : 0, st: { src: st.src, id: st.id, name: (await nmP) || st.name, la: st.la, lo: st.lo, h: st.h }, S, nd: [...OD.values()].filter((o) => o.n >= full).length };
 }
 const w3Key = (st) => "w3:" + (+st.la).toFixed(3) + ":" + (+st.lo).toFixed(3);
 /* Gelerntes je Messstation (kl6:<Quelle>:<Kennung>), 8 Tage */
@@ -231,7 +233,7 @@ async function kiUse(kv, k, st) {
   try {
     const U = JSON.parse((await kv.get("kl:us2")) || "{}"), now = Math.round(Date.now() / 1000), o = U[k];
     if (o && now - o.u < 3 * 3600) return;
-    U[k] = { u: now, st: { src: st.src, id: st.id, name: st.name, la: st.la, lo: st.lo, h: st.h } };
+    U[k] = { u: now, f: (o && o.f) || 0, st: { src: st.src, id: st.id, name: st.name, la: st.la, lo: st.lo, h: st.h } };
     for (const q of Object.keys(U)) if (now - U[q].u > 14 * 86400) delete U[q];
     await kv.put("kl:us2", JSON.stringify(U));
   } catch (e) {}
@@ -250,13 +252,15 @@ export async function kiTick(env, h) {
     const m = await kv.getWithMetadata("kl6:" + k, { type: "stream" });
     try { if (m.value) await m.value.cancel(); } catch (e) {}
     const md = m.metadata, age = md ? now - md.at : 1e9;
-    if (md && md.none) continue;
+    if ((md && md.none) || now - (U[k].f || 0) < 3600) continue;
     /* ohne Ensembles: höchstens jede Stunde ein neuer Versuch */
     if (age > (md && md.q ? (md.q > 1 ? 3600 : 0) : 12 * 3600)) { pick = k; break; }
   }
   if (!pick) return;
-  const L = await kiLearn(h, kv, U[pick].st, false);
-  if (!L) return;
+  let L = null;
+  try { L = await kiLearn(h, kv, U[pick].st, false); } catch (e) { console.warn("KI lernen", pick, e && e.message); }
+  /* nicht gelungen: diese Station eine Stunde auslassen, damit die anderen drankommen */
+  if (!L) { U[pick].f = Math.round(now); await kv.put("kl:us2", JSON.stringify(U)); return; }
   if (L.q) L.q = 2;
   await klPut(kv, pick, L);
 }
@@ -292,18 +296,19 @@ export async function bfKI(la, lo, h, kv) {
   const at2 = la.toFixed(2) + ":" + lo.toFixed(2), key = "ki5:" + at2;
   if (kv) { const c = await kv.get(key); if (c) return c; }
   const el = await elev(h, kv, la, lo).catch(() => null);
-  let ST = kv ? JSON.parse((await kv.get("kst:" + at2)) || "null") : null, L = null, st = null;
+  let ST = kv ? JSON.parse((await kv.get("kst:" + at2)) || "null") : null, L = null, st = null, fail = 0;
   if (!ST) { ST = await pickSt(h, kv, la, lo, el); if (kv && ST.length) await kv.put("kst:" + at2, JSON.stringify(ST), { expirationTtl: 2 * 86400 }); }
   for (const s of ST) {
     const k = s.src + ":" + s.id;
     let x = kv ? JSON.parse((await kv.get("kl6:" + k)) || "null") : null, bad = false;
     if (!x) {
-      try { x = await kiLearn(h, kv, s, true); } catch (e) { console.error("KI lernen", k, e && e.message); bad = true; }
+      try { x = await kiLearn(h, kv, s, true); } catch (e) { console.error("KI lernen", k, e && e.message); bad = true; fail = 1; }
       if (kv && !bad) await klPut(kv, k, x || { none: 1 });
     }
     if (x && !x.none) { L = x; st = s; if (kv) await kiUse(kv, k, s); break; }
-    /* Abfrage gescheitert (nicht: Station ohne Werte): nicht auch noch die nächste Station versuchen, das dauert zu lange */
-    if (bad) break;
+    /* Abfrage gescheitert (nicht: Station ohne Werte): nicht auch noch die nächste Station versuchen, das dauert zu lange; der
+       Minuten-Lauf holt es nach, das Ergebnis ohne Gelerntes hält nur 15 Minuten */
+    if (bad) { if (kv) await kiUse(kv, k, s); break; }
   }
   /* Wie nah ist die Station? 1 bis 1 km, 0 ab 8 km; 100 m Höhenunterschied zählen wie 2,5 km. Geprüft an 24 Orten, gelernt an der
      nächsten anderen Station (10 bis 70 km weg): die typischen Fehler gelten dort nur zu etwa einem Viertel (ganz abgezogen 3 bis
@@ -402,12 +407,12 @@ export async function bfKI(la, lo, h, kv) {
       row.p = r1((sp + ep) / (sw + epw)); row.pw = Math.round((en ? (pw0 + ewet / en) / 2 : pw0) * 100); row.sn = r1(ssn / sw);
     }
     /* Sonnenstunden: die 3 besten, je an die gemessene Sonnenscheindauer angeglichen */
-    const ui = k <= 1 ? 0 : k <= 3 ? 1 : k <= 5 ? 2 : 3, SU = [], SQ = [];
+    const ui = k <= 1 ? 0 : k <= 3 ? 1 : k <= 5 ? 2 : 3, SU = [];
     for (const m of ids) {
       const x = sumOf("sunshine_duration", m);
       if (x == null) continue;
       const u = L && L.S[m] && L.S[m].u[ui];
-      if (u) { SU.push([x * u[0], u[1]]); SQ.push(u[0]); } else if (!isE.has(m)) SU.push([x, 99]);
+      if (u) SU.push([x * u[0], u[1]]); else if (!isE.has(m)) SU.push([x, 99]);
     }
     let dl = null; for (const q of ["daylight_duration"].concat(detI.map((m) => "daylight_duration_" + m))) if (DD[q] && DD[q][k] != null) { dl = +DD[q][k]; break; }
     if (SU.length) {
@@ -418,19 +423,19 @@ export async function bfKI(la, lo, h, kv) {
       row.sd = Math.round(v);
     }
     /* Wetter-Symbol: nass aus den Codes der Modelle; trocken nach dem Anteil Sonne am Tageslicht (wie in der App für heute und
-       morgen), wenn die Sonnenstunden an der Messung geprüft sind, sonst das meistgewichtete Modell */
+       morgen; der Code eines Tages ist sonst immer der schlechteste der 24 Stunden, z. B. „bedeckt“ bei 8 von 9 Sonnenstunden) */
     if (Object.keys(codes).length) {
       const wetC = Object.keys(codes).filter((c) => +c >= 51), dryC = Object.keys(codes).filter((c) => +c < 51), pick = (Q) => Q.sort((a, b) => codes[b] - codes[a] || b - a)[0];
       const wet = row.pw >= 50 && wetC.length, c = wet ? pick(wetC) : dryC.length ? pick(dryC) : pick(Object.keys(codes));
       if (c != null) row.c = +c;
-      if (!wet && row.c < 51 && SQ.length && dl > 0 && row.sd != null) { const f = row.sd / dl; if (!((row.c === 45 || row.c === 48) && f < 0.2)) row.c = f >= 0.75 ? 0 : f >= 0.5 ? 1 : f >= 0.2 ? 2 : 3; }
+      if (!wet && row.c < 51 && dl > 0 && row.sd != null) { const f = row.sd / dl; if (!((row.c === 45 || row.c === 48) && f < 0.2)) row.c = f >= 0.75 ? 0 : f >= 0.5 ? 1 : f >= 0.2 ? 2 : 3; }
     }
     days.push(row);
   });
   const out = JSON.stringify({
     at: Math.round(Date.now() / 1000), days, T: curve.length ? { t: curve[0][0], v: curve.map((x) => x[1]) } : null,
     m: [...used].filter((m) => !isE.has(m)).map((m) => nm[m]), e: [...used].filter((m) => isE.has(m)).map((m) => nm[m]),
-    st: st ? { name: st.name, d: r1(st.d) } : null, nd: L ? L.nd : 0, q: L && L.q === 1 ? 1 : 0 });
-  if (kv) await kv.put(key, out, { expirationTtl: L && L.q === 1 ? 900 : 3 * 3600 });
+    st: st ? { name: L.st.name, d: r1(st.d) } : null, nd: L ? L.nd : 0, q: fail || (L && L.q === 1) ? 1 : 0 });
+  if (kv) await kv.put(key, out, { expirationTtl: fail || (L && L.q === 1) ? 900 : 3 * 3600 });
   return out;
 }
