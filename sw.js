@@ -1,8 +1,14 @@
 /* Service Worker: App sofort aus dem Speicher starten, offline verfügbar halten, Wetter-Benachrichtigungen anzeigen.
    Startseite: kommt aus dem Speicher (kein Warten auf das Netz); kurz danach wird im Hintergrund nachgesehen, ob es eine neuere
    gibt, die dann beim nächsten Start gilt. Die App selbst sucht zusätzlich nach Updates (version.json) und lädt mit ?u=… neu:
-   solche Aufrufe gehen immer ins Netz. Schriften, Symbole und die Kartenbibliothek (feste Versionen): zuerst aus dem Speicher. */
-const APP="wetter-app-1",LIB="wetter-lib-1";
+   solche Aufrufe gehen immer ins Netz. Schriften, Symbole und die Kartenbibliothek (feste Versionen): zuerst aus dem Speicher.
+   Wetterdaten und Radarbilder vom eigenen Server (/om, /bf, /op, /gr, /gm, /tp …) gehen den Service Worker nichts an. Bis
+   23.12.2026 merkte er sich auch die: jedes Radarbild blieb für immer am Gerät, und ohne Netz kam für einen Ort die zuletzt
+   geholte Vorhersage irgendeines anderen Orts (gemerkt wurde ohne den Zusatz nach dem „?“). Der neue Name wetter-app-2 sorgt
+   dafür, dass der alte Speicher ganz gelöscht wird (siehe activate). */
+const APP="wetter-app-2",LIB="wetter-lib-1";
+/* eigene feste Dateien, die auch ohne Netz da sein sollen; alles andere holt der Browser direkt */
+const OWN=/^(borders\.json|hdf5\.min\.js|radar-at\.js|warn\/[a-z]+\.json)$/;
 const LIBS=/^https:\/\/(unpkg\.com\/leaflet@1\.9\.4\/|cdnjs\.cloudflare\.com\/ajax\/libs\/leaflet\/1\.9\.4\/)/;
 const STATIC=/\/(fonts\/[\w.-]+\.woff2|icons\/[\w.-]+\.png|manifest\.webmanifest)$/;
 const SCOPE=self.registration.scope,BASE=new URL(SCOPE).pathname;
@@ -47,8 +53,17 @@ self.addEventListener("install",e=>{
   await self.skipWaiting();
  })());
 });
+/* Aufräumen: fremde Speicher ganz löschen, im eigenen alles, was nicht zur App gehört. Läuft nach einem Update und bei jedem
+   Start im Hintergrund, damit sich nie wieder etwas ansammeln kann. */
+async function tidy(){
+ try{
+  for(const k of await caches.keys())if(k!==APP&&k!==LIB)await caches.delete(k);
+  const c=await caches.open(APP);
+  for(const q of await c.keys()){const u=new URL(q.url);if(u.href!==SCOPE&&!OWN.test(u.pathname.slice(BASE.length)))await c.delete(q)}
+ }catch(x){}
+}
 self.addEventListener("activate",e=>{
- e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==APP&&k!==LIB).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+ e.waitUntil(tidy().then(()=>self.clients.claim()));
 });
 /* zuerst aus dem Speicher, sonst aus dem Netz und merken */
 async function cacheFirst(r){
@@ -78,7 +93,7 @@ async function shell(e,u){
  if(!/[?&]u=/.test(u.search)){
   const m=await caches.match(SCOPE);
   if(m){
-   later(e,new Promise(r=>setTimeout(r,2500)).then(()=>update()).catch(()=>{}));
+   later(e,new Promise(r=>setTimeout(r,2500)).then(()=>update()).catch(()=>{}).then(tidy));
    return m;
   }
  }
@@ -92,15 +107,14 @@ self.addEventListener("fetch",e=>{
  if(u.origin!==location.origin){if(LIBS.test(r.url))e.respondWith(cacheFirst(r));return}
  if(!u.pathname.startsWith(BASE))return;
  const path=u.pathname.slice(BASE.length);
- /* Update-Suche und der Service Worker selbst: immer aus dem Netz */
- if(path==="version.json"||path==="sw.js"||path==="login"||path==="login.html"||path==="login.js"||path==="api"||path.startsWith("api/"))return;
  if(path===""||path==="index.html"){
   if(r.mode==="navigate")e.respondWith(shell(e,u));
   else e.respondWith(netFirst(e,r,SCOPE));
   return;
  }
  if(STATIC.test(u.pathname)){e.respondWith(cacheFirst(r));return}
- e.respondWith(netFirst(e,r,u.origin+u.pathname));
+ /* Wetterdaten, Radarbilder, Anmeldung, Update-Suche: direkt aus dem Netz */
+ if(OWN.test(path))e.respondWith(netFirst(e,r,u.origin+u.pathname));
 });
 self.addEventListener("push",e=>{
  let d={};try{d=e.data?e.data.json():{}}catch(x){d={body:e.data?e.data.text():""}}

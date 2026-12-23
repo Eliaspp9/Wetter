@@ -22,7 +22,7 @@ export async function metarHist(tf, ids, hours, ms = 15000) {
    ohne Anmeldung; geprüft am 23.12.2026 an 42 Flughäfen auf allen Kontinenten: 4 Wochen in unter 1 Sekunde, aktuell bis auf wenige
    Minuten). aviationweather.gov hat nur 7 Tage. Kennung: in den USA ohne das K am Anfang.
    Ergebnis: Map ICAO → {T: Map(Stunde → °C, Meldung höchstens 20 Minuten daneben), W: Map(Stunde → km/h), N: Map(Stunde, die mit
-   diesem Zeitpunkt endet → 1/0: Niederschlag gemeldet), P: Map(ebenso → mm) oder null}. Mengen stehen nur in Meldungen aus den USA
+   diesem Zeitpunkt endet → Zahl der Meldungen mit Niederschlag, 0: trocken), P: Map(ebenso → mm) oder null}. Mengen stehen nur in Meldungen aus den USA
    (sonst steht überall 0, das heißt dort nicht „trocken“). */
 let iemAt = 0;
 export async function iemHist(tf, icao, days, ms = 25000) {
@@ -52,7 +52,7 @@ export async function iemHist(tf, icao, days, ms = 25000) {
     const hr = Math.round(t / 3600) * 3600, he = Math.ceil(t / 3600) * 3600, dt = Math.abs(hr - t);
     if (dt <= 1200 && c[2] !== "" && isFinite(+c[2]) && dt < (best.has(k + hr) ? best.get(k + hr) : 9999)) { best.set(k + hr, dt); o.T.set(hr, +c[2]); if (c[3] !== "" && isFinite(+c[3])) o.W.set(hr, +c[3] * 1.852); }
     const wet = /(^|\s)[-+]?(SH|TS|FZ|BL|DR)*(RA|DZ|SN|SG|PL|GR|GS|UP)/.test(c.slice(5).join(" ")) ? 1 : 0;
-    o.N.set(he, Math.max(o.N.get(he) || 0, wet));
+    o.N.set(he, (o.N.get(he) || 0) + wet);
     if (o.P && c[4] !== "" && isFinite(+c[4])) o.P.set(he, Math.max(o.P.get(he) || 0, +c[4]));
   }
   return out;

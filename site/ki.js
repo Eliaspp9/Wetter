@@ -1,6 +1,7 @@
 import { iemHist, metarHist } from "./metar.js";
 import { elev } from "./verify.js";
 import { dwdNear, dwdRows, inDE } from "./dwdst.js";
+import { brGet, brPut } from "./vor.js";
 /* ============ KI-Vorhersage: alle Wettermodelle und Ensembles, selbstlernend zusammengesetzt (morgen bis Tag 16, weltweit) ============
    Neu gemacht am 23.12.2026. Für einen Ort:
    1. Vorhersage von 13 Einzelmodellen (die weltweiten, die 2-km-Modelle für Mitteleuropa, die KI-Modelle AIFS und AICON) und
@@ -130,7 +131,8 @@ async function pickSt(h, kv, la, lo, el) {
   const dh = (o) => (el == null || o.h == null ? 0 : Math.abs(o.h - el)), sc = (o) => o.d + dh(o) / 10 + (o.src === "mt" ? 5 : 0), near = L.filter((o) => dh(o) <= 500);
   return (near.length ? near : L.filter((o) => o.d <= 15)).sort((p, q) => sc(p) - sc(q)).slice(0, 3);
 }
-/* Messwerte der Station: {pts: [{t (Ende), T, R (mm), S (Sonne in Sekunden)}], per: Werte je Stunde} */
+/* Messwerte der Station: {pts: [{t (Ende), T, R (mm), N (Meldungen mit Niederschlag, wenn es keine Mengen gibt), S (Sonne in
+   Sekunden)}], per: Werte je Stunde} */
 async function obsPts(h, st, days) {
   const end = new Date(Math.floor(Date.now() / 3600000) * 3600000), start = new Date(end.getTime() - days * 86400000), iso = (d) => d.toISOString().slice(0, 16);
   if (st.src === "at") {
@@ -144,7 +146,7 @@ async function obsPts(h, st, days) {
   }
   const o = (await iemHist(h.tfetch, [st.id], days)).get(st.id);
   if (!o || o.T.size < 200) return null;
-  return { pts: [...new Set([...o.T.keys(), ...(o.P ? o.P.keys() : [])])].sort((a, b) => a - b).map((t) => ({ t, T: o.T.has(t) ? o.T.get(t) : null, R: o.P && o.P.has(t) ? o.P.get(t) : null, S: null })), per: 1 };
+  return { pts: [...new Set([...o.T.keys(), ...o.N.keys(), ...(o.P ? o.P.keys() : [])])].sort((a, b) => a - b).map((t) => ({ t, T: o.T.has(t) ? o.T.get(t) : null, R: o.P && o.P.has(t) ? o.P.get(t) : null, N: !o.P && o.N.has(t) ? o.N.get(t) : null, S: null })), per: 1 };
 }
 
 /* Lernen für eine Station. quick: nur die Einzelmodelle (schnell, beim ersten Öffnen eines neuen Orts); die Ensembles
@@ -167,13 +169,14 @@ export async function kiLearn(h, kv, st, quick) {
   const U = T.map((t) => Date.parse(t + "Z") / 1000 - off), day = T.map((t) => t.slice(0, 10)), hh = T.map((t) => +t.slice(11, 13));
   const today = new Date((now + off) * 1000).toISOString().slice(0, 10);
   /* Messung: Temperatur zur vollen Stunde; Höchst- und Tiefstwert, Regen und Sonne je Ortstag (vollständig: mindestens 90 %) */
-  const OT = new Map(), OD = new Map();
+  const OT = new Map(), OD = new Map(), OH = new Map();
   for (const p of ob.pts) {
     if (p.T != null && p.t % 3600 === 0) OT.set(p.t, p.T);
     const d1 = new Date((p.t + off - (ob.per === 6 ? 300 : 1800)) * 1000).toISOString().slice(0, 10), hr = Math.ceil(p.t / 3600) * 3600, d2 = new Date((hr + off) * 1000).toISOString().slice(0, 10);
-    const get2 = (d) => { let o = OD.get(d); if (!o) OD.set(d, (o = { hi: -99, lo: 99, n: 0, rr: 0, nr: 0, so: 0, ns: 0 })); return o; };
+    const get2 = (d) => { let o = OD.get(d); if (!o) OD.set(d, (o = { hi: -99, lo: 99, n: 0, rr: 0, nr: 0, nw: 0, nn: 0, so: 0, ns: 0 })); return o; };
     if (p.T != null) { const o = get2(d1); o.hi = Math.max(o.hi, p.T); o.lo = Math.min(o.lo, p.T); o.n++; }
-    if (p.R != null) { const o = get2(d2); o.rr += +p.R; o.nr++; }
+    if (p.R != null) { const o = get2(d2), q = OH.get(hr) || [0, 0]; o.rr += +p.R; o.nr++; q[0] += +p.R; q[1]++; OH.set(hr, q); }
+    else if (p.N != null) { const o = get2(d2); o.nw += p.N; o.nn++; OH.set(hr, [p.N, ob.per]); }
     if (p.S != null) { const o = get2(d2); o.so += +p.S; o.ns++; }
   }
   const full = 24 * ob.per * 0.9, by = new Map();
@@ -215,11 +218,63 @@ export async function kiLearn(h, kv, st, quick) {
     if (R.some(Boolean)) S[WN3] = { d: R, u: [null, null, null, null] };
   }
   if (!Object.keys(S).length) return null;
-  return { at: Math.round(now), q: quick || !JE ? 1 : 0, st: { src: st.src, id: st.id, name: (await nmP) || st.name, la: st.la, lo: st.lo, h: st.h }, S, nd: [...OD.values()].filter((o) => o.n >= full).length };
+  /* Regenwahrscheinlichkeit: wie stark die Modelle hier zu oft oder zu selten Regen sagen (siehe „Regenwahrscheinlichkeit“ unten) */
+  const PW = D.map((m) => [1, 2, 3].map((d) => H["precipitation_previous_day" + d + "_" + m] || null)), dayX = [], hourX = [];
+  for (const L of [0, 1, 2]) {
+    const A = PW.map((x) => x[L]).filter(Boolean);
+    if (A.length < 4) continue;
+    for (const [d, ix] of by) {
+      const o = OD.get(d);
+      if (!o || ix.length < 23 || (o.nr < full && o.nn < 20)) continue;
+      const V = A.map((a) => dsum(a, ix)).filter((v) => v != null);
+      if (V.length >= 4) dayX.push([lgt(V.reduce((a, v) => a + softW(v), 0) / V.length), (o.nr >= full ? o.rr >= 0.2 : o.nw >= 2) ? 1 : 0]);
+    }
+    for (let i = 1; i + 1 < T.length; i++) {
+      const o = U[i] <= now ? OH.get(U[i]) : null;
+      if (!o || o[1] < ob.per) continue;
+      let s = 0, n = 0;
+      for (const a of A) { if (a[i] == null || a[i - 1] == null || a[i + 1] == null) continue; n++; s += ((a[i] >= 0.1 ? 1 : 0) + ((a[i - 1] >= 0.1 ? 1 : 0) + (a[i + 1] >= 0.1 ? 1 : 0)) / 2) / 2; }
+      if (n >= 4) hourX.push([lgt(s / n), o[0] >= 0.1 ? 1 : 0]);
+    }
+  }
+  const rz = dayX.length >= 24 ? r2(shiftOf(dayX, 0, 0.7, 0.33)) : 0, rh = hourX.length >= 500 ? r2(shiftOf(hourX, RH0, 0.4, 0.05)) : RH0;
+  return { at: Math.round(now), q: quick || !JE ? 1 : 0, rz, rh, st: { src: st.src, id: st.id, name: (await nmP) || st.name, la: st.la, lo: st.lo, h: st.h }, S, nd: [...OD.values()].filter((o) => o.n >= full).length };
+}
+/* ============ Regenwahrscheinlichkeit (neu am 24.12.2026) ============
+   Geprüft an 90 Tagen (25.9. bis 22.12.2026), 30 Stationen in Österreich und 41 Flughäfen weltweit, gelernt immer nur aus den
+   Tagen davor. Fehlermaß: Brier (mittleres Quadrat aus Wahrscheinlichkeit minus eingetroffen ja/nein).
+   Je Stunde: Anteil der Ensemble-Läufe mit mindestens 0,1 mm (/bf/pp). Der ist überall viel zu hoch: Stand dort 65 bis 70 %, hat
+   es nur in 31 bis 45 % der Fälle geregnet. Eine feste Verschiebung (RH0 im Logit) macht das fast genau richtig: für morgen
+   Österreich 0,049 statt 0,060, weltweit 0,062 statt 0,071, bei 3 und 5 Tagen ebenso; an der Station vorsichtig nachgelernt (rh)
+   weltweit 0,057, in Österreich gleich gut.
+   Je Tag (mindestens 0,2 mm): bisher die höchste Stunde der Ensembles. Ab Tag 3 viel zu niedrig (in unsicheren Fällen im Schnitt
+   34 %, geregnet hat es an rund 50 % solcher Tage), weil jeder Lauf den Regen zu einer anderen Stunde bringt. Jetzt aus den
+   Tagessummen der Einzelmodelle, mit weicher Schwelle statt „ab 0,5 mm ja, sonst nein“ (softW), an der Station nachgelernt (rz):
+   über 7 Tage Österreich 6 %, weltweit 11 % kleinerer Fehler. RSC dämpft: weltweit waren die Prozente ab Tag 3, in Österreich ab
+   Tag 7 etwas zu sicher.
+   Ab Tag 8 sagen einzelne Modelle fast nichts mehr (24 Läufe geprüft: Fehler 0,26 bis 0,31, die bloße Häufigkeit der letzten
+   Wochen 0,23 bis 0,29): dort zählen nur noch die rund 100 Läufe der Ensembles, ohne sie die Modelle stark gedämpft. */
+const RH0 = -1.1, RSC = [1, 1, 1, 0.95, 0.95, 0.95, 0.9, 0.8];
+const lgt = (p) => { const q = Math.max(0.01, Math.min(0.99, p)); return Math.log(q / (1 - q)); }, sig = (z) => 1 / (1 + Math.exp(-z));
+const softW = (x) => (x > 0 ? 1 / (1 + Math.pow(0.5 / x, 1.5)) : 0);
+/* Verschiebung z, sodass sig(x + z) am besten zu nass/trocken passt; vorsichtig: Vorwissen z0 mit Breite tau, jeder Wert zählt w
+   (Stunden und Vorläufe hängen stark zusammen). X: [[Logit, 1/0]] */
+function shiftOf(X, z0, tau, w) {
+  let z = z0;
+  for (let k = 0; k < 10; k++) {
+    let g = -(z - z0) / (tau * tau), h = 1 / (tau * tau);
+    for (const [x, y] of X) { const p = sig(x + z); g += w * (y - p); h += w * p * (1 - p); }
+    const d = Math.max(-1, Math.min(1, g / h));
+    z += d;
+    if (Math.abs(d) < 1e-3) break;
+  }
+  return z;
 }
 const w3Key = (st) => "w3:" + (+st.la).toFixed(3) + ":" + (+st.lo).toFixed(3);
-/* Gelerntes je Messstation (kl6:<Quelle>:<Kennung>), 8 Tage */
-const klPut = (kv, k, L) => kv.put("kl6:" + k, JSON.stringify(L), { expirationTtl: L.none ? 3 * 3600 : 8 * 86400, metadata: { at: L.at || Math.round(Date.now() / 1000), q: L.q || 0, none: L.none ? 1 : 0 } });
+/* Gelerntes je Messstation (kl6:<Quelle>:<Kennung>), 8 Tage. v: Fassung; hat sich das Lernen geändert, lernt der Minuten-Lauf
+   neu, bis dahin gilt das bisher Gelernte weiter */
+const KLV = 2;
+const klPut = (kv, k, L) => kv.put("kl6:" + k, JSON.stringify(L), { expirationTtl: L.none ? 3 * 3600 : 8 * 86400, metadata: { at: L.at || Math.round(Date.now() / 1000), q: L.q || 0, none: L.none ? 1 : 0, v: KLV } });
 
 /* Verzeichnis der benutzten Stationen (für den Minuten-Lauf) */
 async function kiUse(kv, k, st) {
@@ -244,7 +299,7 @@ export async function kiTick(env, h) {
   for (const k of K) {
     const m = await kv.getWithMetadata("kl6:" + k, { type: "stream" });
     try { if (m.value) await m.value.cancel(); } catch (e) {}
-    const md = m.metadata, age = md ? now - md.at : 1e9;
+    const md = m.metadata, age = md && (md.none || md.v === KLV) ? now - md.at : 1e9;
     if ((md && md.none) || now - (U[k].f || 0) < 3600) continue;
     /* ohne Ensembles: höchstens jede Stunde ein neuer Versuch */
     if (age > (md && md.q ? (md.q > 1 ? 3600 : 0) : 12 * 3600)) { pick = k; break; }
@@ -284,10 +339,11 @@ async function w3Snap(kv, h, ST) {
   }
 }
 
-export async function bfKI(la, lo, h, kv) {
+/* neu: auf jeden Fall neu rechnen (Vorrechnen, siehe site/vor.js) */
+export async function bfKI(la, lo, h, kv, neu) {
   /* Vorhersage je Ort (1 km), Gelerntes je Messstation */
-  const at2 = la.toFixed(2) + ":" + lo.toFixed(2), key = "ki5:" + at2;
-  if (kv) { const c = await kv.get(key); if (c) return c; }
+  const at2 = la.toFixed(2) + ":" + lo.toFixed(2), key = "ki6:" + at2;
+  if (kv && !neu) { const c = await brGet(kv, key, 6 * 3600); if (c) return c; }
   const el = await elev(h, kv, la, lo).catch(() => null);
   let ST = kv ? JSON.parse((await kv.get("kst:" + at2)) || "null") : null, L = null, st = null, fail = 0;
   if (!ST) { ST = await pickSt(h, kv, la, lo, el); if (kv && ST.length) await kv.put("kst:" + at2, JSON.stringify(ST), { expirationTtl: 2 * 86400 }); }
@@ -370,34 +426,40 @@ export async function bfKI(la, lo, h, kv) {
       ix.forEach((i, q) => { const u = (Z[q] - mid) / hf; curve.push([T[i], r1(Math.max(vl, Math.min(vh, u >= 0 ? Z[q] + (vh - mx) * Math.min(1, u) ** 3 : Z[q] + (vl - mn) * Math.min(1, -u) ** 3)))]); });
     }
     row.hi = r1(vh); row.lo = r1(vl); row.s = r1((hi.s + lo2.s) / 2); row.n = hi.n;
-    /* Niederschlag aus den Einzelmodellen: Menge gewichtet nach dem mittleren Mengenfehler, Wahrscheinlichkeit = gewichteter
-       Anteil der Modelle ab 0,5 mm (zur Hälfte mit dem Anteil der Ensemble-Läufe gemischt) */
-    let sw = 0, sp = 0, swet = 0, ssn = 0, np = 0;
+    /* Niederschlag aus den Einzelmodellen: Menge gewichtet nach dem mittleren Mengenfehler; Wahrscheinlichkeit siehe „Regenwahrscheinlichkeit“ oben */
+    let sw = 0, sp = 0, ssn = 0, np = 0;
+    const WQ = [];
     const anyP = L && detI.some((m) => L.S[m] && L.S[m].d[lead - 1] && L.S[m].d[lead - 1].p != null);
     const codes = {}, sumOf = (v, m) => { const A = ser(v, m); if (!A) return null; let a = 0; for (const i of ix) { if (A[i] == null) return null; a += A[i]; } return a; };
     for (const m of detI) {
       const p = sumOf("precipitation", m);
       if (p == null) continue;
+      WQ.push(softW(p));
       const s = L && L.S[m] && L.S[m].d[lead - 1], pm = s && s.p != null ? s.p : null;
       /* mit Gelerntem zählt nur, was geprüft ist (misst die Station keinen Regen: alle gleich) */
       if (anyP && pm == null && !far) continue;
       let w = pm != null ? 1 / (pm + 0.5) ** 2 : anyP ? 0.15 : 1;
       if (far) w = Math.sqrt(w);
-      sw += w; sp += w * p; np++; if (p >= 0.5) swet += w;
+      sw += w; sp += w * p; np++;
       const sn = sumOf("snowfall", m); if (sn != null) ssn += w * sn;
       const c = DD["weather_code_" + m] && DD["weather_code_" + m][k]; if (c != null) codes[c] = (codes[c] || 0) + w;
     }
-    /* Ensembles: Anteil der Läufe ab 0,5 mm; ab Tag 8 auch ihre Menge */
+    /* Ensembles ab Tag 8: ihre Menge und der Anteil der Läufe mit Regen */
     let ep = 0, epw = 0, en = 0, ewet = 0;
-    if (k >= 2 && sw) for (const em of Object.keys(EN)) {
+    if (far && sw) for (const em of Object.keys(EN)) {
       const P2 = ensDay(EN[em], "p", date);
       if (P2.length < 5) continue;
-      if (far) { const w = (sw / Math.max(1, np)) * 1.5; ep += w * (P2.reduce((a, x) => a + x, 0) / P2.length); epw += w; }
-      ewet += P2.filter((x) => x >= 0.5).length; en += P2.length;
+      const w = (sw / Math.max(1, np)) * 1.5; ep += w * (P2.reduce((a, x) => a + x, 0) / P2.length); epw += w;
+      ewet += P2.reduce((a, x) => a + softW(x), 0); en += P2.length;
     }
     if (sw) {
-      const pw0 = swet / sw;
-      row.p = r1((sp + ep) / (sw + epw)); row.pw = Math.round((en ? (pw0 + ewet / en) / 2 : pw0) * 100); row.sn = r1(ssn / sw);
+      const pw0 = WQ.reduce((a, x) => a + x, 0) / WQ.length;
+      row.p = r1((sp + ep) / (sw + epw)); row.sn = r1(ssn / sw);
+      let z = lgt(pw0);
+      if (!far) z = z * RSC[k] + (L && L.rz ? L.rz * sh * 0.93 ** (lead - 1) : 0);
+      else if (en >= 20) z = 0.8 * lgt(ewet / en);
+      else { const Q = days.slice(1, 8).map((x) => x.pw).filter((x) => x != null), c = Q.length ? lgt(Q.reduce((a, x) => a + x, 0) / Q.length / 100) : 0; z = c + (z - c) * 0.4; }
+      row.pw = Math.round(100 * sig(z));
     }
     /* Sonnenstunden: die 3 besten, je an die gemessene Sonnenscheindauer angeglichen */
     const ui = k <= 1 ? 0 : k <= 3 ? 1 : k <= 5 ? 2 : 3, SU = [];
@@ -428,7 +490,7 @@ export async function bfKI(la, lo, h, kv) {
   const out = JSON.stringify({
     at: Math.round(Date.now() / 1000), days, T: curve.length ? { t: curve[0][0], v: curve.map((x) => x[1]) } : null,
     m: [...used].filter((m) => !isE.has(m)).map((m) => nm[m]), e: [...used].filter((m) => isE.has(m)).map((m) => nm[m]),
-    st: st ? { name: L.st.name, d: r1(st.d) } : null, nd: L ? L.nd : 0, q: fail || (L && L.q === 1) ? 1 : 0 });
-  if (kv) await kv.put(key, out, { expirationTtl: fail || (L && L.q === 1) ? 900 : 3 * 3600 });
+    rh: r2(RH0 + (L && L.rh != null ? (L.rh - RH0) * sh : 0)), st: st ? { name: L.st.name, d: r1(st.d) } : null, nd: L ? L.nd : 0, q: fail || (L && L.q === 1) ? 1 : 0 });
+  if (kv) await brPut(kv, key, out, { p: { la, lo }, q: fail || (L && L.q === 1) ? 1 : 0 }, neu);
   return out;
 }

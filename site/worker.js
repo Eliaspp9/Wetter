@@ -9,6 +9,7 @@ import { snRun, skRun, ptServe, gcFirst, gcTick } from "./nowcast.js";
 import { opDecode, opRender, pngEncode } from "./opera.js";
 import { dwdTouches, dwdMerge } from "./dwdtile.js";
 import { bfKI, kiTick } from "./ki.js";
+import { brGet, brPut, brTick } from "./vor.js";
 import { bfSnow } from "./snow.js";
 import { plServe, plEnsure } from "./places.js";
 import { bfNow, bfVf, elev } from "./verify.js";
@@ -889,7 +890,18 @@ async function dwdObs(env, la, lo, el) {
   const ob = (await dwdRows({ tfetch }, st, end - 49 * 3600, end)).filter((x) => x.T != null).map((x) => ({ t: x.t, T: x.T, W: x.W, R: x.R != null ? x.R >= 0.1 : null, C: x.C }));
   return ob.length >= 20 ? [{ id: "DWD " + st.name, la: st.la, lo: st.lo, h: st.h, d: st.d, ob }] : [];
 }
-async function bfSK(la, lo, models, g, env, laX, loX) {
+/* gemerkte Antwort, wenn es eine gibt (site/vor.js). p: {x, y (Ort auf 0,01°), m (Modelle), g (1: mit GeoSphere 1 km)};
+   neu: vom Minuten-Lauf, auf jeden Fall rechnen */
+async function bfSK(p, env, neu) {
+  const kv = env.GM, key = "sk1:" + p.x.toFixed(2) + ":" + p.y.toFixed(2) + ":" + (await sha(p.m.join(",") + "|" + p.g)).slice(0, 10);
+  if (kv && !neu) { const c = await brGet(kv, key, 12 * 3600); if (c) return new Response(c, { headers: BF_HDR }); }
+  const r = await bfSK1(Math.round(p.x * 20) / 20, Math.round(p.y * 20) / 20, p.m, !!p.g, env, p.x, p.y), t = await r.text();
+  if (r.status !== 200) { if (neu) throw new Error(t.slice(0, 80)); return new Response(t, { status: r.status, headers: BF_HDR }); }
+  /* ohne eine einzige Messung (Abfragen gescheitert oder keine Station weit und breit): nur kurz merken */
+  if (kv) await brPut(kv, key, t, { p, q: JSON.parse(t).n === 0 ? 1 : 0 }, neu);
+  return new Response(t, { headers: BF_HDR });
+}
+async function bfSK1(la, lo, models, g, env, laX, loX) {
   const SK_KV = env && env.GM;
   /* Höhe des Orts (für die Auswahl von Stationen in ähnlicher Höhe) und die zusätzlichen Stationen gleich mit anfragen */
   const elP = tfetch("https://api.open-meteo.com/v1/elevation?latitude=" + la.toFixed(4) + "&longitude=" + lo.toFixed(4), 8000).then((x) => (x.ok ? x.json() : null)).then((x) => (x && Array.isArray(x.elevation) ? +x.elevation[0] : null)).catch(() => null);
@@ -1165,13 +1177,14 @@ async function omServe(req, env, url) {
 /* ============ Trefferquote des Radars am Ort (Österreich) ============
    Nächste Wetterstation von GeoSphere (TAWES, bis 20 km) gegen das Radar (INCA, 1 km) genau an der Station, Stunde für
    Stunde über die letzten 7 Tage: wie oft „Regen ja/nein“ stimmt (ab 0,1 mm) und Verhältnis der Mengen. 6 Stunden gemerkt. */
-async function bfRQ(la, lo, env) {
+async function bfRQ(la, lo, env, ctx) {
   const key = "rq:" + la.toFixed(2) + ":" + lo.toFixed(2);
   const HQ = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=3600" };
   let old = null;
   if (env.GM) { const c = await env.GM.get(key); if (c) { try { old = JSON.parse(c); } catch (e) {} if (old && !(Date.now() / 1000 - (old.at || Infinity) > 6 * 3600)) return new Response(c, { headers: HQ }); } }
-  /* antwortet GeoSphere nicht (22.12.2026 zweimal am Abend): das letzte Ergebnis, bis 2 Tage alt */
-  try { return new Response(await bfRQ1(la, lo, env, key), { headers: HQ }); } catch (e) { if (old) return new Response(JSON.stringify(old), { headers: HQ }); throw e; }
+  /* älter als 6 Stunden (bis 2 Tage): gleich zeigen und im Hintergrund erneuern (dauerte sonst 2 bis 25 Sekunden) */
+  if (old && ctx) { ctx.waitUntil(bfRQ1(la, lo, env, key).catch((e) => console.warn("bfRQ", e && e.message))); return new Response(JSON.stringify(old), { headers: { ...HQ, "Cache-Control": "private, max-age=300" } }); }
+  return new Response(await bfRQ1(la, lo, env, key), { headers: HQ });
 }
 async function bfRQ1(la, lo, env, key) {
   const GSB = "https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min";
@@ -1204,7 +1217,7 @@ async function bfRQ1(la, lo, env, key) {
   if (env.GM) await env.GM.put(key, txt, { expirationTtl: 48 * 3600 });
   return txt;
 }
-async function bfServe(req, env, url) {
+async function bfServe(req, env, url, ctx) {
   if (!(await valid(env, getCookie(req, COOKIE)))) return bfJson({ error: "Nicht angemeldet" }, 401);
   if (url.pathname === "/bf/log" && req.method === "POST") { try { const b = await req.json(); console.log(b && b.w === "start" ? "APPSTART" : "APPFEHLER", JSON.stringify(b).slice(0, 1600)); } catch (e) {} return bfJson({ ok: 1 }); }
   if (url.pathname === "/bf/tip" && req.method === "POST") { try { return await bfTip(req, env); } catch (e) { return bfJson({ t: [] }); } }
@@ -1216,7 +1229,7 @@ async function bfServe(req, env, url) {
   if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 85 || Math.abs(lo) > 180) return bfJson({ error: "Ungültig" }, 400);
   try {
     if (url.pathname === "/bf/pp") return await bfPP(la, lo);
-    if (url.pathname === "/bf/rq") return await bfRQ(la, lo, env);
+    if (url.pathname === "/bf/rq") return await bfRQ(la, lo, env, ctx);
     /* KI-Vorhersage genau für den Ort (auf etwa 1 km gerundet, wegen der Höhe in den Bergen); gelernt wird je Gegend */
     /* Schneehöhe am Ort, selbst berechnet (siehe site/snow.js) */
     /* Schneehöhe in Deutschland und der Schweiz: gemessen, mit Wettermodellen dazwischen (siehe site/snowx.js) */
@@ -1247,7 +1260,7 @@ async function bfServe(req, env, url) {
     if (url.pathname === "/bf/sk") {
       const models = String(url.searchParams.get("m") || "").split(",").filter((m) => BF_MOD.test(m)).slice(0, 20);
       if (!models.length) return bfJson({ error: "Ungültig" }, 400);
-      return await bfSK(la, lo, models, url.searchParams.get("g") === "1", env, Math.round(+url.searchParams.get("la") * 100) / 100, Math.round(+url.searchParams.get("lo") * 100) / 100);
+      return await bfSK({ x: Math.round(+url.searchParams.get("la") * 100) / 100, y: Math.round(+url.searchParams.get("lo") * 100) / 100, m: models, g: url.searchParams.get("g") === "1" ? 1 : 0 }, env);
     }
   } catch (e) { return bfJson({ error: String((e && e.message) || e).slice(0, 80) }, 502); }
   return bfJson({ error: "Nicht gefunden" }, 404);
@@ -1293,7 +1306,7 @@ export default {
       if (url.pathname === "/tp") return await tpServe(req, env, url);
       if (url.pathname.startsWith("/op/")) return await opServe(req, env, url);
       if (url.pathname.startsWith("/om/")) return secure(await omServe(req, env, url));
-      if (url.pathname.startsWith("/bf/")) return secure(await bfServe(req, env, url));
+      if (url.pathname.startsWith("/bf/")) return secure(await bfServe(req, env, url, ctx));
       if (url.pathname === "/gm" || url.pathname.startsWith("/gm/") || url.pathname === "/gr" || url.pathname.startsWith("/gr/")) return secure(await gmServe(req, env, url));
       if (req.method !== "GET" && req.method !== "HEAD") return secure(new Response("Nicht erlaubt", { status: 405, headers: { Allow: "GET, HEAD" } }));
       if (url.pathname === "/wetter2.html" || url.pathname === "/Wetter" || url.pathname.startsWith("/Wetter/")) return Response.redirect(url.origin + "/" + url.search, 301);
@@ -1325,6 +1338,8 @@ export default {
     if (mi % 10 === 7) ctx.waitUntil(xstRun(env).catch((e) => console.error("xstRun", e && e.message)));
     /* Ortsnamen für die Karte einmalig aufbereiten (siehe site/places.js) */
     if (mi % 5 === 0) ctx.waitUntil(plEnsure(env).catch((e) => console.error("plEnsure", e && e.message)));
+    /* Güte der Modelle und KI-Vorhersage für die zuletzt angesehenen Orte vorrechnen (siehe site/vor.js) */
+    if (mi % 5 === 0 && env.GM) ctx.waitUntil(brTick(env.GM, { "ki6:": (p, m) => bfKI(p.la, p.lo, { tfetch }, env.GM, m), "sk1:": (p, m) => bfSK(p, env, m) }).catch((e) => console.error("brTick", e && e.message)));
     /* eigene Kurzvorhersage (Europa-Radar, Regenmesser, Blitze), sobald ein neues Messbild da ist: seit 12.12.2026 jede Minute
        nachsehen (das Europa-Radar direkt von OPERA hat alle 5 Minuten ein neues Bild, etwa 4 Minuten nach seiner Zeit) */
     ctx.waitUntil(snRun(env, { tfetch, pngRGBA }).catch((e) => console.error("snRun", e && e.message)));
