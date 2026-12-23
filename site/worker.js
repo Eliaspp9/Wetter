@@ -18,6 +18,7 @@ import { bfTn, tnPrewarm } from "./tnow.js";
 import { bfLw } from "./lawine.js";
 import { bfSnowX } from "./snowx.js";
 import { skPrev } from "./skprev.js";
+import { dwdNear, dwdRows } from "./dwdst.js";
 const COOKIE = "wt";
 const PAGE = new Set(["/", "/index.html"]);
 const SEC = {
@@ -880,20 +881,19 @@ async function tawesObs(env, la, lo, el) {
     return { id: o.x[1], la: o.x[2], lo: o.x[3], h: o.x[4], d: o.d, ob };
   }).filter((o) => o && o.ob.length >= 20);
 }
-async function dwdObs(la, lo) {
-  if (!(la >= 47.2 && la <= 55.1 && lo >= 5.8 && lo <= 15.1)) return [];
-  const end = Math.floor(Date.now() / 3600000) * 3600, start = end - 49 * 3600;
-  const j = await (await tfetch("https://api.brightsky.dev/weather?lat=" + la.toFixed(3) + "&lon=" + lo.toFixed(3) + "&max_dist=40000&date=" + new Date(start * 1000).toISOString() + "&last_date=" + new Date(end * 1000).toISOString() + "&tz=Etc/UTC", 20000)).json();
-  const src = (j.sources || []).filter((x) => x.observation_type !== "forecast").sort((a, b) => (a.distance || 0) - (b.distance || 0))[0];
-  if (!src || src.height == null) return [];
-  const ob = (j.weather || []).filter((x) => x.source_id === src.id && x.temperature != null).map((x) => ({ t: Date.parse(x.timestamp) / 1000, T: x.temperature, W: x.wind_speed, R: x.precipitation != null ? x.precipitation >= 0.1 : null, C: x.cloud_cover }));
-  return ob.length >= 20 ? [{ id: "DWD " + src.station_name, la: src.lat, lo: src.lon, h: src.height, d: (src.distance || 0) / 1000, ob }] : [];
+async function dwdObs(env, la, lo, el) {
+  /* nur Stationen, die wirklich Temperatur messen (siehe site/dwdst.js) */
+  const st = (await dwdNear({ tfetch }, env && env.GM, la, lo, el, 40, 250, 6.7))[0];
+  if (!st) return [];
+  const end = Math.floor(Date.now() / 3600000) * 3600;
+  const ob = (await dwdRows({ tfetch }, st, end - 49 * 3600, end)).filter((x) => x.T != null).map((x) => ({ t: x.t, T: x.T, W: x.W, R: x.R != null ? x.R >= 0.1 : null, C: x.C }));
+  return ob.length >= 20 ? [{ id: "DWD " + st.name, la: st.la, lo: st.lo, h: st.h, d: st.d, ob }] : [];
 }
 async function bfSK(la, lo, models, g, env, laX, loX) {
   const SK_KV = env && env.GM;
   /* Höhe des Orts (für die Auswahl von Stationen in ähnlicher Höhe) und die zusätzlichen Stationen gleich mit anfragen */
   const elP = tfetch("https://api.open-meteo.com/v1/elevation?latitude=" + la.toFixed(4) + "&longitude=" + lo.toFixed(4), 8000).then((x) => (x.ok ? x.json() : null)).then((x) => (x && Array.isArray(x.elevation) ? +x.elevation[0] : null)).catch(() => null);
-  const xP = elP.then((el) => Promise.all([tawesObs(env, la, lo, el).catch(() => []), dwdObs(la, lo).catch(() => [])])).then((a) => a[0].concat(a[1]));
+  const xP = elP.then((el) => Promise.all([tawesObs(env, la, lo, el).catch(() => []), dwdObs(env, la, lo, el).catch(() => [])])).then((a) => a[0].concat(a[1]));
   /* Temperatur: Vorhersage vom Vortag der letzten 4 Wochen gegen die Messung, je Modell und Tageszeit (siehe site/skprev.js);
      für den genauen Ort (0,01°), weil zählt, wie nah und wie hoch die Station liegt */
   const tpP = elev({ tfetch }, SK_KV, laX, loX).catch(() => null).then((el) => skPrev({ tfetch }, SK_KV, laX, loX, el, models)).catch(() => null);

@@ -1,5 +1,6 @@
 import { iemHist, metarHist } from "./metar.js";
 import { elev } from "./verify.js";
+import { dwdNear, dwdRows, inDE } from "./dwdst.js";
 /* ============ KI-Vorhersage: alle Wettermodelle und Ensembles, selbstlernend zusammengesetzt (morgen bis Tag 16, weltweit) ============
    Neu gemacht am 23.12.2026. Für einen Ort:
    1. Vorhersage von 13 Einzelmodellen (die weltweiten, die 2-km-Modelle für Mitteleuropa, die KI-Modelle AIFS und AICON) und
@@ -100,7 +101,7 @@ const g5 = (v) => (Math.round(v * 20) / 20).toFixed(2);
 const dPlus = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 
 /* Messstationen für einen Ort, die passendste zuerst (höchstens 3): Entfernung, 100 m Höhenunterschied zählen wie 10 km, ein
-   Flughafen wie 5 km weiter weg (nur ganze Grad, keine Sonnenstunden, Regenmengen nur in den USA). [{src, id, name, la, lo, h, d}] */
+   Flughafen gilt wie 5 km weiter weg (nur ganze Grad, keine Sonnenstunden, Regenmengen nur in den USA). [{src, id, name, la, lo, h, d}] */
 async function pickSt(h, kv, la, lo, el) {
   const L = [];
   if (la >= 46.3 && la <= 49.1 && lo >= 9.4 && lo <= 17.2) {
@@ -114,14 +115,8 @@ async function pickSt(h, kv, la, lo, el) {
       for (const x of meta) { const d = km(la, lo, x[2], x[3]); if (d <= 30) L.push({ src: "at", id: String(x[0]), name: x[1], la: x[2], lo: x[3], h: x[4], d }); }
     } catch (e) { console.warn("KI Stationen AT", e && e.message); }
   }
-  if (la >= 47.2 && la <= 55.1 && lo >= 5.8 && lo <= 15.1) {
-    try {
-      const j = await (await h.tfetch("https://api.brightsky.dev/sources?lat=" + la.toFixed(3) + "&lon=" + lo.toFixed(3) + "&max_dist=40000", 12000)).json(), by = new Set(), fresh = Date.now() - 3 * 86400000;
-      for (const x of j.sources || []) {
-        if (x.observation_type === "forecast" || x.height == null || !x.dwd_station_id || by.has(x.dwd_station_id) || !(Date.parse(x.last_record) > fresh)) continue;
-        by.add(x.dwd_station_id); L.push({ src: "de", id: x.dwd_station_id, name: x.station_name, la: x.lat, lo: x.lon, h: x.height, d: (x.distance || 0) / 1000 });
-      }
-    } catch (e) { console.warn("KI Stationen DE", e && e.message); }
+  if (inDE(la, lo)) {
+    try { for (const x of await dwdNear(h, kv, la, lo, el, 40, 500, 10)) L.push(Object.assign({ src: "de" }, x)); } catch (e) { console.warn("KI Stationen DE", e && e.message); }
   }
   /* weltweit: Flughäfen, die zuletzt gemeldet haben (alle 10 Minuten gesammelt, siehe site/xst.js) */
   try {
@@ -144,10 +139,8 @@ async function obsPts(h, st, days) {
     return { pts: (j.timestamps || []).map((t, i) => ({ t: Date.parse(t) / 1000, T: TL[i], R: RR[i] != null && RR[i] >= 0 ? RR[i] : null, S: SO[i] })), per: 6 };
   }
   if (st.src === "de") {
-    /* eine Station hat bei Bright Sky mehrere Quellen (ältere Tage „historical“, die letzten „recent“ bzw. „synop“): alle nehmen */
-    const j = await (await h.tfetch("https://api.brightsky.dev/weather?dwd_station_id=" + encodeURIComponent(st.id) + "&date=" + start.toISOString() + "&last_date=" + end.toISOString() + "&tz=Etc/UTC", 25000)).json(), seen = new Set(), pts = [];
-    for (const x of j.weather || []) { const t = Date.parse(x.timestamp) / 1000; if (x.temperature == null || seen.has(t)) continue; seen.add(t); pts.push({ t, T: x.temperature, R: x.precipitation, S: x.sunshine != null ? x.sunshine * 60 : null }); }
-    return { pts, per: 1 };
+    const pts = await dwdRows(h, st, start.getTime() / 1000, end.getTime() / 1000);
+    return pts.filter((x) => x.T != null).length >= 200 ? { pts, per: 1 } : null;
   }
   const o = (await iemHist(h.tfetch, [st.id], days)).get(st.id);
   if (!o || o.T.size < 200) return null;

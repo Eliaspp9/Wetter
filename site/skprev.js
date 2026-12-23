@@ -1,4 +1,5 @@
 import { metarArea, metarHist, iemHist } from "./metar.js";
+import { dwdNear, dwdRows, inDE } from "./dwdst.js";
 /* ============ Welche Modelle treffen hier am besten – mit der Vorhersage vom Vortag ============
    Die Vorhersage vom Vortag jedes Modells (Open-Meteo „Previous Runs“, …_previous_day1) gegen die Messung an den Stationen in
    der Nähe, seit 23.12.2026 über die letzten 4 Wochen (vorher 10 Tage):
@@ -107,23 +108,13 @@ async function stationsAtDe(h, kv, la, lo, el) {
     /* keine passende GeoSphere-Station (z. B. Bayern oder Südtirol im selben Rechteck): weiter mit Deutschland bzw. Flughafen */
     if (res.length) return res;
   }
-  if (la >= 47.2 && la <= 55.1 && lo >= 5.8 && lo <= 15.1) {
-    const r = await h.tfetch("https://api.brightsky.dev/weather?lat=" + la.toFixed(3) + "&lon=" + lo.toFixed(3) + "&max_dist=40000&date=" + new Date(start * 1000).toISOString() + "&last_date=" + new Date(end * 1000).toISOString() + "&tz=Etc/UTC", 25000);
-    if (!r.ok) return [];
-    const j = await r.json(), SR = (j.sources || []).filter((x) => x.observation_type !== "forecast" && x.height != null && (el == null || Math.abs(x.height - el) <= 250)).sort((a, b) => (a.distance || 0) - (b.distance || 0)), src = SR[0];
-    if (!src) return [];
-    /* dieselbe Station hat bei Bright Sky mehrere Quellen (ältere Tage „historical“, die letzten Tage „recent“/„synop“) */
-    const ids = new Set(SR.filter((x) => (src.dwd_station_id && x.dwd_station_id === src.dwd_station_id) || (src.wmo_station_id && x.wmo_station_id === src.wmo_station_id) || x.id === src.id).map((x) => x.id));
-    const ob = new Map(), so = new Map(), ww = new Map(), wx = new Map(), rr = new Map();
-    for (const x of j.weather || []) if (ids.has(x.source_id)) {
-      const t = Date.parse(x.timestamp) / 1000; if (t % 3600) continue;
-      if (x.temperature != null && !ob.has(t)) ob.set(t, x.temperature);
-      if (x.sunshine != null && !so.has(t)) so.set(t, x.sunshine * 60);
-      if (x.wind_speed != null && !ww.has(t)) ww.set(t, x.wind_speed);
-      if (x.wind_gust_speed != null && !wx.has(t)) wx.set(t, x.wind_gust_speed);
-      if (x.precipitation != null && !rr.has(t)) rr.set(t, x.precipitation);
+  if (inDE(la, lo)) {
+    /* die nächste DWD-Station, die Temperatur misst (siehe site/dwdst.js); hat sie zu wenige Werte, die zweite */
+    for (const st of (await dwdNear(h, kv, la, lo, el, 40, 250, 6.7)).slice(0, 2)) {
+      const M = { ob: new Map(), so: new Map(), ww: new Map(), wx: new Map(), rr: new Map() };
+      for (const x of await dwdRows(h, st, start, end)) for (const [k, v] of [["ob", x.T], ["so", x.S], ["ww", x.W], ["wx", x.G], ["rr", x.R]]) if (v != null) M[k].set(x.t, v);
+      if (M.ob.size >= 72) return [Object.assign({ n: "DWD " + st.name, la: st.la, lo: st.lo, h: st.h, d: st.d }, M)];
     }
-    return ob.size >= 72 ? [{ n: "DWD " + src.station_name, la: src.lat, lo: src.lon, h: src.height, d: (src.distance || 0) / 1000, ob, so, ww, wx, rr }] : [];
   }
   return [];
 }

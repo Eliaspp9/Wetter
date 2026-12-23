@@ -3,10 +3,12 @@
    sammelt (xmap:now: GeoSphere, Landesstationen, MeteoSchweiz, ARSO, DMI, FMI, Flughäfen), und im Voraus berechnet:
    - Grundwert: in Österreich INCA von GeoSphere (1 km, alle 15 Minuten) am Ort, auf die genaue Höhe des Orts umgerechnet
      (0,65 °C je 100 m gegenüber dem Mittel des 1-km-Feldes, höchstens ±1 °C); sonst die Wettermodelle von Open-Meteo.
+     In Deutschland dazu bis zu 7 Stationen des DWD, die gerade melden (über Bright Sky, siehe site/dwdst.js).
    - Abweichung an den höchstens 8 nächsten Stationen bis 50 km (Messung höchstens 45 Minuten alt), gewichtet nach
      Entfernung und Höhenunterschied, wird auf den Ort übertragen (höchstens ±6 °C).
    Ergebnis je Ort 5 Minuten gemerkt (KV tn:<Ort>). Orte, die in den letzten 12 Stunden gefragt wurden, rechnet der Cron
    alle 5 Minuten neu, damit die App die Temperatur sofort bekommt. */
+import { dwdNow, inDE } from "./dwdst.js";
 const km = (a, b, c, d) => Math.hypot((c - a) * 111.2, (d - b) * 111.2 * Math.cos((a * Math.PI) / 180));
 const pk = (la, lo) => la.toFixed(2) + ":" + lo.toFixed(2);
 const inAT = (la, lo) => la >= 46.3 && la <= 49.1 && lo >= 9.5 && lo <= 17.2;
@@ -34,6 +36,11 @@ async function compute(la, lo, kv, h) {
     const d = km(la, lo, sla, slo);
     if (d > 50) continue;
     st.push({ id, n, la: sla, lo: slo, T, t, src, h: sh, d });
+  }
+  /* Deutschland: die DWD-Stationen dazu (sie sind nicht in der Sammlung; bis 23.12.2026 zählten dort nur Flughäfen, in Berlin
+     z. B. ein einziger, 18 km weg) */
+  if (inDE(la, lo) && st.filter((x) => x.d <= 25).length < 6) {
+    try { for (const x of await dwdNow(h, kv, la, lo, 7)) if (now / 1000 - x.t <= 45 * 60 && !st.some((y) => km(x.la, x.lo, y.la, y.lo) < 1.5 && now / 1000 - y.t <= 1800)) st.push(Object.assign({ src: "DWD" }, x)); } catch (e) { console.warn("Temperatur jetzt, DWD", e && e.message); }
   }
   st.sort((a, b) => a.d - b.d);
   const S = [];
