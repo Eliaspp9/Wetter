@@ -239,14 +239,16 @@ export function snGauges(R, Rcmp, obs, sh, ec, ea) {
 const FFC = new WeakMap(), FB = { x0: new Int32Array(W), fx: new Float64Array(W), x1: new Uint8Array(W) };
 for (let x = 0; x < W; x++) { const cx = Math.max(0, Math.min(CW - 1.001, x / C)); FB.x0[x] = cx | 0; FB.fx[x] = cx - FB.x0[x]; FB.x1[x] = FB.x0[x] + 1 < CW ? 1 : 0; }
 /* bil für alle Zellen: Verschiebung (Zellen je Sekunde) und Wachstum, je Feld nur einmal gerechnet */
-function fineFields(f) {
+function fineFields(f, only) {
   const c0 = FFC.get(f);
   if (c0) return c0;
   const U = new Float32Array(WH), V = new Float32Array(WH), Gr = new Float32Array(WH), A = f.U, B = f.V, D = f.Gr;
   for (let y = 0; y < H; y++) {
     const cy = Math.max(0, Math.min(CH - 1.001, y / C)), y0 = cy | 0, fy = cy - y0, gy = 1 - fy, y1 = y0 + 1 < CH ? CW : 0;
     for (let x = 0; x < W; x++) {
-      const k = y * W + x, fx = FB.fx[x], gx = 1 - fx, o = y0 * CW + FB.x0[x], p = o + FB.x1[x], q = o + y1, r = p + y1;
+      const k = y * W + x;
+      if (only && !only[k]) continue;
+      const fx = FB.fx[x], gx = 1 - fx, o = y0 * CW + FB.x0[x], p = o + FB.x1[x], q = o + y1, r = p + y1;
       U[k] = ((A[o] * gx + A[p] * fx) * gy + (A[q] * gx + A[r] * fx) * fy) * C;
       V[k] = ((B[o] * gx + B[p] * fx) * gy + (B[q] * gx + B[r] * fx) * fy) * C;
       Gr[k] = (D[o] * gx + D[p] * fx) * gy + (D[q] * gx + D[r] * fx) * fy;
@@ -272,11 +274,13 @@ const samp = (A, x, y) => {
   const x0 = Math.min(W - 2, x | 0), y0 = Math.min(H - 2, y | 0), fx = x - x0, fy = y - y0, o = y0 * W + x0;
   return (A[o] * (1 - fx) + A[o + 1] * fx) * (1 - fy) + (A[o + W] * (1 - fx) + A[o + W + 1] * fx) * fy;
 };
-/* ein Messbild um tau Sekunden weiterschieben (WB = wetBlocks(R, 4)) */
-function snShift(R, has, f, tau, lim, WB) {
-  const { U, V, Gr } = fineFields(f), T0 = 1200, te = T0 * (1 - Math.exp(-tau / T0)), sm = tau / 1200, O = new Uint8Array(WH);
+/* ein Messbild um tau Sekunden weiterschieben (WB = wetBlocks(R, 4); only: nur diese Zellen werden gebraucht) */
+function snShift(R, has, f, tau, lim, WB, only) {
+  const { U, V, Gr } = fineFields(f, only), T0 = 1200, te = T0 * (1 - Math.exp(-tau / T0)), sm = tau / 1200, O = new Uint8Array(WH);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, sx = x - U[i] * tau, sy = y - V[i] * tau;
+    const i = y * W + x;
+    if (only && !only[i]) continue;
+    const sx = x - U[i] * tau, sy = y - V[i] * tau;
     if (sx < 0 || sy < 0 || sx > W - 1 || sy > H - 1) continue;
     if (!has[Math.round(sy) * W + Math.round(sx)]) continue;
     if (!WB[((sy | 0) >> BB) * BW + ((sx | 0) >> BB)]) { O[i] = 1; continue; }
@@ -340,7 +344,7 @@ export function snEnsemble(R, has, f, t0, N = 20) {
     return SQ[d * S + b] - SQ[c * S + b] - SQ[d * S + a] + SQ[c * S + a] > 0;
   };
   const TB = 8, tE = (SN_N - 1) * SN_STEP, mm = (a, b, f) => (f >= 0 ? [a * f, b * f] : [b * f, a * f]);
-  const TU = new Float64Array(TB * TB), TV = new Float64Array(TB * TB), EG = new Float64Array(SN_N * TB * TB), ek = new Uint8Array(SN_N);
+  const TU = new Float64Array(TB * TB), TV = new Float64Array(TB * TB), EG = new Float64Array(SN_N * TB * TB), ek = new Uint8Array(SN_N), E0 = new Float64Array(SN_N), E1 = new Float64Array(SN_N);
   /* Lage jeder Spalte im Zufallsfeld (6 x 4 Stützstellen) */
   const NA = new Float64Array(W), NO = new Uint8Array(W);
   for (let x = 0; x < W; x++) { const fx = (x / (W - 1)) * (NX - 1); NO[x] = Math.min(NX - 2, fx | 0); NA[x] = fx - NO[x]; }
@@ -349,10 +353,12 @@ export function snEnsemble(R, has, f, t0, N = 20) {
     let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9, g0 = 1e9, g1 = -1e9;
     for (let y = ty; y < ye; y++) for (let x = tx, i = y * W + tx; x < xe; x++, i++) { const u = U[i], v = V[i], g = Gr[i]; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; if (g < g0) g0 = g; if (g > g1) g1 = g; }
     ek.fill(0);
+    let eG = false;
     for (const q of VA) {
       /* kommt diese Variante auf dem Weg zu diesem Fach überhaupt an Regen vorbei? (1 Zelle Spielraum) */
       const a = mm(u0, u1, q.cs), b = mm(v0, v1, -q.sn), c = mm(u0, u1, q.sn), d = mm(v0, v1, q.cs);
       if (!wetIn(tx - Math.max(0, a[1] + b[1] + q.nu[1]) * tE - 1, ty - Math.max(0, c[1] + d[1] + q.nv[1]) * tE - 1, xe - Math.min(0, a[0] + b[0] + q.nu[0]) * tE + 1, ye - Math.min(0, c[0] + d[0] + q.nv[0]) * tE + 1)) continue;
+      if (!eG) { eG = true; for (let k = 1; k < SN_N; k++) { E0[k] = Math.exp(g0 * TE[k]); E1[k] = Math.exp(g1 * TE[k]); } }
       const A = q.NU, B = q.NV;
       let ua = 1e9, ub = -1e9, va = 1e9, vb = -1e9;
       for (let y = ty, z = 0; y < ye; y++) {
@@ -368,7 +374,7 @@ export function snEnsemble(R, has, f, t0, N = 20) {
       for (let k = 1; k < SN_N; k++) {
         const tau = k * SN_STEP, xl = tx - ub * tau, xh = xe - 1 - ua * tau, yl = ty - vb * tau, yh = ye - 1 - va * tau;
         if (xh < 0 || yh < 0 || xl > W - 1 || yl > H - 1) break;
-        const fm = q.fm[k], K = cnt[k], eh = Math.exp(g1 * TE[k]) * fm, el = Math.exp(g0 * TE[k]) * fm;
+        const fm = q.fm[k], K = cnt[k], eh = E1[k] * fm, el = E0[k] * fm;
         /* ganze Gegend auf einmal: überall zu wenig (weiter) oder überall genug (alle Zellen zählen)? */
         const p0 = xl > 0 ? xl >> QB : 0, p1 = xh < W - 1 ? xh >> QB : QW - 1, q0 = yl > 0 ? yl >> QB : 0, q1 = yh < H - 1 ? yh >> QB : QH - 1;
         let hi = 0, lo = xl >= 0 && yl >= 0 && xh <= W - 1 && yh <= H - 1 ? 1e9 : 0;
@@ -600,6 +606,21 @@ export function mvPick(sk, cls) {
   for (const m of MV.slice(1)) { const e = t[m.k]; if (e && e.n >= 20 && e.s > bs) { bs = e.s; best = m; } }
   return best;
 }
+/* Messbild von OPERA auf unserem Raster. Jedes wird noch zweimal gebraucht (als Bild von vor 15 Minuten für die Zugbahn und für
+   den Vergleich mit GeoSphere): seit 23.12.2026 einmal gelesen und eine Stunde gemerkt, statt es jedes Mal neu zu holen */
+export async function opImg(kv, h, t) {
+  try {
+    const b = await kv.get("sn:im:" + t, { type: "arrayBuffer" });
+    if (b && b.byteLength === WH * 5) { const R = new Float32Array(b, 0, WH), has = new Uint8Array(b, WH * 4, WH); let n = 0; for (let i = 0; i < WH; i++) n += has[i]; return { R, has, t, sh: n / WH }; }
+  } catch (e) {}
+  return opDecode(h, t);
+}
+async function opKeep(kv, o) {
+  const b = new Uint8Array(WH * 5);
+  b.set(new Uint8Array(o.R.buffer, o.R.byteOffset, WH * 4)); b.set(o.has, WH * 4);
+  try { await kv.put("sn:im:" + o.t, b, { expirationTtl: 3600 }); } catch (e) {}
+}
+
 export async function snRun(env, h) {
   const kv = env.GM;
   if (!kv) return;
@@ -628,7 +649,8 @@ export async function snRun(env, h) {
     ck = tL;
     if (bad.includes(tL)) { await kv.put("sn:idx", JSON.stringify(Object.assign({}, ix, { cv, bad, ck }))); return; }
     b = await opDecode(h, tL).catch((e) => { console.warn("OPERA", e && e.message); return null; });
-    if (b) for (const d of [900, 600, 1200]) { if (bad.includes(tL - d)) continue; a = await opDecode(h, tL - d).catch(() => null); if (a && a.sh >= 0.9 * b.sh) { ta = tL - d; break; } a = null; }
+    if (b) await opKeep(kv, b);
+    if (b) for (const d of [900, 600, 1200]) { if (bad.includes(tL - d)) continue; a = await opImg(kv, h, tL - d).catch(() => null); if (a && a.sh >= 0.9 * b.sh) { ta = tL - d; break; } a = null; }
     if (b && a) t0 = tL;
     /* gleich nach einem Ausfall fehlt noch das Bild von vor 10 Minuten: auf das nächste warten */
     else if (bad.some((x) => x > tL - 3600)) return;
@@ -756,20 +778,19 @@ export async function skRun(env, ref, d, ncBytes) {
   if (!sk.m1) { for (const s0 of ["sn", "gs", "gm"]) for (const e of Object.values(sk[s0] || {})) e[1] = Math.min(e[1], 4); for (const e of Object.values(sk.mw || {})) if (e && e.n != null) e.n = Math.min(e.n, 12); sk.m1 = 1; }
   const upd = (src, L, x) => { if (x == null) return; const e = sk[src][L] || [0.5, 0]; const a = Math.max(0.03, 1 / (e[1] + 1)); e[0] = Math.round((e[0] + a * (x - e[0])) * 10000) / 10000; e[1] = Math.min(9999, e[1] + 1); sk[src][L] = e; done.push(src + L + ":" + x.toFixed(2)); };
   const sx = JSON.parse((await kv.get("sn:idx")) || "null");
+  /* jede Vorhersage nur einmal lesen und nur merken, was gebraucht wird (alle Bilder zusammen wären zu viel für den Speicher):
+     von unserer das Bild für genau diese Zeit, ihr Messbild und wo sie Daten hat, von GeoSphere das Bild für diese Zeit */
+  const SNC = new Map(), RRC = new Map(), rd = async (k) => { const b = await kv.get(k, { type: "arrayBuffer" }); return b && (await unpackSrv(b)); };
+  const snAt = async (t0) => { if (!SNC.has(t0)) { let r = null; try { const u = await rd("gr:p:sn:" + t0); if (u) r = { F: u.V[(ref - t0) / SN_STEP].slice(), V0: u.V[0].slice(), has: u.has.slice() }; } catch (e) {} SNC.set(t0, r); } return SNC.get(t0); };
+  const rrAt = async (r0) => { if (!RRC.has(r0)) { let r = null; try { const u = await rd("gr:p:rr:" + r0), k = u ? u.t.findIndex((t) => Math.abs(t - ref) < 60) : -1; if (k >= 0) r = u.V[k].slice(); } catch (e) {} RRC.set(r0, r); } return RRC.get(r0); };
   if (sx && sx.l) for (const L of [0, 15, 30, 45, 60]) {
     let best = null;
     for (const t0 of sx.l) { const lead = ref - t0; if (lead < 0 || lead > 3600 || lead % SN_STEP) continue; if (Math.abs(lead - L * 60) <= 300 && (!best || Math.abs(lead - L * 60) < Math.abs(ref - best - L * 60))) best = t0; }
     if (best == null) continue;
-    try { const b = await kv.get("gr:p:sn:" + best, { type: "arrayBuffer" }); const u = b && (await unpackSrv(b)); if (u) upd("sn", L, fss(u.V[(ref - best) / SN_STEP], T, has)); } catch (e) {}
+    try { const u = await snAt(best); if (u) upd("sn", L, fss(u.F, T, has)); } catch (e) {}
   }
   for (const L of [15, 30, 45, 60, 90, 120, 150, 180]) {
-    try {
-      const b = await kv.get("gr:p:rr:" + (ref - L * 60), { type: "arrayBuffer" });
-      const u = b && (await unpackSrv(b));
-      if (!u) continue;
-      const k = u.t.findIndex((t) => Math.abs(t - ref) < 60);
-      if (k >= 0) upd("gs", L, fss(u.V[k], T, has));
-    } catch (e) {}
+    try { const F = await rrAt(ref - L * 60); if (F) upd("gs", L, fss(F, T, has)); } catch (e) {}
   }
   if (ref % 3600 === 0) {
     try {
@@ -787,21 +808,20 @@ export async function skRun(env, ref, d, ncBytes) {
      Österreich, 3 Stunden): ab 0,3 mm/h war GeoSphere allein am besten, ab 1 mm/h eine Mischung mit 50 bis 70 % von uns. */
   if (sx && sx.l) {
     sk.mw = sk.mw || {};
-    const gsC = new Map(), getGs = async (r) => { if (!gsC.has(r)) { let u = null; try { const b = await kv.get("gr:p:rr:" + r, { type: "arrayBuffer" }); u = b && (await unpackSrv(b)); } catch (e) {} gsC.set(r, u); } return gsC.get(r); };
     for (const L of [15, 30, 45, 60]) {
       try {
         let t0 = null;
         for (const x of sx.l) { const ld = ref - x; if (ld % SN_STEP || Math.abs(ld - L * 60) > 300) continue; if (t0 == null || Math.abs(ld - L * 60) < Math.abs(ref - t0 - L * 60)) t0 = x; }
         if (t0 == null) continue;
-        const b = await kv.get("gr:p:sn:" + t0, { type: "arrayBuffer" }), u = b && (await unpackSrv(b)), S = u && u.V[(ref - t0) / SN_STEP];
+        const u = await snAt(t0), S = u && u.F;
         if (!S) continue;
         let Gv = null;
-        for (let r = Math.floor((t0 - 1200) / 900) * 900, n = 0; n < 3 && !Gv; r -= 900, n++) { const g = await getGs(r); if (g) { const k = g.t.findIndex((t) => Math.abs(t - ref) < 60); if (k >= 0) Gv = g.V[k]; } }
+        for (let r = Math.floor((t0 - 1200) / 900) * 900, n = 0; n < 3 && !Gv; r -= 900, n++) Gv = await rrAt(r);
         if (!Gv) continue;
         const M = new Uint8Array(S.length), e = sk.mw[L] || (sk.mw[L] = { s: MW.map(() => 0.5), n: 0 });
         let got = false;
         const sc = MW.map((w) => {
-          for (let o = 0; o < M.length; o++) { const a = S[o], c = Gv[o]; if (!a || !c) { M[o] = a || c; continue; } if (a === 1 && c === 1) { M[o] = 1; continue; } M[o] = code(DEC[a] * w + DEC[c] * (1 - w)); }
+          for (let o = 0; o < M.length; o++) { if (!has[o]) continue; const a = S[o], c = Gv[o]; if (!a || !c) { M[o] = a || c; continue; } if (a === 1 && c === 1) { M[o] = 1; continue; } M[o] = code(DEC[a] * w + DEC[c] * (1 - w)); }
           const f1 = fss(M, T, has, THR), f2 = fss(M, T, has, THR1);
           if (f1 == null) return null; got = true;
           return f2 == null ? f1 : (f1 + f2) / 2;
@@ -824,16 +844,16 @@ export async function skRun(env, ref, d, ncBytes) {
         if (t0 == null) continue;
         const mvv = JSON.parse((await kv.get("sn:mvv:" + t0)) || "null");
         if (!mvv || !mvv.v) continue;
-        const b = await kv.get("gr:p:sn:" + t0, { type: "arrayBuffer" }), u = b && (await unpackSrv(b));
+        const u = await snAt(t0);
         if (!u) continue;
-        const R0 = new Float32Array(WH), V0 = u.V[0];
+        const R0 = new Float32Array(WH), V0 = u.V0;
         for (let i = 0; i < WH; i++) R0[i] = V0[i] >= 2 ? DEC[V0[i]] : 0;
         const WB0 = wetBlocks(R0, 4);
         const tab = (sk.mv[mvv.c] = sk.mv[mvv.c] || {});
         for (const m of MV) {
           const B = mvv.v[m.k];
           if (!B) continue;
-          const F = snShift(R0, u.has, snField(B.map((q) => ({ x: q[0], y: q[1], u: q[2], v: q[3], g: q[4] })), m.SIG), ref - t0, 0.2, WB0);
+          const F = snShift(R0, u.has, snField(B.map((q) => ({ x: q[0], y: q[1], u: q[2], v: q[3], g: q[4] })), m.SIG), ref - t0, 0.2, WB0, has);
           const f1 = fss(F, T, has, THR), f2 = fss(F, T, has, THR1);
           if (f1 == null) continue;
           const x = f2 == null ? f1 : (f1 + f2) / 2, e = tab[m.k] || (tab[m.k] = { s: 0.5, n: 0 }), a = Math.max(0.02, 1 / (e.n + 1));

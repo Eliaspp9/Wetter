@@ -5,8 +5,8 @@
    - Die App selbst (index.html) bekommt nur, wer angemeldet ist: Dafür setzt er bei Anmeldung und Verlängerung ein Cookie
      (HttpOnly, nur für diese Seite). Ohne gültiges Cookie kommt login.html. Geprüft wird das Token beim wetter-proxy (/auth). */
 import { packed, convert } from "./pack.js";
-import { snRun, skRun, ptServe, gcFirst, gcTick } from "./nowcast.js";
-import { opDecode, opRender, pngEncode } from "./opera.js";
+import { snRun, skRun, ptServe, gcFirst, gcTick, opImg } from "./nowcast.js";
+import { opRender, pngEncode } from "./opera.js";
 import { dwdTouches, dwdMerge } from "./dwdtile.js";
 import { bfKI, kiTick } from "./ki.js";
 import { brGet, brPut, brTick } from "./vor.js";
@@ -287,7 +287,7 @@ async function grBias(d, ref, kv) {
   /* seit 12.12.2026 mit dem Europa-Radar direkt von OPERA zur selben Zeit (gleiches Raster wie GeoSphere, siehe site/opera.js);
      nur wenn es das nicht gibt, wie früher mit LibreWXR */
   try {
-    const o = await opDecode({ tfetch }, ref);
+    const o = await opImg(kv, { tfetch }, ref);
     if (o && o.R.length === d.W * d.H) {
       const V = d.V[0];
       let sg = 0, se = 0, cnt = 0;
