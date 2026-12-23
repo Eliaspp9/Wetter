@@ -776,7 +776,7 @@ export async function skRun(env, ref, d, ncBytes) {
       const gi = JSON.parse((await kv.get("gm:idx")) || "null");
       if (gi && gi.ref && ref > gi.ref && (gi.t || []).indexOf(ref) >= 0) {
         const nc = await ncBytes(kv, ["gm", String(gi.ref), String(ref)]);
-        if (nc) { const m = convert(nc, "tp", null); upd("gm", Math.min(12, Math.round((ref - gi.ref) / 3600)) * 60, fss(m.V[0], T, has)); }
+        if (nc) { const m = await convert(nc, "tp", null); upd("gm", Math.min(12, Math.round((ref - gi.ref) / 3600)) * 60, fss(m.V[0], T, has)); }
       }
     } catch (e) {}
   }

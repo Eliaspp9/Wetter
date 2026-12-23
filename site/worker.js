@@ -252,7 +252,7 @@ async function grRun(env) {
   /* Temperatur einmal pro Stunde (immer zur vollen Stunde): Schnee oder Regen; zur vollen Stunde kommt die Schnee-Maske
      auch in das Messbild */
   const full = ref % 3600 === 0;
-  if (full || ref - (ix.t2 || 0) >= 3300) { try { t2 = await grGet(GR_URL + "?parameters=t2m" + GR_BB + q + "&end=" + isoM(ref), 90000); await kv.put("gr:t:" + ref, t2, opt); await pk("t", t2, null, 3 * 3600); try { tS = convert(t2, "t2m", null).S; } catch (e) {} } catch (e) {} }
+  if (full || ref - (ix.t2 || 0) >= 3300) { try { t2 = await grGet(GR_URL + "?parameters=t2m" + GR_BB + q + "&end=" + isoM(ref), 90000); await kv.put("gr:t:" + ref, t2, opt); await pk("t", t2, null, 3 * 3600); try { tS = (await convert(t2, "t2m", null)).S; } catch (e) {} } catch (e) {} }
   try {
     a = await grGet(GR_URL + "?parameters=rr" + GR_BB + q + "&end=" + isoM(ref), 90000);
     await kv.put("gr:a:" + ref, a, { expirationTtl: 25 * 3600 });
@@ -261,7 +261,7 @@ async function grRun(env) {
   const now = Date.now() / 1000;
   /* Europa-Radar an GeoSphere angleichen (siehe grBias); geglättet über die letzten Läufe */
   let bf = ix.bf || null, dA = null, sk = ix.sk || null;
-  try { dA = convert(a || rr, "rr", ref + 60); } catch (e) { console.error("convert", e && e.message); }
+  try { dA = await convert(a || rr, "rr", ref + 60); } catch (e) { console.error("convert", e && e.message); }
   try { const b = dA && (await grBias(dA, ref, kv)); if (b) { const f0 = bf && bf.f ? bf.f : 1, f = Math.exp(0.5 * Math.log(f0) + 0.5 * Math.log(b.f)); bf = { f: Math.round(Math.min(2.5, Math.max(0.4, f)) * 1000) / 1000, raw: b.f, n: b.n, t: ref }; } } catch (e) { console.error("bias", e && e.message); }
   /* Bewertung der Vorhersagen gegen dieses Messbild (selbstlernend, siehe site/nowcast.js) */
   try { if (dA) sk = await skRun(env, ref, dA, ncBytes); } catch (e) { console.error("Bewertung", e && e.message); }

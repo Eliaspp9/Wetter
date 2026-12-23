@@ -22,13 +22,60 @@ const G = (() => {
   const w = console.warn;
   console.warn = (...a) => { if (!/^Attribute REFERENCE_LIST type not implemented/.test(String(a[0]))) w.apply(console, a); };
 }
-export function convert(buf, kind, fc0) {
+/* Alle Werte einer Größe lesen. Die Bibliothek setzt jede Zahl einzeln zusammen, bei einem Lauf von GeoSphere sind das 4 Millionen
+   (etwa 0,6 Sekunden Rechenzeit). Hier (seit 23.12.2026) direkt: die Stücke der Datei suchen (HDF5, Baum Version 1), mit dem
+   eingebauten Entpacker auspacken und die Bytes zurücksortieren (shuffle), das dauert etwa ein Zwanzigstel. Die Werte sind
+   dieselben. Ist an der Datei irgendetwas anders als erwartet, liest wie bisher die Bibliothek. */
+const TYP = { "<i2": Int16Array, "<u2": Uint16Array, "<i4": Int32Array, "<u4": Uint32Array, "<f4": Float32Array, "<f8": Float64Array };
+async function readFast(ds) {
+  const D = ds._dataobjects, TA = TYP[String(D.dtype)], sh = ds.shape;
+  if (!TA || !sh.length || sh.length > 3) return null;
+  D._get_chunk_params();
+  const ch = D.chunks, nd = D._chunk_dims, fp = D.filter_pipeline || [], ids = Array.from(fp, (x) => x.get("filter_id")).join();
+  if (!ch || ch.length !== sh.length || nd !== sh.length + 1 || !["2,1", "1", "2", ""].includes(ids)) return null;
+  const u8 = new Uint8Array(D.fh), dv = new DataView(D.fh), sz = TA.BYTES_PER_ELEMENT, big = (o) => dv.getUint32(o + 4, true) * 4294967296 + dv.getUint32(o, true), list = [];
+  const walk = (a, dep) => {
+    if (dep > 8 || dv.getUint32(a, true) !== 0x45455254 || u8[a + 4] !== 1) throw new Error("Baum");
+    const lev = u8[a + 5], n = dv.getUint16(a + 6, true);
+    for (let i = 0, p = a + 24; i < n; i++, p += 16 + 8 * nd) {
+      const kid = big(p + 8 + 8 * nd);
+      if (lev) { walk(kid, dep + 1); continue; }
+      if (dv.getUint32(p + 4, true)) throw new Error("Filter");
+      list.push({ a: kid, n: dv.getUint32(p, true), o: sh.map((_, j) => big(p + 8 + 8 * j)) });
+    }
+  };
+  walk(+String(D._chunk_address), 0);
+  const cn = ch.reduce((a, b) => a * b, 1), tot = sh.reduce((a, b) => a * b, 1), out = new TA(tot);
+  /* auf drei Richtungen ergänzen, dann reicht eine Schleife für alle */
+  const pad = (x, v) => [...Array(3 - x.length).fill(v), ...x], [S0, S1, S2] = pad(sh, 1), [c0, c1, c2] = pad(ch, 1);
+  let got = 0;
+  for (const k of list) {
+    let b = u8.slice(k.a, k.a + k.n);
+    if (ids.includes("1")) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
+    if (b.length !== cn * sz) return null;
+    let w;
+    if (ids.includes("2")) {
+      const r = new Uint8Array(cn * sz);
+      for (let q = 0; q < sz; q++) for (let j = 0, i = q, e = q * cn; j < cn; j++, i += sz) r[i] = b[e + j];
+      w = new TA(r.buffer);
+    } else w = new TA(b.buffer, b.byteOffset, cn);
+    const [o0, o1, o2] = pad(k.o, 0), n2 = Math.min(c2, S2 - o2);
+    for (let z = 0; z < c0 && o0 + z < S0; z++) for (let y = 0; y < c1 && o1 + y < S1; y++) { const q = (z * c1 + y) * c2; out.set(w.subarray(q, q + n2), ((o0 + z) * S1 + o1 + y) * S2 + o2); got += n2; }
+  }
+  /* fehlt ein Stück, soll es fehlen und nicht 0 sein */
+  return got === tot ? out : null;
+}
+async function werte(ds) {
+  try { const v = await readFast(ds); if (v) return v; } catch (e) {}
+  return ds.value;
+}
+export async function convert(buf, kind, fc0) {
   const f = new hdf5.File(buf, "at.nc"), main = f.get(kind);
-  const [T, R, C] = main.shape, v = main.value, fill = main.fillvalue == null ? -999 : main.fillvalue;
-  const LA = f.get("lat"), LO = f.get("lon"), la = LA.value, lo = LO.value, grid1d = LA.shape.length === 1;
-  const sfv = kind === "tp" && f.keys.indexOf("sf") >= 0 ? f.get("sf").value : null;
+  const [T, R, C] = main.shape, v = await werte(main), fill = main.fillvalue == null ? -999 : main.fillvalue;
+  const LA = f.get("lat"), LO = f.get("lon"), la = await werte(LA), lo = await werte(LO), grid1d = LA.shape.length === 1;
+  const sfv = kind === "tp" && f.keys.indexOf("sf") >= 0 ? await werte(f.get("sf")) : null;
   /* Bewölkung (nur Wettermodell): 0 bis 100 % je Zelle, für die grauen Wolken unter dem Radar */
-  const tcv = kind === "tp" && f.keys.indexOf("tcc") >= 0 ? f.get("tcc").value : null;
+  const tcv = kind === "tp" && f.keys.indexOf("tcc") >= 0 ? await werte(f.get("tcc")) : null;
   /* gepackte Werte (scale_factor, add_offset) umrechnen; Anteil 0 bis 1 oder Prozent */
   const tA = tcv ? f.get("tcc").attrs || {} : {}, tcS = +tA.scale_factor || 1, tcO = +tA.add_offset || 0, tcFill = tcv ? f.get("tcc").fillvalue : null;
   let tcMul = 100;
@@ -98,7 +145,7 @@ export function convert(buf, kind, fc0) {
 /* in ein gepacktes Paket schreiben */
 /* xS: Schnee-Maske (aus der Temperatur zur selben Zeit), wird bei Messbildern mitgepackt (Rückblick über 7 Tage) */
 export async function packed(buf, kind, fc0, xS) {
-  const d = convert(buf, kind, fc0), WH = d.W * d.H;
+  const d = await convert(buf, kind, fc0), WH = d.W * d.H;
   if (xS && !d.S && xS.length === WH) d.S = xS;
   const head = new TextEncoder().encode(JSON.stringify({ v: 1, t: d.t, base: d.base, n: d.n, W: d.W, H: d.H, nV: d.V.length, S: !!d.S, SM: d.SM ? d.SM.length : 0, CC: d.CC ? d.CC.length : 0 }));
   const parts = [d.has, ...d.V, ...(d.S ? [d.S] : []), ...(d.SM || []), ...(d.CC || [])];
