@@ -2,6 +2,7 @@ import { iemHist, metarHist } from "./metar.js";
 import { elev } from "./verify.js";
 import { dwdNear, dwdRows, inDE } from "./dwdst.js";
 import { brGet, brPut } from "./vor.js";
+import { umkreis, umkreisT, umkreisH, umkreisD } from "./umkreis.js";
 /* ============ KI-Vorhersage: alle Wettermodelle und Ensembles, selbstlernend zusammengesetzt (morgen bis Tag 16, weltweit) ============
    Neu gemacht am 23.12.2026. Für einen Ort:
    1. Vorhersage von 13 Einzelmodellen (die weltweiten, die 2-km-Modelle für Mitteleuropa, die KI-Modelle AIFS und AICON) und
@@ -105,6 +106,9 @@ const dPlus = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400000).to
    Flughafen gilt wie 5 km weiter weg (nur ganze Grad, keine Sonnenstunden, Regenmengen nur in den USA). [{src, id, name, la, lo, h, d}] */
 async function pickSt(h, kv, la, lo, el) {
   const L = [];
+  /* Österreich: zuerst der Ort selbst mit allen Stationen rundherum (src „am“, siehe site/umkreis.js); d: die nächste davon */
+  let am = null;
+  try { const C = await umkreis(h, kv, la, lo, el); if (C) am = { src: "am", id: la.toFixed(2) + "_" + lo.toFixed(2), name: C[0].n, la, lo, h: el, d: C[0].d, km: C[0].km, k: C.length, C: C.map((x) => [x.id, x.w, x.dh]) }; } catch (e) { console.warn("KI Umkreis", e && e.message); }
   if (la >= 46.3 && la <= 49.1 && lo >= 9.4 && lo <= 17.2) {
     try {
       let meta = kv ? JSON.parse((await kv.get("ki:meta")) || "null") : null;
@@ -129,12 +133,19 @@ async function pickSt(h, kv, la, lo, el) {
     }
   } catch (e) { console.warn("KI Stationen weltweit", e && e.message); }
   const dh = (o) => (el == null || o.h == null ? 0 : Math.abs(o.h - el)), sc = (o) => o.d + dh(o) / 10 + (o.src === "mt" ? 5 : 0), near = L.filter((o) => dh(o) <= 500);
-  return (near.length ? near : L.filter((o) => o.d <= 15)).sort((p, q) => sc(p) - sc(q)).slice(0, 3);
+  return (near.length ? near : L.filter((o) => o.d <= 15)).sort((p, q) => sc(p) - sc(q)).slice(0, am ? 2 : 3).reduce((a, x) => (a.push(x), a), am ? [am] : []);
 }
 /* Messwerte der Station: {pts: [{t (Ende), T, R (mm), N (Meldungen mit Niederschlag, wenn es keine Mengen gibt), S (Sonne in
    Sekunden)}], per: Werte je Stunde} */
 async function obsPts(h, st, days) {
   const end = new Date(Math.floor(Date.now() / 3600000) * 3600000), start = new Date(end.getTime() - days * 86400000), iso = (d) => d.toISOString().slice(0, 16);
+  if (st.src === "am") {
+    /* Temperatur aus allen Stationen, Regen und Sonne von der nächsten */
+    const C = st.C.map((x) => ({ id: x[0], w: x[1], dh: x[2] })), Q = await umkreisT(h, C, start.getTime() / 1000, end.getTime() / 1000);
+    if (Q.length < 2) return null;
+    const o = await obsPts(h, { src: "at", id: C[0].id }, days).catch(() => null);
+    return { pts: ((o && o.pts) || []).map((p) => ({ t: p.t, T: null, R: p.R, S: p.S })), per: 6, Q };
+  }
   if (st.src === "at") {
     const j = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL,RR,SO&station_ids=" + st.id + "&start=" + iso(start) + "&end=" + iso(end), 30000)).json();
     const P = (j.features && j.features[0] && j.features[0].properties.parameters) || {}, g = (k) => (P[k] && P[k].data) || [], TL = g("TL"), RR = g("RR"), SO = g("SO");
@@ -155,7 +166,7 @@ export async function kiLearn(h, kv, st, quick) {
   /* Flughafen: den Namen dazu holen (bekannt ist nur das Kürzel) */
   const nmP = st.src === "mt" ? metarHist(h.tfetch, [st.id], 6, 8000).then((a) => (a[0] && a[0].name ? "Flughafen " + String(a[0].name).split(",")[0] : null)).catch(() => null) : null;
   const ob = await obsPts(h, st, LW + 1);
-  if (!ob || !ob.pts.length) return null;
+  if (!ob || (!ob.pts.length && !ob.Q)) return null;
   const eu = isEU(st.la, st.lo), LD = [1, 2, 3, 4, 5, 6, 7], SL = [1, 2, 4, 6];
   const D = pickM(DET, eu).map((x) => x[0]), E = pickM(ENM, eu).map((x) => x[0]).filter((m) => m !== WN3);
   const base = PR + "?latitude=" + (+st.la).toFixed(4) + "&longitude=" + (+st.lo).toFixed(4) + (st.h != null ? "&elevation=" + Math.round(st.h) : "") + "&past_days=" + LW + "&forecast_days=1&timezone=auto";
@@ -173,10 +184,15 @@ export async function kiLearn(h, kv, st, quick) {
   const today = new Date((now + (+J.utc_offset_seconds || 0)) * 1000).toISOString().slice(0, 10);
   /* Messung: Temperatur zur vollen Stunde; Höchst- und Tiefstwert, Regen und Sonne je Ortstag (vollständig: mindestens 90 %) */
   const OT = new Map(), OD = new Map(), OH = new Map();
+  const day1 = (t) => new Date((t + off - (ob.per === 6 ? 300 : 1800)) * 1000).toISOString().slice(0, 10);
+  const get2 = (d) => { let o = OD.get(d); if (!o) OD.set(d, (o = { hi: -99, lo: 99, n: 0, rr: 0, nr: 0, nw: 0, nn: 0, so: 0, ns: 0 })); return o; };
+  if (ob.Q) {
+    for (const [t, T] of umkreisH(ob.Q)) OT.set(t, T);
+    for (const [d, x] of umkreisD(ob.Q, day1)) { const o = get2(d); o.hi = x[0]; o.lo = x[1]; o.n = 24 * ob.per; }
+  }
   for (const p of ob.pts) {
     if (p.T != null && p.t % 3600 === 0) OT.set(p.t, p.T);
-    const d1 = new Date((p.t + off - (ob.per === 6 ? 300 : 1800)) * 1000).toISOString().slice(0, 10), hr = Math.ceil(p.t / 3600) * 3600, d2 = new Date((hr + off) * 1000).toISOString().slice(0, 10);
-    const get2 = (d) => { let o = OD.get(d); if (!o) OD.set(d, (o = { hi: -99, lo: 99, n: 0, rr: 0, nr: 0, nw: 0, nn: 0, so: 0, ns: 0 })); return o; };
+    const d1 = day1(p.t), hr = Math.ceil(p.t / 3600) * 3600, d2 = new Date((hr + off) * 1000).toISOString().slice(0, 10);
     if (p.T != null) { const o = get2(d1); o.hi = Math.max(o.hi, p.T); o.lo = Math.min(o.lo, p.T); o.n++; }
     if (p.R != null) { const o = get2(d2), q = OH.get(hr) || [0, 0]; o.rr += +p.R; o.nr++; q[0] += +p.R; q[1]++; OH.set(hr, q); }
     else if (p.N != null) { const o = get2(d2); o.nw += p.N; o.nn++; OH.set(hr, [p.N, ob.per]); }
@@ -259,7 +275,7 @@ export async function kiLearn(h, kv, st, quick) {
     }
   }
   const rz = dayX.length >= 24 ? r2(shiftOf(dayX, 0, 0.7, 0.33)) : 0, rh = hourX.length >= 500 ? r2(shiftOf(hourX, RH0, 0.4, 0.05)) : RH0;
-  return { at: Math.round(now), q: quick || !JE ? 1 : 0, rz, rh, st: { src: st.src, id: st.id, name: (await nmP) || st.name, la: st.la, lo: st.lo, h: st.h }, S, nd: [...OD.values()].filter((o) => o.n >= full || (ob.per === 1 && o.n >= 10)).length };
+  return { at: Math.round(now), q: quick || !JE ? 1 : 0, rz, rh, st: { src: st.src, id: st.id, name: (await nmP) || st.name, la: st.la, lo: st.lo, h: st.h, k: st.k }, S, nd: [...OD.values()].filter((o) => o.n >= full || (ob.per === 1 && o.n >= 10)).length };
 }
 /* ============ Regenwahrscheinlichkeit (neu am 24.12.2026) ============
    Geprüft an 90 Tagen (25.9. bis 22.12.2026), 30 Stationen in Österreich und 41 Flughäfen weltweit, gelernt immer nur aus den
@@ -302,7 +318,7 @@ async function kiUse(kv, k, st) {
   try {
     const U = JSON.parse((await kv.get("kl:us2")) || "{}"), now = Math.round(Date.now() / 1000), o = U[k];
     if (o && now - o.u < 3 * 3600) return;
-    U[k] = { u: now, f: (o && o.f) || 0, st: { src: st.src, id: st.id, name: st.name, la: st.la, lo: st.lo, h: st.h } };
+    U[k] = { u: now, f: (o && o.f) || 0, st: { src: st.src, id: st.id, name: st.name, la: st.la, lo: st.lo, h: st.h, d: st.d, km: st.km, k: st.k, C: st.C } };
     for (const q of Object.keys(U)) if (now - U[q].u > 14 * 86400) delete U[q];
     await kv.put("kl:us2", JSON.stringify(U));
   } catch (e) {}
@@ -320,6 +336,8 @@ export async function kiTick(env, h) {
   for (const k of K) {
     const m = await kv.getWithMetadata("kl6:" + k, { type: "stream" });
     try { if (m.value) await m.value.cancel(); } catch (e) {}
+    /* seit 3 Tagen nicht gebraucht: nicht weiter lernen (WeatherNext 3 oben merkt er sich noch bis Tag 10) */
+    if (now - U[k].u > 3 * 86400) continue;
     const md = m.metadata, age = md && (md.none || md.v === KLV) ? now - md.at : 1e9;
     if ((md && md.none) || now - (U[k].f || 0) < 3600) continue;
     /* ohne Ensembles: höchstens jede Stunde ein neuer Versuch */
@@ -366,8 +384,8 @@ export async function bfKI(la, lo, h, kv, neu) {
   const at2 = la.toFixed(2) + ":" + lo.toFixed(2), key = "ki6:" + at2;
   if (kv && !neu) { const c = await brGet(kv, key, 6 * 3600); if (c) return c; }
   const el = await elev(h, kv, la, lo).catch(() => null);
-  let ST = kv ? JSON.parse((await kv.get("kst:" + at2)) || "null") : null, L = null, st = null, fail = 0;
-  if (!ST) { ST = await pickSt(h, kv, la, lo, el); if (kv && ST.length) await kv.put("kst:" + at2, JSON.stringify(ST), { expirationTtl: 2 * 86400 }); }
+  let ST = kv ? JSON.parse((await kv.get("kst2:" + at2)) || "null") : null, L = null, st = null, fail = 0;
+  if (!ST) { ST = await pickSt(h, kv, la, lo, el); if (kv && ST.length) await kv.put("kst2:" + at2, JSON.stringify(ST), { expirationTtl: 2 * 86400 }); }
   for (const s of ST) {
     const k = s.src + ":" + s.id;
     let x = kv ? JSON.parse((await kv.get("kl6:" + k)) || "null") : null, bad = false;
@@ -383,8 +401,9 @@ export async function bfKI(la, lo, h, kv, neu) {
   /* Wie nah ist die Station? 1 bis 1 km, 0 ab 8 km; 100 m Höhenunterschied zählen wie 2,5 km. Geprüft an 24 Orten, gelernt an der
      nächsten anderen Station (10 bis 70 km weg): die typischen Fehler gelten dort nur zu etwa einem Viertel (ganz abgezogen 3 bis
      5 % schlechter), und mehr Modelle sind besser (14 statt 8: 1 bis 4 %) */
-  const dd = st ? st.d + (el == null || st.h == null ? 0 : Math.abs(st.h - el) / 40) : 99, nah = Math.max(0, Math.min(1, 1 - (dd - 1) / 7)), sh = L ? 0.25 + 0.75 * nah : 1;
-  const topN = L ? Math.round(14 - 6 * nah) : 99;
+  const dd = st ? st.d + (el == null || st.h == null ? 0 : Math.abs(st.h - el) / 40) : 99, nah = Math.max(0, Math.min(1, 1 - (dd - 1) / 7));
+  /* aus den Stationen rundherum gelernt (st.k): die 8 besten Modelle, Fehler zu 55 bis 75 % abgezogen (geprüft, siehe umkreis.js) */
+  const am = st && st.src === "am", sh = !L ? 1 : am ? 0.55 + 0.2 * nah : 0.25 + 0.75 * nah, topN = !L ? 99 : am ? 8 : Math.round(14 - 6 * nah);
   /* Gewicht aus der Streuung; ohne Messstation zählen die besseren stärker (dort geprüft) */
   const wOf = (sd) => (L ? 1 / (sd * sd + 0.3) : 1 / (sd * sd + 0.3) ** 2);
   const eu = isEU(la, lo), D = pickM(DET, eu), E = pickM(ENM, eu).filter((x) => x[0] !== WN3 || (L && L.S[WN3])), nm = {};
@@ -511,7 +530,7 @@ export async function bfKI(la, lo, h, kv, neu) {
   const out = JSON.stringify({
     at: Math.round(Date.now() / 1000), days, T: curve.length ? { t: curve[0][0], v: curve.map((x) => x[1]) } : null,
     m: [...used].filter((m) => !isE.has(m)).map((m) => nm[m]), e: [...used].filter((m) => isE.has(m)).map((m) => nm[m]),
-    rh: r2(RH0 + (L && L.rh != null ? (L.rh - RH0) * sh : 0)), st: st ? { name: L.st.name, d: r1(st.d) } : null, nd: L ? L.nd : 0, q: fail || (L && L.q === 1) ? 1 : 0 });
+    rh: r2(RH0 + (L && L.rh != null ? (L.rh - RH0) * sh : 0)), st: st ? { name: L.st.name, d: r1(am ? st.km : st.d), k: am ? st.k : undefined } : null, nd: L ? L.nd : 0, q: fail || (L && L.q === 1) ? 1 : 0 });
   if (kv) await brPut(kv, key, out, { p: { la, lo }, q: fail || (L && L.q === 1) ? 1 : 0 }, neu);
   return out;
 }

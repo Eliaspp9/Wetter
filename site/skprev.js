@@ -1,5 +1,6 @@
 import { metarArea, metarHist, iemHist } from "./metar.js";
 import { dwdNear, dwdRows } from "./dwdst.js";
+import { umkreis, umkreisT, umkreisH } from "./umkreis.js";
 /* ============ Welche Modelle treffen hier am besten – mit der Vorhersage vom Vortag ============
    Die Vorhersage vom Vortag jedes Modells (Open-Meteo „Previous Runs“, …_previous_day1) gegen die Messung an den Stationen in
    der Nähe, seit 23.12.2026 über die letzten 4 Wochen (vorher 10 Tage):
@@ -22,7 +23,7 @@ import { dwdNear, dwdRows } from "./dwdst.js";
    0,92 statt 1,20 °C daneben.
    Stationen: Österreich GeoSphere TAWES (die 3 besten bis 35 km, höchstens 250 m Höhenunterschied), Deutschland DWD über
    Bright Sky (die nächste bis 40 km), sonst überall auf der Welt der beste Flughafen bis 40 km (METAR, 7 Tage; siehe
-   metarStations). Gemerkt 12 Stunden je Ort (KV skp5:). */
+   metarStations). Gemerkt 12 Stunden je Ort (KV skp6:). */
 const DAYS = 28, SUND = 21;
 const isoM = (t) => new Date(t * 1000).toISOString().slice(0, 16);
 
@@ -129,8 +130,35 @@ async function fromDE(h, C, start, end) {
 
 /* {m: {Modell: {b: [24 typische Fehler je Stunde, Ortszeit], e: übriger Fehler (°C), n}}, w: Wind, g: Böen, ts: Sonne (je
    {f: Faktor, e: Fehler danach}), r: Trefferquote Regen, sf: Mitte der Sonnen-Faktoren, st: Stationen} oder null */
+/* Österreich: typische Fehler der Temperatur am Ort selbst, gemessen an allen Stationen rundherum (site/umkreis.js, dort steht
+   auch die Prüfung). Abgezogen werden sie zu 60 % (nächste Station ab 8 km) bis 80 % (bis 1 km). Gleiche Form wie acc/res in skPrev:
+   {m: {Modell: {b, e, n}}, n: Zahl der Stationen, st: Name der nächsten} oder null */
+async function amOrt(h, kv, la, lo, el, M) {
+  const C = await umkreis(h, kv, la, lo, el);
+  if (!C) return null;
+  const end = Math.floor(Date.now() / 3600000) * 3600, now = Date.now() / 1000, P = umkreisH(await umkreisT(h, C, end - (DAYS + 1) * 86400, end));
+  if (P.size < 300) return null;
+  const r = await h.tfetch("https://previous-runs-api.open-meteo.com/v1/forecast?latitude=" + la.toFixed(4) + "&longitude=" + lo.toFixed(4) + "&elevation=" + Math.round(el) +
+    "&hourly=temperature_2m_previous_day1&past_days=" + DAYS + "&forecast_days=1&timezone=auto&models=" + M.join(","), 30000);
+  if (!r.ok) throw new Error("previous-runs " + r.status);
+  const A = await r.json(), H = A.hourly || {}, T = H.time || [], off = Math.trunc((+A.utc_offset_seconds || 0) / 3600) * 3600;
+  const U = T.map((t) => Date.parse(t + "Z") / 1000 - off), hh = T.map((t) => +t.slice(11, 13)), sh = 0.6 + 0.2 * Math.max(0, Math.min(1, 1 - (C[0].d - 1) / 7)), res = {};
+  for (const m of M) {
+    const a = H[M.length === 1 ? "temperature_2m_previous_day1" : "temperature_2m_previous_day1_" + m];
+    if (!a) continue;
+    const s = new Array(24).fill(0), c = new Array(24).fill(0), E = [];
+    for (let i = 0; i < T.length; i++) { const o = U[i] <= now ? P.get(U[i]) : null; if (o == null || a[i] == null) continue; const x = a[i] - o; s[hh[i]] += x; c[hh[i]]++; E.push([hh[i], x, U[i]]); }
+    if (E.length < 72) continue;
+    const b = s.map((_, k) => { let x = 0, n = 0; for (const j of [k + 23, k, k + 1]) { x += s[j % 24]; n += c[j % 24]; } return x / (n + 6); });
+    let e2 = 0, r = 0, rn = 0;
+    for (const [k, x, u] of E) { const d = x - b[k]; e2 += d * d; if (u > now - 2 * 86400) { r += d; rn++; } }
+    const R = rn >= 12 ? (0.4 * r) / rn : 0;
+    res[m] = { b: b.map((x) => Math.round(sh * Math.max(-6, Math.min(6, x + R)) * 100) / 100), e: Math.round(Math.sqrt(e2 / E.length) * 100) / 100, n: E.length };
+  }
+  return Object.keys(res).length >= 2 ? { m: res, n: C.length, st: C[0].n } : null;
+}
 export async function skPrev(h, kv, la, lo, el, models) {
-  const ck = "skp5:" + la.toFixed(2) + ":" + lo.toFixed(2);
+  const ck = "skp6:" + la.toFixed(2) + ":" + lo.toFixed(2);
   if (kv) { const c = await kv.get(ck); if (c) { const o = JSON.parse(c); return o && o.m ? o : null; } }
   let out = null, fail = false;
   try {
@@ -211,6 +239,8 @@ export async function skPrev(h, kv, la, lo, el, models) {
           const sum = (g) => Z.reduce((x, z) => x + z[3] * g(z), 0), v = 3600 * W.reduce((x, y) => x + y, 0), f = Math.max(0.15, Math.min(1.5, (sum((z) => z[1]) + v) / (sum((z) => z[0]) + v)));
           ts[m] = { f: Math.round(f * 100) / 100, e: Math.round(sum((z) => Math.abs(z[0] * f - z[1])) / sum(() => 1) / 36) / 100 };
         }
+        /* Österreich: die Temperatur aus allen Stationen rundherum; klappt das nicht, bleibt die der nächsten Station */
+        try { const o = await amOrt(h, kv, la, lo, el, M); if (o) { for (const m of Object.keys(res)) delete res[m]; Object.assign(res, o.m); } } catch (e) { console.warn("skPrev Umkreis", e && e.message); }
         const F = Object.values(ts).map((x) => x.f).sort((x, y) => x - y);
         const sf = F.length ? Math.round((F.length % 2 ? F[F.length >> 1] : (F[F.length / 2 - 1] + F[F.length / 2]) / 2) * 100) / 100 : null;
         /* Wind und Böen: Faktor (Messung + n) / (Vorhersage + n), 0,3 bis 2, und der mittlere Fehler danach (km/h) */
