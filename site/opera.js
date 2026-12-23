@@ -140,7 +140,34 @@ export async function opDecode(h, t) {
     if (c >= 2) { R[i] = s / c; has[i] = 1; nData++; }
   }
   if (nData < WH * 0.3) return null;
-  return { R, has, t };
+  /* sh: Anteil des Rasters mit Radardaten (im Normalfall 1) */
+  return { R, has, t, sh: nData / WH };
+}
+
+/* ============ Kaputte Bilder erkennen (seit 23.12.2026) ============
+   Manchmal fehlen im gemeinsamen Bild die meisten Radare, obwohl die Datei pünktlich da ist: am 23.12.2026 von 8:35 bis
+   9:35 Uhr UTC hatten nur 16 % der sonst abgedeckten Fläche Daten, und die Karte sah aus, als würde es fast nirgends regnen
+   (LibreWXR nimmt dieselben Bilder und war genauso leer). Geprüft wird der Anteil der Punkte mit Radardaten in ganz
+   Europa, aus der gröbsten Übersicht der Datei (16 km, eine Kachel). Er ist sonst sehr gleichmäßig: in 23 Stunden
+   (276 Bilder) 0,51 bis 0,52, nur die 13 Bilder des Ausfalls lagen darunter (höchstens 0,44). */
+export const OP_COV = 0.52;
+export async function opCover(h, t) {
+  const hd = await opHead(h, t);
+  if (!hd || hd.L.length < 2) return null;
+  const li = hd.L.length - 1, L = hd.L[li], nt = L.nx * Math.ceil(L.H / hd.th);
+  let n = 0, c = 0;
+  for (let k = 0; k < nt; k++) {
+    const T = await lvTile(h, t, hd, li, k), tx = k % L.nx, ty = (k / L.nx) | 0;
+    for (let y = 0; y < hd.th && ty * hd.th + y < L.H; y++) for (let x = 0; x < hd.tw && tx * hd.tw + x < L.W; x++) { n++; if (T && !(T[(y * hd.tw + x) * hd.spp] < -1e5)) c++; }
+  }
+  return n ? c / n : null;
+}
+/* Ist das Bild kaputt? cv = Anteile der letzten 24 Stunden (Mittelwert der Mitte, darum ändert ein kurzer Ausfall den
+   Maßstab nicht; fehlt ein Land dauerhaft, gewöhnt er sich nach etwa 12 Stunden daran). */
+export function opBroken(cov, cv) {
+  if (cov == null) return false;
+  const a = (cv || []).filter((x) => x > 0).sort((p, q) => p - q), ref = a.length >= 24 ? a[a.length >> 1] : OP_COV;
+  return cov < 0.9 * ref || cov < 0.5 * OP_COV;
 }
 
 /* neuestes vorhandenes Bild suchen (Zeit, ohne es zu lesen): ab jetzt in 5-Minuten-Schritten zurück, höchstens 30 Minuten

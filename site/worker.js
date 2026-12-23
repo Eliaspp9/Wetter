@@ -5,7 +5,7 @@
    - Die App selbst (index.html) bekommt nur, wer angemeldet ist: Dafür setzt er bei Anmeldung und Verlängerung ein Cookie
      (HttpOnly, nur für diese Seite). Ohne gültiges Cookie kommt login.html. Geprüft wird das Token beim wetter-proxy (/auth). */
 import { packed, convert } from "./pack.js";
-import { snRun, skRun, ptServe } from "./nowcast.js";
+import { snRun, skRun, ptServe, gcFirst, gcTick } from "./nowcast.js";
 import { opDecode, opRender, pngEncode } from "./opera.js";
 import { dwdTouches, dwdMerge } from "./dwdtile.js";
 import { bfKI } from "./ki.js";
@@ -233,12 +233,16 @@ async function grRun(env) {
   const tA = Date.now();
   await kv.put("gr:rr:" + ref, rr, opt);
   /* gleich fertig für die App aufbereiten (siehe site/pack.js) */
-  const pk = async (k, b, f, ttl) => { try { await kv.put("gr:p:" + k + ":" + ref, await packed(b, k === "t" ? "t2m" : "rr", f), { expirationTtl: ttl }); } catch (e) { console.error("pack", k, e && e.message); } };
+  let pb = null, gc = null;
+  const pk = async (k, b, f, ttl) => { try { const q = await packed(b, k === "t" ? "t2m" : "rr", f); if (k === "rr") pb = q; await kv.put("gr:p:" + k + ":" + ref, q, { expirationTtl: ttl }); } catch (e) { console.error("pack", k, e && e.message); } };
   await pk("rr", rr, ref + 60, 3 * 3600);
+  /* gleich an die Regenmesser angleichen (siehe gcFirst), damit die App die neue Vorhersage nie ohne sieht; dauert das
+     länger als 6 Sekunden (GeoSphere langsam), nicht darauf warten */
+  if (pb) try { gc = await Promise.race([gcFirst(kv, { tfetch }, ref, pb).catch((e) => { console.warn("gcFirst", e && e.message); return null; }), new Promise((r) => setTimeout(() => r(null), 6000))]); } catch (e) {}
   /* sofort bekanntgeben (seit 8.12.2026): die App sieht die neue Vorhersage, sobald sie fertig ist, nicht erst nach
      Temperatur, Messbild und Bewertung (die kommen danach dazu) */
   const tRr = Date.now();
-  try { const c0 = JSON.parse((await kv.get("gr:idx")) || "null") || ix; if (!(c0.ref > ref)) await kv.put("gr:idx", JSON.stringify(Object.assign({}, c0, { ref, at: Math.round(tRr / 1000) }))); } catch (e) {}
+  try { const c0 = JSON.parse((await kv.get("gr:idx")) || "null") || ix; if (!(c0.ref > ref)) await kv.put("gr:idx", JSON.stringify(Object.assign({}, c0, { ref, at: Math.round(tRr / 1000), gc }))); } catch (e) {}
   let a = null, t2 = null, tS = null;
   /* Temperatur einmal pro Stunde (immer zur vollen Stunde): Schnee oder Regen; zur vollen Stunde kommt die Schnee-Maske
      auch in das Messbild */
@@ -253,7 +257,7 @@ async function grRun(env) {
   /* Europa-Radar an GeoSphere angleichen (siehe grBias); geglättet über die letzten Läufe */
   let bf = ix.bf || null, dA = null, sk = ix.sk || null;
   try { dA = convert(a || rr, "rr", ref + 60); } catch (e) { console.error("convert", e && e.message); }
-  try { const b = dA && (await grBias(dA, ref)); if (b) { const f0 = bf && bf.f ? bf.f : 1, f = Math.exp(0.5 * Math.log(f0) + 0.5 * Math.log(b.f)); bf = { f: Math.round(Math.min(2.5, Math.max(0.4, f)) * 1000) / 1000, raw: b.f, n: b.n, t: ref }; } } catch (e) { console.error("bias", e && e.message); }
+  try { const b = dA && (await grBias(dA, ref, kv)); if (b) { const f0 = bf && bf.f ? bf.f : 1, f = Math.exp(0.5 * Math.log(f0) + 0.5 * Math.log(b.f)); bf = { f: Math.round(Math.min(2.5, Math.max(0.4, f)) * 1000) / 1000, raw: b.f, n: b.n, t: ref }; } } catch (e) { console.error("bias", e && e.message); }
   /* Bewertung der Vorhersagen gegen dieses Messbild (selbstlernend, siehe site/nowcast.js) */
   try { if (dA) sk = await skRun(env, ref, dA, ncBytes); } catch (e) { console.error("Bewertung", e && e.message); }
   /* Rückblick nur noch 24 Stunden (der 7-Tage-Rückblick wurde am 29.11.2026 abgeschaltet, spart Speicher) */
@@ -264,7 +268,7 @@ async function grRun(env) {
   try { cur = JSON.parse((await kv.get("gr:idx")) || "null"); } catch (e) {}
   const newer = cur && cur.ref > ref, aL = [...new Set([...(((cur || ix).a) || []), ...(a ? [ref] : [])])].sort((p, q) => p - q);
   await kv.put("gr:idx", JSON.stringify({ ref: newer ? cur.ref : ref, at: newer ? cur.at : Math.round(now), a: aL.filter((t) => t > now - 24.6 * 3600).slice(-100),
-    t2: t2 ? Math.max(ref, (newer && cur.t2) || 0) : (newer && cur.t2) || ix.t2 || 0, bf, sk }));
+    t2: t2 ? Math.max(ref, (newer && cur.t2) || 0) : (newer && cur.t2) || ix.t2 || 0, bf, sk, gc: newer ? cur.gc : gc }));
 }
 /* ============ Europa-Radar an GeoSphere angleichen ============
    Das Europa-Radar (LibreWXR, OPERA) schätzt die Regenmenge nur aus dem Radarecho; GeoSphere (INCA) rechnet die
@@ -274,7 +278,7 @@ async function grRun(env) {
 const AT_BOX_W = [45.5, 8.1, 49.48, 17.74], AT_CS_W = 1.08 / (111.32 * Math.cos((47.5 * Math.PI) / 180)), RC_MIN_W = 0.03, RC_L_W = Math.log(200 / RC_MIN_W);
 const mercW = (la) => (Math.log(Math.tan(Math.PI / 4 + (la * Math.PI) / 360)) * 180) / Math.PI;
 const zRainW = (z) => Math.pow(Math.pow(10, z / 10) / 200, 0.625);
-async function grBias(d, ref) {
+async function grBias(d, ref, kv) {
   /* seit 12.12.2026 mit dem Europa-Radar direkt von OPERA zur selben Zeit (gleiches Raster wie GeoSphere, siehe site/opera.js);
      nur wenn es das nicht gibt, wie früher mit LibreWXR */
   try {
@@ -290,6 +294,7 @@ async function grBias(d, ref) {
       if (cnt >= 300 && se > 0) return { f: sg / se, n: cnt, src: "op" };
     }
   } catch (e) { console.warn("bias OPERA", e && e.message); }
+  try { const x = JSON.parse((await kv.get("sn:idx")) || "null"); if (x && (x.bad || []).some((t) => Math.abs(t - ref) <= 900)) return null; } catch (e) {}
   const mp = await (await tfetch("https://api.librewxr.net/public/weather-maps.json", 10000)).json();
   const past = (mp.radar && mp.radar.past) || [];
   let fr = null, bd = 1e9;
@@ -352,7 +357,10 @@ async function gmServe(req, env, url) {
     return new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
   }
   if (url.pathname === "/gr/gc") {
-    const g = await kv.get("gr:gc");
+    /* r = Lauf, t = Messzeit (ältere App-Versionen fragen ohne r: dann das neueste) */
+    let r = +url.searchParams.get("r"), t = +url.searchParams.get("t");
+    if (!r) { const q = JSON.parse((await kv.get("gr:gc")) || "null"); if (q) { r = q.ref; t = q.tg; } }
+    const g = r && t ? await kv.get("gr:gc:" + Math.round(r) + ":" + Math.round(t)) : null;
     return new Response(g || "{}", { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
   }
   if (url.pathname === "/gr") {
@@ -361,7 +369,7 @@ async function gmServe(req, env, url) {
     const j = JSON.parse(ix || "{}"), s = JSON.parse(sx || "null");
     if (s && s.t0) j.sn = { t0: s.t0, st: s.st, l: (s.l || []).slice(-18) };
     /* Angleichung der Vorhersage an die Regenmesser (siehe gcRun): nur Lauf und Zeit, das Feld holt die App über /gr/gc */
-    try { const g = JSON.parse((await kv.get("gr:gc")) || "null"); if (g && g.ref === j.ref) j.gc = { ref: g.ref, tg: g.tg, n: g.n }; } catch (e) {}
+    try { const g = JSON.parse((await kv.get("gr:gc")) || "null"), g0 = j.gc; delete j.gc; for (const q of [g0, g]) if (q && q.ref === j.ref && !(j.gc && j.gc.tg >= q.tg)) j.gc = { ref: q.ref, tg: q.tg, n: q.n }; } catch (e) {}
     return new Response(JSON.stringify(j), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
   }
   if (url.pathname === "/gm") {
@@ -557,12 +565,18 @@ async function opServe(req, env, url) {
   if (url.pathname === "/op/maps.json") {
     const ix = JSON.parse((env.GM && (await env.GM.get("sn:idx"))) || "null"), now = Date.now() / 1000;
     /* nur wenn OPERA gerade läuft; sonst nimmt die App wie früher LibreWXR */
-    if (!ix || !ix.st || ix.st.src !== "op" || now - ix.t0 > 40 * 60) return new Response("{}", { status: 503, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    const HJ = { "Content-Type": "application/json", "Cache-Control": "no-store" }, bad = (ix && ix.bad) || [], off = ix && ix.t0 && bad.some((t) => t > ix.t0);
+    /* seit 23.12.2026: Ausfall beim europäischen Dienst (die neuesten Bilder sind unvollständig, siehe snRun) seit mehr als
+       15 Minuten: die App nimmt dann gleich RainViewer, LibreWXR hat dieselben leeren Bilder */
+    if (off && now - ix.t0 > 15 * 60) return new Response(JSON.stringify({ bad: 1, since: Math.min(...bad.filter((t) => t > ix.t0)) }), { headers: HJ });
+    if (!ix || !ix.st || ix.st.src !== "op" || now - ix.t0 > 40 * 60) return new Response("{}", { status: 503, headers: HJ });
     const past = [];
-    for (let t = ix.t0 - 7200; t <= ix.t0; t += 300) past.push({ time: t, path: "/op/" + t });
+    for (let t = ix.t0 - 7200; t <= ix.t0; t += 300) if (!bad.includes(t)) past.push({ time: t, path: "/op/" + t });
     let nowcast = [];
-    try { const j = await lxMaps(); nowcast = ((j.radar && j.radar.nowcast) || []).filter((f) => f.time > ix.t0 + 60).map((f) => ({ time: f.time, path: "/op/lx/" + f.time })); } catch (e) {}
-    return new Response(JSON.stringify({ version: "2.0", generated: Math.round(now), host: url.origin, radar: { past, nowcast } }), { headers: { "Content-Type": "application/json", "Cache-Control": "private, max-age=30" } });
+    /* die Vorhersage von LibreWXR nur, wenn sie nicht von einem leeren Bild ausgeht (bis 20 Minuten nach einem Ausfall) */
+    if (!off && !bad.some((t) => t > ix.t0 - 1200)) try { const j = await lxMaps(); nowcast = ((j.radar && j.radar.nowcast) || []).filter((f) => f.time > ix.t0 + 60).map((f) => ({ time: f.time, path: "/op/lx/" + f.time })); } catch (e) {}
+    /* gap: fehlende Zeiten, die füllt die App mit Bildern von RainViewer */
+    return new Response(JSON.stringify({ version: "2.0", generated: Math.round(now), host: url.origin, radar: { past, nowcast }, gap: bad.filter((t) => t >= ix.t0 - 7200 && t < ix.t0) }), { headers: { "Content-Type": "application/json", "Cache-Control": "private, max-age=30" } });
   }
   const m = /^\/op\/(lx\/)?(\d{9,11})\/(256|512)\/(\d{1,2})\/(\d+)\/(\d+)\/0\/1_0\.png$/.exec(url.pathname);
   if (!m) return new Response("Nicht gefunden", { status: 404 });
@@ -1145,7 +1159,13 @@ async function omServe(req, env, url) {
    Stunde über die letzten 7 Tage: wie oft „Regen ja/nein“ stimmt (ab 0,1 mm) und Verhältnis der Mengen. 6 Stunden gemerkt. */
 async function bfRQ(la, lo, env) {
   const key = "rq:" + la.toFixed(2) + ":" + lo.toFixed(2);
-  if (env.GM) { const c = await env.GM.get(key); if (c) return new Response(c, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=3600" } }); }
+  const HQ = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=3600" };
+  let old = null;
+  if (env.GM) { const c = await env.GM.get(key); if (c) { try { old = JSON.parse(c); } catch (e) {} if (old && !(Date.now() / 1000 - (old.at || Infinity) > 6 * 3600)) return new Response(c, { headers: HQ }); } }
+  /* antwortet GeoSphere nicht (22.12.2026 zweimal am Abend): das letzte Ergebnis, bis 2 Tage alt */
+  try { return new Response(await bfRQ1(la, lo, env, key), { headers: HQ }); } catch (e) { if (old) return new Response(JSON.stringify(old), { headers: HQ }); throw e; }
+}
+async function bfRQ1(la, lo, env, key) {
   const GSB = "https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min";
   let meta = env.GM ? JSON.parse((await env.GM.get("rq:meta")) || "null") : null;
   if (!meta) {
@@ -1171,9 +1191,10 @@ async function bfRQ(la, lo, env) {
     (inc.timestamps || []).forEach((t, i) => { const h = Date.parse(t) / 1000, e = S.get(h), r = IR[i]; if (!e || e[1] < 5 || r == null) return; n++; if ((e[0] >= 0.1) === (r >= 0.1)) hit++; if (e[0] >= 0.1 || r >= 0.1) { ss += e[0]; si += r; } });
     Object.assign(out, { ok: 1, st: best.name, d: Math.round(best.d * 10) / 10, n, hit: n ? Math.round((hit / n) * 1000) / 1000 : null, sst: Math.round(ss * 10) / 10, sin: Math.round(si * 10) / 10 });
   }
+  out.at = Math.round(Date.now() / 1000);
   const txt = JSON.stringify(out);
-  if (env.GM) await env.GM.put(key, txt, { expirationTtl: 6 * 3600 });
-  return new Response(txt, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=3600" } });
+  if (env.GM) await env.GM.put(key, txt, { expirationTtl: 48 * 3600 });
+  return txt;
 }
 async function bfServe(req, env, url) {
   if (!(await valid(env, getCookie(req, COOKIE)))) return bfJson({ error: "Nicht angemeldet" }, 401);
@@ -1297,6 +1318,8 @@ export default {
     /* eigene Kurzvorhersage (Europa-Radar, Regenmesser, Blitze), sobald ein neues Messbild da ist: seit 12.12.2026 jede Minute
        nachsehen (das Europa-Radar direkt von OPERA hat alle 5 Minuten ein neues Bild, etwa 4 Minuten nach seiner Zeit) */
     ctx.waitUntil(snRun(env, { tfetch, pngRGBA }).catch((e) => console.error("snRun", e && e.message)));
+    /* Regenmesser-Angleichung auch dann, wenn das Europa-Radar ausfällt */
+    if (mi % 5 === 1) ctx.waitUntil(gcTick(env, { tfetch }).catch((e) => console.warn("gcTick", e && e.message)));
     if (mi % 10 === 0) ctx.waitUntil(gmRun(env).catch((e) => console.error("gmRun", e && e.message)));
   },
 };

@@ -195,7 +195,7 @@ export async function xstRun(env) {
   if (!met) {
     try {
       const o = JSON.parse((await kv.get("xmap:now")) || "null");
-      met = o && t0 / 1000 - o.at < 1800 ? o.st.filter((a) => a[6] === "Flughafen").map((a) => ({ id: a[0], n: a[1], la: a[2], lo: a[3], T: a[4], t: a[5], src: a[6], h: a[7] })) : [];
+      met = o && t0 / 1000 - o.at < 1800 ? o.st.filter((a) => a[6] === "Flughafen").map((a) => ({ id: a[0], n: a[1], la: a[2], lo: a[3], T: a[4], t: a[5], src: a[6], h: a[7], P: a[8] == null ? undefined : a[8], S: a[9] })) : [];
       console.warn("xmap METAR: Flughäfen vom letzten Durchlauf", met.length);
     } catch (e) { met = []; }
   }

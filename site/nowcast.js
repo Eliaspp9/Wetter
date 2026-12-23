@@ -13,7 +13,7 @@
    Ergebnis gepackt wie die Bilder von GeoSphere (gr:p:sn:<t0>), die App mischt es je nach Trefferquote (Bewertung skRun)
    mit der Vorhersage von GeoSphere. */
 import { G, AT_CS, RC_MIN, RC_L, merc, unpackSrv, convert } from "./pack.js";
-import { opDecode, opLatest } from "./opera.js";
+import { opDecode, opLatest, opCover, opBroken, OP_STEP, OP_COV } from "./opera.js";
 
 const W = G.W, H = G.H, WH = W * H;
 export const SN_STEP = 300, SN_N = 13;
@@ -386,13 +386,16 @@ export function gbFactor(gb, snow, L) {
    größtenteils aus. Getestet und verworfen: an Schnee-Stationen nur nach oben angleichen (Messer fangen Schnee schlechter
    auf) – lag weiter daneben, auch gegen das Messbild von GeoSphere, das die Messer selbst verwendet. */
 export const GC_C = 4, GC_SIG = 20 / 1.08 / GC_C, GC_W0 = 0.3, GC_Q = 40;
-export async function gcRun(kv, obs) {
-  const gx = JSON.parse((await kv.get("gr:idx")) || "null");
+/* run: { ref, u } eines eben geladenen Laufs (grRun), sonst der aktuelle aus dem Speicher. Das Feld liegt unter
+   gr:gc:<Lauf>:<Messzeit>, gr:gc zeigt nur darauf (KV liefert überschriebene Werte bis zu einer Minute lang alt) */
+export async function gcRun(kv, obs, run) {
+  const gx = run || JSON.parse((await kv.get("gr:idx")) || "null");
   if (!gx || !gx.ref || !obs.length) return 0;
   const tg = obs.map((o) => o.t).sort((p, q) => p - q)[obs.length >> 1];
   const old = JSON.parse((await kv.get("gr:gc")) || "null");
   if (old && old.ref === gx.ref && old.tg >= tg) return 0;
-  const b = await kv.get("gr:p:rr:" + gx.ref, { type: "arrayBuffer" }), u = b && (await unpackSrv(b));
+  let u = run && run.u;
+  if (!u) { const b = await kv.get("gr:p:rr:" + gx.ref, { type: "arrayBuffer" }); u = b && (await unpackSrv(b)); }
   if (!u || tg < u.t[0] - 300) return 0;
   let k = 0;
   while (k < u.t.length - 2 && u.t[k + 1] < tg) k++;
@@ -411,8 +414,9 @@ export async function gcRun(kv, obs) {
   const LQ = (g, r) => Math.max(-Math.log(3), Math.min(Math.log(3), Math.log((g + 0.15) / (r + 0.15))));
   /* Kontrolle: der Faktor vom letzten Mal (gleicher Lauf, 10 bis 30 Minuten alt) an den neuen Messungen, gegen ohne */
   const st = JSON.parse((await kv.get("gc:st")) || "null") || { raw: 0, gc: 0, n: 0 };
-  if (old && old.ref === gx.ref && tg - old.tg <= 1800 && old.f) {
-    const F = Int8Array.from(atob(old.f), (c) => c.charCodeAt(0) << 24 >> 24);
+  const oldF = old && old.ref === gx.ref && tg - old.tg <= 1800 ? old.f || (JSON.parse((await kv.get("gr:gc:" + old.ref + ":" + old.tg)) || "{}")).f : null;
+  if (oldF) {
+    const F = Int8Array.from(atob(oldF), (c) => c.charCodeAt(0) << 24 >> 24);
     for (const p of P) {
       if (p.g < 0.1 && p.r < 0.1) continue;
       const lf = bil(F, p.x / GC_C, p.y / GC_C) / GC_Q, e = p.r * Math.exp(lf), d0 = Math.log((p.r + 0.15) / (p.g + 0.15)), d1 = Math.log((e + 0.15) / (p.g + 0.15));
@@ -432,22 +436,42 @@ export async function gcRun(kv, obs) {
   for (let i = 0; i < F.length; i++) F[i] = Math.max(-127, Math.min(127, Math.round((Fq[i] / (Fw[i] + GC_W0)) * GC_Q)));
   let bin = ""; for (let i = 0; i < F.length; i++) bin += String.fromCharCode(F[i] & 255);
   const n = valid.length;
-  await kv.put("gr:gc", JSON.stringify({ ref: gx.ref, tg, n, C: GC_C, CW: CWg, CH: CHg, Q: GC_Q, f: btoa(bin) }), { expirationTtl: 3 * 3600 });
+  await kv.put("gr:gc:" + gx.ref + ":" + tg, JSON.stringify({ ref: gx.ref, tg, n, C: GC_C, CW: CWg, CH: CHg, Q: GC_Q, f: btoa(bin) }), { expirationTtl: 3 * 3600 });
+  await kv.put("gr:gc", JSON.stringify({ ref: gx.ref, tg, n }), { expirationTtl: 3 * 3600 });
   for (const k2 of ["raw", "gc", "n"]) st[k2] = Math.round(st[k2] * 1000) / 1000;
   await kv.put("gc:st", JSON.stringify(st));
+  if (run) run.tg = tg;
   return n;
+}
+/* gleich mit einem neuen Lauf (grRun), bevor die App ihn sieht (seit 23.12.2026; vorher erst mit dem nächsten Bild des
+   Europa-Radars, also bis zu 5 Minuten später: so lange zeigte die App die neue Vorhersage ohne Angleichung) */
+export async function gcFirst(kv, h, ref, buf) {
+  const run = { ref, u: await unpackSrv(buf) };
+  if (!run.u) return null;
+  const n = await gcRun(kv, await tawesNow(h, kv), run);
+  return run.tg ? { ref, tg: run.tg, n } : null;
+}
+/* Ersatz, wenn das Europa-Radar länger ausfällt (dann läuft snRun nicht, das sonst alle 5 Minuten nachmisst) */
+export async function gcTick(env, h) {
+  const kv = env.GM;
+  if (!kv) return;
+  const [gx, g] = (await Promise.all([kv.get("gr:idx"), kv.get("gr:gc")])).map((v) => JSON.parse(v || "null")), now = Date.now() / 1000;
+  if (!gx || !gx.ref || now - gx.ref > 2 * 3600 || (g && g.ref === gx.ref && now - g.tg < 16 * 60)) return;
+  await gcRun(kv, await tawesNow(h, kv));
 }
 /* Gewicht des Faktors für ein Bild zur Zeit t (Messung zur Zeit tg): bis 90 Minuten danach voll, bis 3 Stunden auslaufend */
 export const gcW = (t, tg) => { const d = t - tg; return d <= 5400 ? 1 : Math.max(0, 1 - (d - 5400) / 5400); };
 let gcCache = null;
 async function gcGet(kv, ref) {
-  const raw = await kv.get("gr:gc");
-  if (!raw) return null;
-  if (gcCache && gcCache.raw === raw) return gcCache.g && gcCache.g.ref === ref ? gcCache.g : null;
-  const g = JSON.parse(raw);
+  const p = JSON.parse((await kv.get("gr:gc")) || "null");
+  if (!p || p.ref !== ref) return null;
+  const k = p.ref + ":" + p.tg;
+  if (gcCache && gcCache.k === k) return gcCache.g;
+  const g = p.f ? p : JSON.parse((await kv.get("gr:gc:" + k)) || "null");
+  if (!g || !g.f) return null;
   g.F = Int8Array.from(atob(g.f), (c) => c.charCodeAt(0) << 24 >> 24);
-  gcCache = { raw, g };
-  return g.ref === ref ? g : null;
+  gcCache = { k, g };
+  return g;
 }
 
 /* Feinheiten der Zugbahn (Blockgröße und Glättung des Felds in groben Zellen zu etwa 4,3 km) */
@@ -487,13 +511,29 @@ export async function snRun(env, h) {
   let t0 = 0, ta = 0, a = null, b = null, src = "op";
   const tL = await opLatest(h, now, ix.t0).catch(() => null);
   if (tL && tL === ix.t0) return;
+  /* seit 23.12.2026: Bilder, in denen die meisten Radare fehlen, erkennen (opCover), merken (bad) und auslassen. Die App
+     lässt sie im Radar „Weltweit“ weg und nimmt bei einem längeren Ausfall RainViewer (siehe /op/maps.json). LibreWXR
+     hilft dabei nicht: es nimmt dieselben Bilder, und ein leeres Bild sähe hier wie „überall trocken“ aus. */
+  const bad = (ix.bad || []).filter((x) => x > now - 4 * 3600);
+  let cv = ix.cv || [], ck = ix.ck || 0;
   if (tL) {
+    if (bad.includes(tL)) return;
     /* läuft dieses Bild noch vom Durchgang der Minute davor? */
     if ((await kv.get("sn:lock")) === String(tL)) return;
     await kv.put("sn:lock", String(tL), { expirationTtl: 600 });
+    for (let t = Math.max(ck + OP_STEP, tL - 1800); t <= tL; t += OP_STEP) {
+      const cov = await opCover(h, t).catch(() => null);
+      if (cov == null) continue;
+      if (opBroken(cov, cv)) { if (!bad.includes(t)) bad.push(t); console.warn("OPERA unvollständig", new Date(t * 1000).toISOString().slice(11, 16), Math.round(cov * 100) + " % statt " + Math.round(OP_COV * 100) + " %"); }
+      cv = [...cv, Math.round(cov * 1000) / 1000].slice(-288);
+    }
+    ck = tL;
+    if (bad.includes(tL)) { await kv.put("sn:idx", JSON.stringify(Object.assign({}, ix, { cv, bad, ck }))); return; }
     b = await opDecode(h, tL).catch((e) => { console.warn("OPERA", e && e.message); return null; });
-    if (b) for (const d of [900, 600, 1200]) { a = await opDecode(h, tL - d).catch(() => null); if (a) { ta = tL - d; break; } }
+    if (b) for (const d of [900, 600, 1200]) { if (bad.includes(tL - d)) continue; a = await opDecode(h, tL - d).catch(() => null); if (a && a.sh >= 0.9 * b.sh) { ta = tL - d; break; } a = null; }
     if (b && a) t0 = tL;
+    /* gleich nach einem Ausfall fehlt noch das Bild von vor 10 Minuten: auf das nächste warten */
+    else if (bad.some((x) => x > tL - 3600)) return;
   }
   if (!t0) {
     /* Ersatz: LibreWXR (alle 10 Minuten), wie vor dem 12.12.2026, nur alle 5 Minuten nachsehen */
@@ -559,7 +599,7 @@ export async function snRun(env, h) {
   const own = blocks.filter((q) => !q.w).map((q) => [q.x, q.y, +q.u.toFixed(6), +q.v.toFixed(6), +q.g.toExponential(3)]);
   await kv.put("sn:mv", JSON.stringify({ t: t0, b: own }), { expirationTtl: 3600 });
   const l = [...(ix.l || []), t0].filter((x) => x > t0 - 3 * 3600).slice(-40);
-  await kv.put("sn:idx", JSON.stringify({ t0, at: Math.round(Date.now() / 1000), l, st }));
+  await kv.put("sn:idx", JSON.stringify({ t0, at: Math.round(Date.now() / 1000), l, st, cv, bad, ck }));
 }
 
 /* ============ Bewertung (selbstlernend) ============

@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-JLpDZf1gLJkPQJk2Y1euC2/ET4FrBT8xQqxGJk2lMIk=' 'sha256-OKXItA7oSDWqjAzVXuj2YDAdBdYBa6oBRvyQnMYmEUY=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-JLpDZf1gLJkPQJk2Y1euC2/ET4FrBT8xQqxGJk2lMIk=' 'sha256-Njez9Zq1N4daIw97jLaOnn+dyxnTaQcSXpHb+SPtdwk=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -2816,7 +2816,7 @@ async function radarPoint(){
  /* überall sonst: das weltweite Radar (LibreWXR, in Europa das Radar aller Wetterdienste) mit seiner Vorhersage
     (etwa 60 Minuten), an der Stelle ausgelesen (5 × 5 Bildpunkte, etwa 3 km) */
  const wx=async()=>{
-  const {j,src:ws}=await rvMaps(8000),rd=j&&j.radar;if(!rd)return null;
+  const {j,src:ws}=await rvMaps(8000),rd=j&&j.radar;if(!rd||ws.id==="rv")return null;
   const fr=[...(rd.past||[]).slice(-2),...(rd.nowcast||[])];if(!fr.length)return null;
   const z=8,n=1<<z,xf=(lo+180)/360*n,sl=Math.sin(la*Math.PI/180),yf=(.5-Math.log((1+sl)/(1-sl))/(4*Math.PI))*n;
   const tx=Math.floor(xf),ty=Math.floor(yf),px=Math.min(251,Math.max(2,Math.floor((xf-tx)*256))),py=Math.min(251,Math.max(2,Math.floor((yf-ty)*256)));
@@ -3165,8 +3165,33 @@ const RVSRC=[
  {id:"lx",url:"https://api.librewxr.net/public/weather-maps.json",att:"Radar: LibreWXR (librewxr.net), in Europa EUMETNET OPERA",
   note:"Radar von LibreWXR: in Europa das gemeinsame Radarbild der europäischen Wetterdienste (EUMETNET OPERA, 184 Radare, 1 km), sonst nationale Radare oder Satellitenschätzung. Nach „Jetzt“ folgt eine Radar-Vorhersage für etwa 60 Minuten. Die Mengen in der Legende sind aus der Stärke des Radarechos umgerechnet und nur ungefähr."},
  {id:"rv",url:"https://api.rainviewer.com/public/weather-maps.json",att:"Radar: RainViewer",
-  note:"Radar der letzten 2 Stunden von RainViewer, in 10-Minuten-Schritten (LibreWXR ist gerade nicht erreichbar). Danach folgt eine Prognose für etwa 90 Minuten. Die Mengen in der Legende sind aus der Stärke des Radarechos umgerechnet und nur ungefähr."}
+  note:"Radar der letzten 2 Stunden von RainViewer (Radare der Wetterdienste, alle 10 Minuten). Es springt ein, wenn das Europa-Radar gestört ist. Danach folgt eine Prognose, bei der das neueste Bild mit dem Wind weitergeschoben wird. Die Mengen in der Legende sind aus der Stärke des Radarechos umgerechnet und nur ungefähr."}
 ];
+/* RainViewer als Ersatz (überarbeitet am 23.12.2026). Es sammelt die Radare selbst und hatte während des Ausfalls von OPERA
+   am 23.12.2026 vollständige Bilder. Die App konnte sie aber nicht mehr lesen: seit 2026 liefert RainViewer nur noch das
+   Farbschema 2 („Universal Blue“) statt der Graustufen, die Karte wäre leer geblieben. Jetzt mit der Farbtabelle gelesen
+   (RC.RV) und ohne Weichzeichnen (0_0): verglichen mit OPERA zur selben Zeit am 23.12.2026 (12 Kacheln Mitteleuropa,
+   4 Zeitpunkte) ist die Regenfläche dann 92 % und die Menge 85 %, mit Weichzeichnen nur 55 und 46 %. Ein Bild zeigt die
+   Lage von etwa 5 Minuten vor seiner Zeit (RV_LAG). In 5-km-Feldern so ähnlich wie ein 10 Minuten altes Bild von OPERA. */
+const RV_LAG=300;
+const rvTimes=j=>{for(const f of (j&&j.radar&&j.radar.past)||[])f.time-=RV_LAG;return j};
+/* eine Ebene für ein Bild f: src = Quelle der Liste, f.rv = Bild von RainViewer (füllt eine Lücke), clip = „Österreich“ aussparen */
+function rvLayer(src,host,f,z,clip,px){
+ const r=src.id==="rv"||!!f.rv,t=rvTiled(src.id)&&!r;
+ return rcLayer("tile",(f.rv||host)+f.path+(t?"/512/":"/256/")+"{z}/{x}/{y}/"+(r?"2/0_0":"0/1_0")+".png",{rcPx:t?512:256,opacity:0,maxNativeZoom:r?7:src.id==="lx"?lxNat:8,maxZoom:19,zIndex:z,className:"rdr",attribution:r?RVSRC[RVSRC.length-1].att:src.att,crossOrigin:"anonymous"},(r?"RV":"WX")+(clip?"A":""));
+}
+/* fehlende Zeiten (Server: gap, unvollständige Bilder von OPERA) mit den Bildern von RainViewer füllen */
+async function rvFill(j,past){
+ const gap=(j&&j.gap)||[];if(!gap.length)return past;
+ try{
+  const r=rvTimes(await getJt(RVSRC[RVSRC.length-1].url,6000)),add=[];
+  for(const f of (r&&r.radar&&r.radar.past)||[])if(gap.some(g=>Math.abs(g-f.time)<=150)&&!past.some(q=>Math.abs(q.time-f.time)<240))add.push({time:f.time,path:f.path,rv:r.host});
+  return [...past,...add].sort((a,b)=>a.time-b.time);
+ }catch(e){return past}
+}
+/* Hinweis, solange der Ersatz läuft (rvBad = Beginn des Ausfalls laut Server) */
+let rvBad=0;
+const rvNote=()=>(rvId()==="rv"&&rvBad?"Das Europa-Radar liefert seit "+hmT(rvBad)+" Uhr unvollständige Bilder. Bis es wieder läuft, siehst du das Radar von RainViewer. ":"")+RVSRC[rvSrc].note;
 let rvSrc=0,rvSrcT=0,lxNat=10,rvLast=0;
 function getJt(u,ms){return Promise.race([getJ(u),new Promise((_,no)=>setTimeout(()=>no(new Error("timeout")),ms))])}
 const rvId=()=>RVSRC[rvSrc].id,rvTiled=id=>id==="lx"||id==="op";
@@ -3177,7 +3202,7 @@ function rvFail(why){
 }
 /* Liste der Radarbilder: erste Quelle, die antwortet (für Karte im Hintergrund und Wert am Ort) */
 async function rvMaps(ms){
- for(let k=0;k<RVSRC.length-1;k++){try{const j=await getJt(RVSRC[k].url,ms);if(j&&j.host&&j.radar&&j.radar.past&&j.radar.past.length)return{j,src:RVSRC[k]}}catch(e){}}
+ for(let k=0;k<RVSRC.length;k++){try{const j=await getJt(RVSRC[k].url,ms);if(j&&j.bad){k=RVSRC.length-2;continue}if(j&&j.host&&j.radar&&j.radar.past&&j.radar.past.length)return{j:k===RVSRC.length-1?rvTimes(j):j,src:RVSRC[k]}}catch(e){}}
  throw new Error("kein Radar");
 }
 function freshNote(t){const min=Math.round((Date.now()/1000-t)/60);$("fresh").textContent="Letztes Radarbild: "+new Date(t*1000).toLocaleTimeString("de-AT",{hour:"2-digit",minute:"2-digit"})+" Uhr"+(min>=0?" (vor "+min+" Min.)":"")}
@@ -3189,12 +3214,16 @@ async function loadRadar(){
  const src=RVSRC[rvSrc];
  try{
   let j;
-  try{j=await getJt(src.url,9000);if(!(j&&j.host&&j.radar&&j.radar.past&&j.radar.past.length))throw new Error("leer")}
+  try{j=await getJt(src.url,9000);
+   /* Ausfall beim europäischen Dienst: gleich zu RainViewer (LibreWXR hat dieselben leeren Bilder) */
+   if(j&&j.bad){rvBad=j.since||0;rvSrc=RVSRC.length-1;rvSrcT=Date.now();rvLast=0;return loadRadar()}
+   if(!(j&&j.host&&j.radar&&j.radar.past&&j.radar.past.length))throw new Error("leer")}
   catch(e){if(rvSrc<RVSRC.length-1){rvSrc++;rvSrcT=Date.now();rvLast=0;return loadRadar()}throw e}
+  if(src.id==="rv")rvTimes(j);else rvBad=0;
   if(mode!=="rv")return;
   let past=(j.radar&&j.radar.past)||[];
   /* OPERA direkt: die letzte Stunde alle 5 Minuten, davor alle 10; sonst höchstens 13 Bilder */
-  if(src.id==="op"){const tl=past.length?past[past.length-1].time:0;past=past.filter(f=>f.time>=tl-3600||(tl-f.time)%600===0)}
+  if(src.id==="op"){const tl=past.length?past[past.length-1].time:0;past=await rvFill(j,past.filter(f=>f.time>=tl-3600||(tl-f.time)%600===0));if(mode!=="rv")return}
   else if(past.length>13){const k=[];for(let q=past.length-1;q>=0;q-=2)k.unshift(past[q]);past=k}
   const lastT=past.length?past[past.length-1].time:0;
   if(lastT&&lastT===rvLast&&layers.length&&mode==="rv"&&frames.length&&frames[0].path){freshNote(lastT);return}
@@ -3208,12 +3237,10 @@ async function loadRadar(){
   pastCount=past.length;
   exReset();
   layers.forEach(l=>{try{map.removeLayer(l)}catch(e){}l._wOn=0});
-  const nat=src.id==="lx"?lxNat:src.id==="op"?8:7;
-  /* Farbschema 0 (Graustufen = dBZ + 32) holen und in den Farben der App neu malen, wie GeoSphere und DWD */
+  /* Farbschema 0 (Graustufen = dBZ + 32) holen und in den Farben der App neu malen, wie GeoSphere und DWD (RainViewer: rvLayer) */
   /* LibreWXR: Kacheln mit 512 Bildpunkten (doppelt so scharf, auf Handys mit hochauflösendem Bildschirm sichtbar) */
-  const sh=rvTiled(src.id);
-  layers=frames.map(f=>rcLayer("tile",host+f.path+(sh?"/512/":"/256/")+"{z}/{x}/{y}/0/1_0.png",{rcPx:sh?512:256,opacity:0,maxNativeZoom:nat,maxZoom:19,zIndex:5,className:"rdr",attribution:src.att,crossOrigin:"anonymous"},"WX"));
-  $("mnote").textContent=src.note;
+  layers=frames.map(f=>rvLayer(src,host,f,5,false));
+  $("mnote").textContent=rvNote();
   /* Lädt das aktuelle Bild von LibreWXR gar nicht, auf RainViewer wechseln */
   if(rvTiled(src.id)){const lj=layers[pastCount-1];if(lj){let ok=0,bad=0;lj.on("tileload",()=>{ok++});lj.on("tileerror",()=>{bad++;if(!ok&&bad===6&&layers.indexOf(lj)>=0)rvFail("tiles")})}}
   idx=0;
@@ -3292,6 +3319,12 @@ function rcInit(){
   WX:{inv:(r,g,b)=>r===g&&g===b?r-32:NaN,mm:(z,s)=>z<5?NaN:s?zSnow(z):zRain(z),min:.1,mul:()=>mode==="at"?atBiasF:1}
  };
  RC.WXA=Object.assign({},RC.WX,{clip:1});
+ /* RainViewer, Farbschema 2 „Universal Blue“ (Tabelle: rainviewer.com/api/color-schemes.html, gelesen am 23.12.2026): von 4 bis
+    14 dBZ sagt die Deckkraft den Wert (für jedes dBZ eine andere), ab 15 dBZ die Farbe */
+ const ra=[94,100,110,120,130,140,150,160,170,180,190],rcm=new Map();
+ "88ddee6cd1eb51c5e836bae51baee200a3e0009ad50091ca0088bf007fb40077aa0070a300699c006295005b8e005588005180004e78004a70004768ffee00ffe000ffd200ffc500ffb700ffaa00ff9f00ff9500ff8b00ff8100ff4400f23600e62800d91b00cd0d00c10000a800008f00007600005d0000ffaaffff9fffff95ffff8bffff81ffff77ffff6cffff62ffff58ffff4effffffff".match(/.{6}/g).forEach((c,i)=>{if(!rcm.has(parseInt(c,16)))rcm.set(parseInt(c,16),15+i)});
+ RC.RV={inv:(r,g,b,a)=>{if(a<255){const k=ra.indexOf(a);return k<0?NaN:4+k}const z=rcm.get(r<<16|g<<8|b);return z==null?NaN:z},mm:RC.WX.mm,min:.1};
+ RC.RVA=Object.assign({},RC.RV,{clip:1});
  /* DWD ICON-EU, Niederschlag 1 h (WMS, LAWA-Farbklassen laut Legende vom 13.11.2026): Klasse → Mittelwert in mm/h */
  RC.ICX={inv:rcExact([[0xC0C0C0,.7],[0xFEFEC0,3.3],[0xFEFE5B,7],[0xCFF200,12],[0xA0D625,17],[0x36C969,22],[0x00D7D7,27],[0x00A6DD,35],[0x0000FE,50],[0x9730C2,70],[0xD926C7,90],[0xFE0000,115],[0xA00000,145],[0x606060,200]],14),min:.05,clip:1};
  return RC;
@@ -3315,7 +3348,7 @@ function rcPaint(cv,img,rc,co){
   if(cg){const cx=Math.floor(((co.x*256+px+.5/k)/ns*360-180-cg.lo0)/AT_CS),cy=Math.floor((cg.yT-(180-(co.y*256+py+.5/k)/ns*360))/AT_CS);
    if(cx>=0&&cy>=0&&cx<cg.W&&cy<cg.H&&cr.has[cy*cg.W+cx]){const f=fd[cy*cg.W+cx]/AT_FD;keep=1-f*f*(3-2*f);if(keep<=.01){p[j+3]=0;continue}}}
   const snow=sm?sm[((py|0)>>2)*64+((px|0)>>2)]===1:snow0;
-  let v=rc.inv(p[j],p[j+1],p[j+2]);
+  let v=rc.inv(p[j],p[j+1],p[j+2],p[j+3]);
   if(rc.mm&&v===v)v=rc.mm(v,snow);
   if(rc.mul&&v===v)v*=rcMulV;
   if(!(v>=rc.min)){p[j+3]=0;continue}
@@ -3927,7 +3960,8 @@ async function atNc(){
  if(sv&&(!atMetaR||sv.ref>=atMetaR-60)){
   try{
    const m=await atSrvRun(sv.ref),g=m.g;
-   return{ref:sv.ref,t:m.t,g,V:m.V,has:m.has,fid:new Uint16Array(g.W*g.H),fseq:0,rects:[AT_BOX.slice()],n:m.n,ver:1,at:Date.now(),nc:true,
+   /* V0: die ursprünglichen Bilder (falls schon an die Regenmesser angeglichen, sonst würde doppelt angeglichen) */
+   return{ref:sv.ref,t:m.t,g,V:m.V0||m.V,has:m.has,fid:new Uint16Array(g.W*g.H),fseq:0,rects:[AT_BOX.slice()],n:m.n,ver:1,at:Date.now(),nc:true,
     snow:!!(lastJ&&lastJ.current&&lastJ.current.temperature_2m<=0.5)};
   }catch(e){console.warn("Radar vom Server:",e.message)}
  }
@@ -4060,21 +4094,27 @@ function atMixSn(r,sn,t,tEnd){
    Im Test am 20.12.2026 lag die Menge an den Regenmessern damit 11 bis 20 % näher an der Messung (Einzelheiten in
    site/nowcast.js bei gcRun). Weil die Werte als Stufen auf einer log-Skala vorliegen, ist ein Faktor einfach eine
    Verschiebung der Stufe. */
-let atGc=null,atGcWant=null,atGcBusy=false;
+let atGc=null,atGcWant=null,atGcP=null;
 const atGcW=(t,tg)=>{const d=t-tg;return d<=5400?1:Math.max(0,1-(d-5400)/5400)};
-async function atGcLoad(){
+/* Faktoren holen (beim neuen Lauf schon, während er noch lädt); true, wenn neue da sind */
+function atGcGet(){
  const w=atGcWant;
- if(!w||atGcBusy||!atRun||w.ref!==atRun.ref||(atGc&&atGc.ref===w.ref&&atGc.tg===w.tg))return;
- atGcBusy=true;
- try{
-  const g=await getJ(location.origin+"/gr/gc?t="+w.tg,12000);
-  if(!g||!g.f||!atRun||g.ref!==atRun.ref)return;
-  const bin=atob(g.f),F=new Int8Array(bin.length);for(let i=0;i<bin.length;i++)F[i]=bin.charCodeAt(i)<<24>>24;
-  g.F=F;atGc=g;
-  atGcApply(atRun);if(atPtRun&&atPtRun.ref===g.ref)atGcApply(atPtRun);
-  atMxC.clear();atBlC.clear();atRedo();
- }catch(e){console.warn("Angleichung an Regenmesser:",e&&e.message)}
- finally{atGcBusy=false}
+ if(!w||(atGc&&atGc.ref===w.ref&&atGc.tg===w.tg))return Promise.resolve(false);
+ return atGcP||(atGcP=(async()=>{
+  try{
+   const g=await getJ(location.origin+"/gr/gc?r="+w.ref+"&t="+w.tg,12000);
+   if(!g||!g.f||g.ref!==w.ref)return false;
+   const bin=atob(g.f),F=new Int8Array(bin.length);for(let i=0;i<bin.length;i++)F[i]=bin.charCodeAt(i)<<24>>24;
+   g.F=F;atGc=g;return true;
+  }catch(e){console.warn("Angleichung an Regenmesser:",e&&e.message);return false}
+  finally{atGcP=null}
+ })());
+}
+async function atGcLoad(){
+ if(!await atGcGet()||!atGc)return;
+ if(atPtRun&&atPtRun.ref===atGc.ref)atGcApply(atPtRun);
+ if(!atRun||atRun.ref!==atGc.ref)return;
+ atGcApply(atRun);atMxC.clear();atBlC.clear();atRedo();
 }
 /* Bilder eines Laufs nachrechnen (die ursprünglichen bleiben in V0) */
 function atGcApply(r){
@@ -4405,7 +4445,8 @@ async function loadAt(force){
   if(!d){$("fnote").textContent=atFail?"GeoSphere antwortet gerade langsam, neuer Versuch läuft … Bis dahin zeigen „DWD 1 km“ und „Weltweit“ den Regen.":"Radar von GeoSphere Austria wird geladen …";if(!frames.length)$("ts").textContent="Lädt …"}
   else $("fnote").textContent="Neue Radardaten von GeoSphere werden geladen …";
   let run=null,err=null;
-  try{run=await atNc()}catch(e){err=e}finally{if(my===atSeq)atBusy=false}
+  /* die Angleichung an die Regenmesser gleich mit dem ersten Bild (höchstens 1,5 Sekunden darauf warten) */
+  try{run=await atNc();if(run&&atGcWant&&atGcWant.ref===run.ref)await Promise.race([atGcGet(),new Promise(r=>setTimeout(r,1500))])}catch(e){err=e}finally{if(my===atSeq)atBusy=false}
   if(my!==atSeq||mode!=="at")return;
   if(run){
    atFail=0;atPF=0;atNewer=0;
@@ -4753,13 +4794,13 @@ async function atBgLoad(){
  atBgT=Date.now();
  try{
   const {j,src:bs}=await rvMaps(9000);if(mode!=="at"||!map)return;
-  const past=(j.radar&&j.radar.past)||[],nc=(j.radar&&j.radar.nowcast)||[];if(!past.length)return;
+  const past=await rvFill(j,(j.radar&&j.radar.past)||[]),nc=(j.radar&&j.radar.nowcast)||[];if(!past.length||mode!=="at"||!map)return;
   atBgHide(true);
   /* Messbilder von LibreWXR, die neuer sind als die letzte Messung von GeoSphere (GeoSphere stellt sie erst 17 bis 21
      Minuten später bereit, das Europa-Radar meist schon nach 5 bis 10): zusätzlich ohne Aussparung, die zeigen dann auch
      über Österreich die echte Messung statt der Vorhersage */
-  const r0=atRun?atRun.ref:Infinity,mk=(f,k)=>rcLayer("tile",j.host+f.path+"/512/{z}/{x}/{y}/0/1_0.png",{rcPx:512,opacity:0,maxNativeZoom:bs.id==="op"?8:lxNat,maxZoom:19,zIndex:k==="WX"?6:4,className:"rdr",attribution:bs.att,crossOrigin:"anonymous"},k);
-  atBg=[...past.slice(-13).map(f=>Object.assign({ms:1},f)),...nc].map(f=>({time:f.time,l:mk(f,"WXA"),lf:(f.ms&&f.time>r0+60)||(!f.ms&&isFinite(r0))?mk(f,"WX"):null}));
+  const r0=atRun?atRun.ref:Infinity,own=f=>bs.id!=="rv"&&!f.rv;
+  atBg=[...past.slice(-13).map(f=>Object.assign({ms:1},f)),...nc].map(f=>({time:f.time,l:rvLayer(bs,j.host,f,4,true),lf:own(f)&&((f.ms&&f.time>r0+60)||(!f.ms&&isFinite(r0)))?rvLayer(bs,j.host,f,6,false):null}));
   atLxT=past.length?past[past.length-1].time:0;if(atData)atFresh(atData);
   atBgMask=atRun;atBgK=-1;const f=frames[idx];if(f&&f.at!=null)atBgShow(f.time);
  }catch(e){}
@@ -5604,7 +5645,7 @@ function setMode(m,user){
  }else{
   rvLast=0;
   hideDw();clearTrk();atHide();
-  $("mnote").textContent=RVSRC[rvSrc].note;
+  $("mnote").textContent=rvNote();
   loadRadar();
   atTkNext=0;atTrackOnly();
  }
