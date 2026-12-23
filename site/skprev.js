@@ -1,4 +1,4 @@
-import { metarArea, metarHist } from "./metar.js";
+import { metarArea, metarHist, iemHist } from "./metar.js";
 /* ============ Welche Modelle treffen hier am besten – mit der Vorhersage vom Vortag ============
    Die Vorhersage vom Vortag jedes Modells (Open-Meteo „Previous Runs“, …_previous_day1) gegen die Messung an den Stationen in
    der Nähe, seit 23.12.2026 über die letzten 4 Wochen (vorher 10 Tage):
@@ -14,6 +14,11 @@ import { metarArea, metarHist } from "./metar.js";
    Rechenfehler sogar 1,37 °C (der typische Fehler wurde zweimal abgezogen, siehe _pre in index.html). Wind 2,47 statt
    2,74 km/h, Böen 4,6 statt 5,8 km/h, Sonne 0,9 statt 1,1 Stunden je Tag (21 Tage im Dezember an 22 Stationen).
    Beim Regen brachte nichts etwas (mehr Tage, andere Gewichte, KI-Modelle): bleibt, wie es war.
+   Wie weit gilt das neben der Station? Geprüft an 7 Stationen zwischen Linz, Wels und Enns, gelernt nur an den Nachbarstationen
+   (10 bis 35 km): welches Modell gut ist, gilt auch dort, der typische Fehler nur zum Teil (am besten 50 bis 75 %), der Faktor bei
+   Wind und Böen gar nicht (Wind 3,6 statt 3,9 km/h, wenn man ihn weglässt; Böen 5,1 statt 5,5), der bei der Sonne ganz
+   (0,8 statt 1,4 Stunden). Darum gilt je nach Entfernung ein Anteil (nah, siehe unten). Zusammen dort: Temperatur für morgen
+   0,92 statt 1,20 °C daneben.
    Stationen: Österreich GeoSphere TAWES (die 3 besten bis 35 km, höchstens 250 m Höhenunterschied), Deutschland DWD über
    Bright Sky (die nächste bis 40 km), sonst überall auf der Welt der beste Flughafen bis 40 km (METAR, 7 Tage; siehe
    metarStations). Gemerkt 12 Stunden je Ort (KV skp5:). */
@@ -26,9 +31,11 @@ async function stations(h, kv, la, lo, el) {
   if (S.length) return S;
   return metarStations(h, la, lo, el);
 }
-/* weltweit (seit 8.12.2026): der beste Flughafen bis 40 km (höchstens 250 m Höhenunterschied), Wettermeldungen (METAR) der
-   letzten 7 Tage von aviationweather.gov (je Flughafen einzeln geholt, siehe site/metar.js). Temperatur meist auf ganze Grad, Wind in Knoten; Regen ja/nein aus der Meldung
-   (Regen, Schnee, Niesel in der Stunde gemeldet). Sonnenschein und Böen gibt es dort nicht. */
+/* weltweit: der beste Flughafen bis 40 km (höchstens 250 m Höhenunterschied), Wettermeldungen (METAR) der letzten 4 Wochen aus
+   dem Archiv der Iowa State University (seit 23.12.2026; vorher und als Ersatz 7 Tage von aviationweather.gov). Temperatur meist
+   auf ganze Grad, Wind in Knoten; Regen ja/nein aus der Meldung (Regen, Schnee, Niesel in der Stunde gemeldet). Sonnenschein und
+   Böen gibt es dort nicht. Geprüft an 42 Flughäfen auf allen Kontinenten, 58 Tage: Temperatur für morgen 0,91 statt 1,05 °C
+   daneben, an allen 42 besser. */
 async function metarStations(h, la, lo, el) {
   const dlo = 0.4 / Math.max(0.2, Math.cos((la * Math.PI) / 180)), bb = [la - 0.38, lo - dlo, la + 0.38, lo + dlo].map((x) => x.toFixed(2)).join(",");
   const a = await metarArea(h.tfetch, bb, 3, 15000), kmf = (x) => Math.hypot((x.lat - la) * 111, (x.lon - lo) * 111 * Math.cos((la * Math.PI) / 180)), by = new Map();
@@ -40,6 +47,13 @@ async function metarStations(h, la, lo, el) {
   }
   const C = [...by.values()].sort((p, q) => p.d + (el == null ? 0 : Math.abs(p.h - el) / 15) - (q.d + (el == null ? 0 : Math.abs(q.h - el) / 15)));
   /* die besten zwei gleichzeitig holen, den ersten mit genug Tagen nehmen */
+  try {
+    const I = await iemHist(h.tfetch, C.slice(0, 2).map((o) => o.id), DAYS + 1);
+    for (const o of C.slice(0, 2)) {
+      const x = I.get(o.id);
+      if (x && x.T.size >= 200) return [{ n: "Flughafen " + o.n, la: o.la, lo: o.lo, h: o.h, d: o.d, ob: x.T, so: new Map(), ww: x.W, wx: new Map(), rr: x.P || new Map([...x.N].map(([t, w]) => [t, w ? 0.2 : 0])) }];
+    }
+  } catch (e) { console.warn("Archiv der Flughäfen", e && e.message); }
   const L = await metarHist(h.tfetch, C.slice(0, 2).map((o) => o.id), 168, 20000);
   for (const o of C.slice(0, 2)) {
     const ob = new Map(), ww = new Map(), rr = new Map();
@@ -51,7 +65,7 @@ async function metarStations(h, la, lo, el) {
       const wet = /(^|\s)[-+]?(SH|TS|FZ)?(RA|DZ|SN|SG|PL|GR|GS|UP)/.test(String(x.wxString || ""));
       rr.set(he, Math.max(rr.get(he) || 0, wet ? 0.2 : 0));
     }
-    if (ob.size >= 72) return [{ n: "Flughafen " + o.n, la: o.la, lo: o.lo, h: o.h, ob, so: new Map(), ww, wx: new Map(), rr }];
+    if (ob.size >= 72) return [{ n: "Flughafen " + o.n, la: o.la, lo: o.lo, h: o.h, d: o.d, ob, so: new Map(), ww, wx: new Map(), rr }];
   }
   return [];
 }
@@ -88,7 +102,7 @@ async function stationsAtDe(h, kv, la, lo, el) {
       const ww = new Map();
       for (const [hr, a] of wf) if (a[1] >= 5) ww.set(hr, a[0] / a[1]);
       for (const [hr, c] of rc) if (c < 5) rr.delete(hr);
-      return { n: o.x[1], la: o.x[2], lo: o.x[3], h: o.x[4], ob, so, ww, wx, rr };
+      return { n: o.x[1], la: o.x[2], lo: o.x[3], h: o.x[4], d: o.d, ob, so, ww, wx, rr };
     }).filter((o) => o && o.ob.size >= 72);
     /* keine passende GeoSphere-Station (z. B. Bayern oder Südtirol im selben Rechteck): weiter mit Deutschland bzw. Flughafen */
     if (res.length) return res;
@@ -109,7 +123,7 @@ async function stationsAtDe(h, kv, la, lo, el) {
       if (x.wind_gust_speed != null && !wx.has(t)) wx.set(t, x.wind_gust_speed);
       if (x.precipitation != null && !rr.has(t)) rr.set(t, x.precipitation);
     }
-    return ob.size >= 72 ? [{ n: "DWD " + src.station_name, la: src.lat, lo: src.lon, h: src.height, ob, so, ww, wx, rr }] : [];
+    return ob.size >= 72 ? [{ n: "DWD " + src.station_name, la: src.lat, lo: src.lon, h: src.height, d: (src.distance || 0) / 1000, ob, so, ww, wx, rr }] : [];
   }
   return [];
 }
@@ -129,6 +143,13 @@ export async function skPrev(h, kv, la, lo, el, models) {
       if (r.ok) {
         let A = await r.json();
         if (!Array.isArray(A)) A = [A];
+        /* Entfernung je Station, 100 m Höhenunterschied zählen wie 2,5 km. Mehrere Stationen: Gewicht nach der Entfernung (die
+           nächste 1); der typische Fehler der Temperatur kommt nur von der nächsten (gemittelt aus dreien war er 3 % schlechter,
+           wenn eine davon am Ort steht, und 9 %, wenn keine am Ort steht). Anteil, zu dem das Gelernte am Ort gilt: bis 1 km
+           ganz, ab 8 km Temperatur zu 60 %, Wind und Böen zu 15 % */
+        const dd = S.map((o) => (o.d || 0) + (el == null || o.h == null ? 0 : Math.abs(o.h - el) / 40)), dmin = Math.min(...dd), w0 = dd.map((x) => 1 / (1 + (x / 4) ** 2)), W = w0.map((x) => x / Math.max(...w0));
+        const near = S.map((_, i) => i).sort((p, q) => dd[p] - dd[q]);
+        const nah = (min) => Math.max(min, Math.min(1, 1 - ((dmin - 1) * (1 - min)) / 7)), nT = nah(0.6), nW = nah(0.15);
         const now = Date.now() / 1000, acc = {}, sun = {}, wnd = {}, gst = {}, rain = {};
         const col = (H, n, m) => H[M.length === 1 ? n : n + "_" + m];
         S.forEach((o, si) => {
@@ -142,7 +163,7 @@ export async function skPrev(h, kv, la, lo, el, models) {
             if (so != null && u > now - SUND * 86400) for (const m of M) {
               const a = col(H, "sunshine_duration_previous_day1", m), v = a && a[i];
               if (v == null) continue;
-              const q = (sun[m] = sun[m] || new Map()), k = si + t.slice(0, 10), z = q.get(k) || [0, 0, 0];
+              const q = (sun[m] = sun[m] || new Map()), k = si + "|" + t.slice(0, 10), z = q.get(k) || [0, 0, 0, W[si]];
               z[0] += v; z[1] += so; z[2]++; q.set(k, z);
             }
             /* Wind und Böen: Summe Vorhersage gegen Summe Messung (Verhältnis) und Fehler je Modell */
@@ -151,51 +172,56 @@ export async function skPrev(h, kv, la, lo, el, models) {
             if (ro != null) for (const m of M) {
               const a = col(H, "precipitation_previous_day1", m);
               if (!a || a[i] == null) continue;
-              const q = (rain[m] = rain[m] || { hit: 0, n: 0 });
-              q.n++; if ((a[i] >= 0.1) === (ro >= 0.1)) q.hit++;
+              const q = (rain[m] = rain[m] || { hit: 0, w: 0, n: 0 });
+              q.n++; q.w += W[si]; if ((a[i] >= 0.1) === (ro >= 0.1)) q.hit += W[si];
             }
             for (const m of M) {
               const a = col(H, "wind_speed_10m_previous_day1", m), b = col(H, "wind_gusts_10m_previous_day1", m);
-              if (wo != null && a && a[i] != null) { const q = (wnd[m] = wnd[m] || { f: 0, o: 0, n: 0, E: [] }); q.f += a[i]; q.o += wo; q.n++; q.E.push([a[i], wo]); }
-              if (xo != null && xo > 0 && b && b[i] != null) { const q = (gst[m] = gst[m] || { f: 0, o: 0, n: 0, E: [] }); q.f += b[i]; q.o += xo; q.n++; q.E.push([b[i], xo]); }
+              if (wo != null && a && a[i] != null) { const q = (wnd[m] = wnd[m] || { f: 0, o: 0, w: 0, n: 0, E: [] }), w = W[si]; q.f += w * a[i]; q.o += w * wo; q.w += w; q.n++; q.E.push([a[i], wo, w]); }
+              if (xo != null && xo > 0 && b && b[i] != null) { const q = (gst[m] = gst[m] || { f: 0, o: 0, w: 0, n: 0, E: [] }), w = W[si]; q.f += w * b[i]; q.o += w * xo; q.w += w; q.n++; q.E.push([b[i], xo, w]); }
             }
             for (const m of M) {
               const a = col(H, "temperature_2m_previous_day1", m), v = a && a[i];
               if (v == null) continue;
-              const q = (acc[m] = acc[m] || { s: new Array(24).fill(0), c: new Array(24).fill(0), E: [] });
+              const A2 = (acc[m] = acc[m] || {}), q = (A2[si] = A2[si] || { s: new Array(24).fill(0), c: new Array(24).fill(0), E: [] });
               q.s[hb] += v - ob; q.c[hb]++; q.E.push([hb, v - ob, u]);
             }
           });
         });
         const res = {};
-        for (const [m, q] of Object.entries(acc)) {
-          if (q.E.length < 72) continue;
-          const b = q.s.map((_, k) => { let x = 0, c = 0; for (const j of [k + 23, k, k + 1]) { x += q.s[j % 24]; c += q.c[j % 24]; } return x / (c + 6); });
-          let se = 0, r = 0, rn = 0;
-          for (const [k, x, u] of q.E) { const d = x - b[k]; se += d * d; if (u > now - 2 * 86400) { r += d; rn++; } }
-          const R = rn >= 12 ? (0.4 * r) / rn : 0;
-          res[m] = { b: b.map((x) => Math.round(Math.max(-6, Math.min(6, x + R)) * 100) / 100), e: Math.round(Math.sqrt(se / q.E.length) * 100) / 100, n: q.E.length };
+        for (const [m, Q] of Object.entries(acc)) {
+          let B = null, R = 0, sw = 0, se = 0, n = 0;
+          for (const si of near) {
+            const q = Q[si];
+            if (!q || q.E.length < 72) continue;
+            const b = q.s.map((_, k) => { let x = 0, c = 0; for (const j of [k + 23, k, k + 1]) { x += q.s[j % 24]; c += q.c[j % 24]; } return x / (c + 6); });
+            let e2 = 0, r = 0, rn = 0;
+            for (const [k, x, u] of q.E) { const d = x - b[k]; e2 += d * d; if (u > now - 2 * 86400) { r += d; rn++; } }
+            if (!B) { B = b; R = rn >= 12 ? (0.4 * r) / rn : 0; }
+            se += (W[si] * e2) / q.E.length; sw += W[si]; n += q.E.length;
+          }
+          if (B) res[m] = { b: B.map((x) => Math.round(nT * Math.max(-6, Math.min(6, x + R)) * 100) / 100), e: Math.round(Math.sqrt(se / sw) * 100) / 100, n };
         }
         /* Sonnenstunden: Faktor (Messung + 1 h) / (Vorhersage + 1 h) je Modell, 0,15 bis 1,5, und der mittlere Fehler der
            Tagessumme danach in Stunden (im Hochnebel sagen alle Modelle viel zu viel Sonne) */
-        const ts = {}, NS = S.length;
+        const ts = {};
         for (const [m, q] of Object.entries(sun)) {
           const Z = [...q.values()].filter((z) => z[2] >= 22);
           if (Z.length < 5) continue;
-          const f = Math.max(0.15, Math.min(1.5, (Z.reduce((x, z) => x + z[1], 0) + 3600 * NS) / (Z.reduce((x, z) => x + z[0], 0) + 3600 * NS)));
-          ts[m] = { f: Math.round(f * 100) / 100, e: Math.round((Z.reduce((x, z) => x + Math.abs(z[0] * f - z[1]), 0) / Z.length / 36)) / 100 };
+          const sum = (g) => Z.reduce((x, z) => x + z[3] * g(z), 0), v = 3600 * W.reduce((x, y) => x + y, 0), f = Math.max(0.15, Math.min(1.5, (sum((z) => z[1]) + v) / (sum((z) => z[0]) + v)));
+          ts[m] = { f: Math.round(f * 100) / 100, e: Math.round(sum((z) => Math.abs(z[0] * f - z[1])) / sum(() => 1) / 36) / 100 };
         }
         const F = Object.values(ts).map((x) => x.f).sort((x, y) => x - y);
         const sf = F.length ? Math.round((F.length % 2 ? F[F.length >> 1] : (F[F.length / 2 - 1] + F[F.length / 2]) / 2) * 100) / 100 : null;
         /* Wind und Böen: Faktor (Messung + n) / (Vorhersage + n), 0,3 bis 2, und der mittlere Fehler danach (km/h) */
-        const fac = (q) => Math.max(0.3, Math.min(2, (q.o + q.n) / (q.f + q.n)));
-        const fit = (A, min) => { const o = {}; for (const [m, q] of Object.entries(A)) if (q.n >= min) { const f = fac(q); o[m] = { f: Math.round(f * 100) / 100, e: Math.round((q.E.reduce((x, [v, ob]) => x + Math.abs(v * f - ob), 0) / q.n) * 100) / 100 }; } return o; };
+        const fac = (q) => Math.max(0.3, Math.min(2, (q.o + q.w) / (q.f + q.w)));
+        const fit = (A, min) => { const o = {}; for (const [m, q] of Object.entries(A)) if (q.n >= min) { const f = fac(q); o[m] = { f: Math.round(Math.pow(f, nW) * 100) / 100, e: Math.round((q.E.reduce((x, [v, ob, w]) => x + w * Math.abs(v * f - ob), 0) / q.w) * 100) / 100 }; } return o; };
         const wm = fit(wnd, 72), gm = fit(gst, 48);
         /* Niederschlag: Trefferquote je Stunde mit der Vorhersage vom Vortag (geprüft am 7.12.2026 an 19 Stationen über 75 Tage:
            Regenstunden-Trefferwert 0,502 statt 0,481, Regenmenge 0,65 statt 0,70 mm je Tag daneben, zusammen mit der 50-%-Regel) */
         const rh = {};
-        for (const [m, q] of Object.entries(rain)) if (q.n >= 120) rh[m] = Math.round((q.hit / q.n) * 10000) / 10000;
-        if (Object.keys(res).length >= 2 || sf != null || Object.keys(wm).length >= 2 || Object.keys(rh).length >= 2) out = { m: res, st: S.map((o) => o.n), sf, ts, w: wm, g: gm, r: rh };
+        for (const [m, q] of Object.entries(rain)) if (q.n >= 120) rh[m] = Math.round((q.hit / q.w) * 10000) / 10000;
+        if (Object.keys(res).length >= 2 || sf != null || Object.keys(wm).length >= 2 || Object.keys(rh).length >= 2) out = { m: res, st: S.map((o) => o.n), sf, ts, w: wm, g: gm, r: rh, d: Math.round(dmin * 10) / 10 };
       }
     }
   } catch (e) { console.error("skPrev", e && e.message); }

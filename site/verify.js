@@ -10,18 +10,24 @@
    3. /bf/now: liefert die letzte Messung (für die Jetzt-Korrektur in der App) und den gelernten typischen Fehler der eigenen
       Vorhersage je Vorlauf (0–5, 6–17, 18–29, 30–47 Stunden), aus dem Vergleich der gemerkten Vorhersagen mit der Messung.
       Vorsichtig: bei wenigen Vergleichen nur ein Teil (n / (n + 24)), höchstens 2,5 °C.
+      Seit 23.12.2026 zählt, wie nah die Station ist (c: 1 bis 1 km, 0 ab 8 km; 100 m Höhenunterschied wie 2,5 km). Geprüft an
+      7 Orten in Oberösterreich, deren eigene Station nicht verwendet wurde (nächste andere 10 bis 31 km weg): die Vorhersage an
+      diese eine Station anzugleichen machte sie schlechter als gar nicht (1 bis 2 Stunden voraus 0,70 statt 0,62 °C daneben).
+      Mit der Temperatur aus allen Stationen rundherum (site/tnow.js, dieselbe wie oben in der App) wird es besser: 0,52 °C.
+      Also: Station am Ort und frisch → ihr Wert, sonst der aus tnow.js. Eigener typischer Fehler und Wind nur im Anteil c.
       Seit 23.12.2026 zieht die App davon nur die Hälfte ab und nur bis 30 Stunden voraus: die neue Mischung passt sich selbst
       schon an die letzten 2 Tage an (geprüft an 30 Stationen, 3 Wochen: ganz abgezogen wird es am nächsten Tag schlechter,
       1,40 statt 1,30 °C; halb am besten). Dazu ae: wie weit die eigene Vorhersage je Vorlauf wirklich danebenlag (°C, mit der
       halben Ausbesserung) – danach richtet sich, wie viel Kachelmann in den nächsten 24 Stunden zählt. */
 import { xstNear, xstSeries } from "./xst.js";
 import { metarArea, metarHist } from "./metar.js";
+import { bfTn } from "./tnow.js";
 const km = (a, b, c, d) => Math.hypot((c - a) * 111, (d - b) * 111 * Math.cos((a * Math.PI) / 180));
 const isoM = (t) => new Date(t * 1000).toISOString().slice(0, 16);
 const BK = [6, 18, 30, 48];
 const bucket = (lead) => BK.findIndex((x) => lead < x);
 
-async function elev(h, kv, la, lo) {
+export async function elev(h, kv, la, lo) {
   const k = "el:" + la.toFixed(2) + ":" + lo.toFixed(2);
   const c = kv ? await kv.get(k) : null;
   if (c != null) return +c;
@@ -116,6 +122,8 @@ export async function bfNow(la, lo, h, kv) {
   if (kv) { const c = await kv.get(ck); if (c) return c; }
   const el = await elev(h, kv, la, lo);
   let out = { ok: 0 };
+  /* Temperatur jetzt aus allen Stationen rundherum (höchstens 15 Minuten alt), wenn es welche gibt */
+  const around = async () => { try { const o = JSON.parse(await bfTn(la, lo, kv, h)); return o && o.ok && o.n && Date.now() / 1000 - o.at < 900 ? o : null; } catch (e) { return null; } };
   if (el != null) {
     const S = await stationSeries(h, kv, la, lo, el).catch((e) => { console.error("Messung", e && e.message); return null; });
     if (S && S.last) {
@@ -126,14 +134,20 @@ export async function bfNow(la, lo, h, kv) {
       const tz = Math.round(lo / 15) * 3600, part = (u) => { const hh = new Date((u + tz) * 1000).getUTCHours(); return hh >= 8 && hh < 18 ? 1 : 0; };
       const se = BK.map(() => 0), sn = BK.map(() => 0), pe = [0, 0, 0, 0, 0, 0, 0, 0], pn = [0, 0, 0, 0, 0, 0, 0, 0];
       for (const s of V) s.T.forEach((v, i) => { const u = s.h0 + i * 3600, o = S.pts.get(u); if (v == null || o == null || u > now) return; const b = bucket(i); if (b < 0) return; se[b] += v - o; sn[b]++; const k = b * 2 + part(u); pe[k] += v - o; pn[k]++; });
-      const shrink = (e, n) => (n >= 12 ? Math.max(-2.5, Math.min(2.5, Math.round((e / (n + 24)) * 100) / 100)) : 0);
+      const c = Math.max(0, Math.min(1, 1 - (S.st.d + Math.abs(S.st.h - el) / 40 - 1) / 7)), shrink = (e, n) => (n >= 12 ? Math.round(c * Math.max(-2.5, Math.min(2.5, e / (n + 24))) * 100) / 100 : 0);
       const bias = se.map((e, b) => shrink(e, sn[b])), bp = pe.map((e, k) => (pn[k] >= 12 ? shrink(e, pn[k]) : bias[k >> 1]));
       const ae = BK.map(() => 0);
       for (const s of V) s.T.forEach((v, i) => { const u = s.h0 + i * 3600, o = S.pts.get(u); if (v == null || o == null || u > now) return; const b = bucket(i); if (b < 0) return; ae[b] += Math.abs(v - o - (i < 30 ? bp[b * 2 + part(u)] / 2 : 0)); });
-      out = { ok: 1, ae: ae.map((x, b) => (sn[b] >= 12 ? Math.round((x / sn[b]) * 100) / 100 : null)), st: { n: S.st.n, d: Math.round(S.st.d * 10) / 10, h: S.st.h, src: S.st.src }, el, T: Math.round(S.last.T * 10) / 10, t: S.last.t, b: bias, nb: sn, bk: BK, bp, tz };
+      out = { ok: 1, ae: ae.map((x, b) => (sn[b] >= 12 ? Math.round((x / sn[b]) * 100) / 100 : null)), st: { n: S.st.n, d: Math.round(S.st.d * 10) / 10, h: S.st.h, src: S.st.src }, el, T: Math.round(S.last.T * 10) / 10, t: S.last.t, b: bias, nb: sn, bk: BK, bp, tz, c: Math.round(c * 100) / 100 };
+      if (c < 0.5 || now - S.last.t > 2700) { const o = await around(); if (o) { out.T = Math.round(o.T * 10) / 10; out.t = o.at; out.tn = o.n; } }
       /* Luftfeuchte und Wind an derselben Station (für die Jetzt-Korrektur in der App), wenn gemessen */
       if (S.last.RH != null && S.last.RH > 0 && S.last.RH <= 100) out.RH = Math.round(S.last.RH);
       if (S.last.W != null && S.last.W >= 0 && S.last.W < 200) out.W = Math.round(S.last.W * 10) / 10;
+      if (out.RH != null || out.W != null) out.t2 = S.last.t;
+    } else {
+      /* keine Station in ähnlicher Höhe: wenigstens die Temperatur aus den Stationen rundherum */
+      const o = await around();
+      if (o) out = { ok: 1, st: null, el, T: Math.round(o.T * 10) / 10, t: o.at, tn: o.n, b: [0, 0, 0, 0], nb: [0, 0, 0, 0], bk: BK, bp: [0, 0, 0, 0, 0, 0, 0, 0], ae: [null, null, null, null], c: 0 };
     }
   }
   const txt = JSON.stringify(out);

@@ -1,44 +1,80 @@
-/* ============ KI-Vorhersage: alle Wettermodelle und Ensembles, selbstlernend zusammengesetzt (morgen bis Tag 16) ============
+import { iemHist } from "./metar.js";
+import { elev } from "./verify.js";
+/* ============ KI-Vorhersage: alle Wettermodelle und Ensembles, selbstlernend zusammengesetzt (morgen bis Tag 16, weltweit) ============
    Neu gemacht am 23.12.2026. Für einen Ort:
    1. Vorhersage von 13 Einzelmodellen (die weltweiten, die 2-km-Modelle für Mitteleuropa, die KI-Modelle AIFS und AICON) und
       von rund 9 Ensembles (jeweils das Mittel vieler Rechenläufe, darunter die KI-Ensembles von ECMWF und Google), stündlich,
       über Open-Meteo.
-   2. Lernen aus den letzten 4 Wochen an der nächsten Messstation (Österreich: GeoSphere TAWES bis 30 km, sonst DWD über
-      Bright Sky bis 30 km): was jedes Modell und jedes Ensemble 1, 2 … 7 Tage vorher gesagt hat (Open-Meteo „Previous Runs“),
-      gegen die Messung. Je Modell und Vorlauf: typischer Fehler von Höchst- und Tiefstwert und je Tageszeit (wird abgezogen),
-      wie stark es sonst streut, wie weit die Regenmenge und wie weit die Sonnenstunden danebenlagen.
-   3. Zusammensetzen je Tag: Temperatur aus den 8 besten (Gewicht 1 / Streuung²), Höchst- und Tiefstwert aus Tageswerten und
+   2. Lernen aus den letzten 4 Wochen an der passendsten Messstation (Entfernung und Höhe): Österreich GeoSphere TAWES,
+      Deutschland DWD über Bright Sky, überall sonst auf der Welt der nächste Flughafen bis 60 km (Archiv der Wettermeldungen der
+      Iowa State University). Gelernt wird, was jedes Modell und jedes Ensemble 1, 2 … 7 Tage vorher gesagt hat (Open-Meteo
+      „Previous Runs“), gegen die Messung. Je Modell und Vorlauf: typischer Fehler von Höchst- und Tiefstwert und je Tageszeit,
+      wie stark es sonst streut, wie weit die Regenmenge (oder nass/trocken) und die Sonnenstunden danebenlagen.
+   3. Zusammensetzen je Tag: Temperatur aus den 8 bis 14 besten (Gewicht 1 / Streuung²), Höchst- und Tiefstwert aus Tageswerten und
       Stundenverlauf gemittelt; dazu der Stundenverlauf selbst. Regen aus allen Einzelmodellen, Sonnenstunden aus den 3 besten,
       je an die Messung angeglichen. Ab Tag 8 (dafür gibt es keine Prüfung) mit den Werten von Tag 7, abgeschwächt.
-   Geprüft am 23.12.2026 an 30 Stationen in Österreich, 84 bis 86 Tage (Ende September bis Dezember), jeweils nur mit den Tagen
-   davor gelernt; vorher waren es 8 Modelle, dazu 6 Ensembles, die fälschlich mit dem Fehler des Einzelmodells ausgebessert
-   wurden (die Mittel laufen aber viel gröber, das machte die Vorhersage schlechter als ganz ohne Ensembles):
-      Höchst-/Tiefstwert, Fehler im Mittel:  Tag 2: 1,27 statt 1,55 °C, Tag 3: 1,38 statt 1,64, Tag 4: 1,53 statt 1,88,
-                                             Tag 5: 1,75 statt 2,00, Tag 6: 1,97 statt 2,16, Tag 7: 2,21 statt 2,41 °C
-      Stundenwerte: 9 bis 10 % genauer als der gestreckte Verlauf von ECMWF
-      Regen je Tag: Tag 2: 1,10 statt 1,18 mm, Tag 3: 1,21 statt 1,30 (ohne Ensemble-Mittel; die sind zu oft ein bisschen nass)
-      Sonnenstunden: Tag 2: 1,6 statt 3,0 Stunden, Tag 4: 1,8 statt 3,1, Tag 6: 2,1 statt 3,4 (im Hochnebel sagen alle zu viel Sonne)
+   Geprüft am 23.12.2026, jeweils nur mit den Tagen davor gelernt (Höchst-/Tiefstwert, Fehler im Mittel in °C):
+   - 30 Stationen in Österreich, 84 Tage. Vorher: 8 Modelle, dazu 6 Ensembles, die fälschlich mit dem Fehler des Einzelmodells
+     ausgebessert wurden (die Mittel rechnen viel gröber; das war schlechter als ganz ohne Ensembles).
+        Tag 2: 1,27 statt 1,55, Tag 3: 1,38 statt 1,64, Tag 4: 1,53 statt 1,88, Tag 5: 1,75 statt 2,00, Tag 6: 1,97 statt 2,16,
+        Tag 7: 2,21 statt 2,41. Stundenwerte 9 bis 10 % genauer als der gestreckte Verlauf von ECMWF. Regen je Tag: Tag 2: 1,10
+        statt 1,18 mm, Tag 3: 1,21 statt 1,30 (ohne Ensemble-Mittel, die sind zu oft ein bisschen nass). Sonnenstunden: Tag 2:
+        1,6 statt 3,0, Tag 4: 1,8 statt 3,1, Tag 6: 2,1 statt 3,4 (im Hochnebel sagen alle zu viel Sonne).
+   - 42 Flughäfen auf allen Kontinenten, 53 Tage. Vorher zählten dort alle gleich, ohne Lernen.
+        Tag 1: 0,83 statt 1,09, Tag 2: 0,90 statt 1,17, Tag 3: 0,98 statt 1,25, Tag 4: 1,09 statt 1,36, Tag 5: 1,24 statt 1,51,
+        Tag 6: 1,40 statt 1,67, Tag 7: 1,60 statt 1,83.
+   - Orte neben der Station (24 Orte, gelernt nur an der nächsten anderen Station, 10 bis 70 km weg): der typische Fehler gilt dort
+     nur noch zum Teil und wird mit der Entfernung immer weniger abgezogen, dafür zählen mehr Modelle (nah, siehe bfKI).
+        Tag 2: 1,42 statt 1,62, Tag 3: 1,49 statt 1,69, Tag 4: 1,64 statt 1,90, Tag 5: 1,81 statt 2,03, Tag 6: 2,03 statt 2,17,
+        Tag 7: 2,23 statt 2,41.
    Google WeatherNext 3 (seit September 2026) hat noch kein Archiv älterer Vorhersagen: der Server merkt sich seine Vorhersage
    einmal am Tag je Station (KV w3:) und nimmt es dazu, sobald es dort 8 Tage geprüft ist.
-   Ohne Messstation in der Nähe: die 8 im Allgemeinen besten, ohne Ausbessern. */
-/* [Kennung bei Open-Meteo, Name, üblicher Fehler in °C 4 Tage vorher (für Orte ohne Messstation), 1: nur Europa, 2: nur außerhalb] */
+   Ohne Messstation in der Nähe: alle weltweiten Modelle, mit ihrem üblichen Fehler auf der ganzen Welt (PRI; an der jeweils
+   anderen Hälfte der 42 Flughäfen geprüft: Tag 2: 1,06 statt 1,17, Tag 4: 1,22 statt 1,36, Tag 7: 1,66 statt 1,83). */
+/* [Kennung bei Open-Meteo, Name, 1: nur Europa, 2: nur außerhalb] */
 const DET = [
-  ["ecmwf_ifs", "ECMWF IFS", 1.91], ["ecmwf_aifs025_single", "ECMWF AIFS (KI-Modell)", 1.62], ["icon_seamless", "DWD ICON", 1.78],
-  ["gfs_seamless", "NOAA GFS", 2.14], ["meteofrance_seamless", "Météo-France", 1.95], ["ukmo_seamless", "UK Met Office", 1.95],
-  ["gem_seamless", "Kanada GEM", 2.08], ["jma_seamless", "Japan JMA", 2.13], ["dwd_aicon_global_native", "DWD AICON (KI-Modell)", 1.85],
-  ["icon_eu", "DWD ICON-EU", 1.78, 1], ["meteoswiss_icon_ch2", "MeteoSchweiz ICON-CH2", 1.72, 1],
-  ["chmi_aladin_central_europe_2km", "ČHMÚ Aladin", 1.8, 1], ["italia_meteo_arpae_icon_2i", "ItaliaMeteo ICON-2I", 1.8, 1]];
+  ["ecmwf_ifs", "ECMWF IFS"], ["ecmwf_aifs025_single", "ECMWF AIFS (KI-Modell)"], ["icon_seamless", "DWD ICON"], ["gfs_seamless", "NOAA GFS"],
+  ["meteofrance_seamless", "Météo-France"], ["ukmo_seamless", "UK Met Office"], ["gem_seamless", "Kanada GEM"], ["jma_seamless", "Japan JMA"],
+  ["dwd_aicon_global_native", "DWD AICON (KI-Modell)"], ["icon_eu", "DWD ICON-EU", 1], ["meteoswiss_icon_ch2", "MeteoSchweiz ICON-CH2", 1],
+  ["chmi_aladin_central_europe_2km", "ČHMÚ Aladin", 1], ["italia_meteo_arpae_icon_2i", "ItaliaMeteo ICON-2I", 1]];
 const WN3 = "google_weathernext3_ensemble_mean";
 const ENM = [
-  ["ecmwf_aifs_europe_ensemble_mean", "ECMWF AIFS-Ensemble (KI)", 1.61, 1], ["ecmwf_ifs_europe_ensemble_mean", "ECMWF-Ensemble", 1.81, 1],
-  ["ecmwf_aifs025_ensemble_mean", "ECMWF AIFS-Ensemble (KI)", 1.63, 2], ["ecmwf_ifs025_ensemble_mean", "ECMWF-Ensemble", 1.85, 2],
-  ["google_weathernext2_ensemble_mean", "Google WeatherNext 2 (KI)", 1.71], [WN3, "Google WeatherNext 3 (KI)", null],
-  ["meteoswiss_icon_ch2_ensemble_mean", "MeteoSchweiz-Ensemble", 1.69, 1], ["dwd_icon_eu_eps_ensemble_mean", "DWD-ICON-EU-Ensemble", 1.82, 1],
-  ["dwd_icon_eps_ensemble_mean", "DWD-ICON-Ensemble", 1.78], ["ncep_gefs025_ensemble_mean", "NOAA-Ensemble", 2.06],
-  ["cmc_gem_geps_ensemble_mean", "Kanada-Ensemble", 2.04], ["ukmo_global_ensemble_mean_20km", "UK-Met-Office-Ensemble", 2.04]];
+  ["ecmwf_aifs_europe_ensemble_mean", "ECMWF AIFS-Ensemble (KI)", 1], ["ecmwf_ifs_europe_ensemble_mean", "ECMWF-Ensemble", 1],
+  ["ecmwf_aifs025_ensemble_mean", "ECMWF AIFS-Ensemble (KI)", 2], ["ecmwf_ifs025_ensemble_mean", "ECMWF-Ensemble", 2],
+  ["google_weathernext2_ensemble_mean", "Google WeatherNext 2 (KI)"], [WN3, "Google WeatherNext 3 (KI)"],
+  ["meteoswiss_icon_ch2_ensemble_mean", "MeteoSchweiz-Ensemble", 1], ["dwd_icon_eu_eps_ensemble_mean", "DWD-ICON-EU-Ensemble", 1],
+  ["dwd_icon_eps_ensemble_mean", "DWD-ICON-Ensemble"], ["ncep_gefs025_ensemble_mean", "NOAA-Ensemble"],
+  ["cmc_gem_geps_ensemble_mean", "Kanada-Ensemble"], ["ukmo_global_ensemble_mean_20km", "UK-Met-Office-Ensemble"]];
+/* üblicher Fehler auf der ganzen Welt (42 Flughäfen, 90 Tage): [Höchstwert: typischer Fehler, Streuung, Tiefstwert: ebenso] für
+   1, 3, 5 und 7 Tage vorher. Nur für Orte ohne Messstation in der Nähe; an der jeweils anderen Hälfte der Orte geprüft: Tag 2: 1,06
+   statt 1,17 °C, Tag 4: 1,22 statt 1,36, Tag 7: 1,66 statt 1,83 daneben */
+const AIE = [[-0.96, 1.5, 0.21, 1.82], [-1.02, 1.63, 0.31, 1.93], [-1.08, 1.89, 0.42, 2.17], [-1.18, 2.3, 0.49, 2.45]], IFE = [[-0.77, 1.49, -0.2, 1.9], [-0.88, 1.69, -0.19, 2.04], [-0.99, 1.98, -0.15, 2.28], [-1.49, 2.43, 0.04, 2.59]];
+const PRI = {
+  ecmwf_ifs: [[-0.55, 1.37, -0.2, 1.69], [-0.59, 1.58, -0.28, 1.83], [-0.66, 1.96, -0.39, 2.16], [-1.02, 2.74, -0.35, 2.7]],
+  ecmwf_aifs025_single: [[-0.76, 1.41, 0.37, 1.77], [-0.86, 1.55, 0.35, 1.85], [-0.88, 1.83, 0.33, 2.12], [-0.86, 2.33, 0.22, 2.45]],
+  icon_seamless: [[-0.33, 1.24, 0.07, 1.71], [-0.31, 1.54, 0.03, 1.93], [-0.32, 2.05, -0.1, 2.31]],
+  gfs_seamless: [[-0.17, 1.71, 0.74, 2.51], [-0.04, 1.94, 1.23, 2.46], [-0.11, 2.33, 1.09, 2.75], [-0.01, 2.93, 0.81, 3.11]],
+  meteofrance_seamless: [[-0.66, 1.81, 0.49, 1.96], [-0.78, 2.08, 0.54, 2.21]],
+  ukmo_seamless: [[-0.61, 1.51, 0.22, 2.15], [-0.73, 1.8, 0.32, 2.32], [-0.64, 2.25, 0.19, 2.6]],
+  gem_seamless: [[-0.43, 1.6, -1.67, 2.5], [-0.55, 1.91, -1.62, 2.65], [-0.57, 2.27, -1.74, 2.95], [-0.44, 2.74, -1.94, 3.36]],
+  jma_seamless: [[-0.96, 1.89, 1.1, 2.31], [-0.92, 2.1, 1.14, 2.4], [-0.94, 2.44, 1.08, 2.67], [-0.84, 2.96, 0.96, 3.08]],
+  dwd_aicon_global_native: [[-0.4, 1.15, 0.14, 1.68], [-0.24, 1.51, 0.2, 1.94], [-0.12, 2.15, 0.15, 2.42]],
+  google_weathernext2_ensemble_mean: [[-1.37, 1.46, -0.07, 1.83], [-1.41, 1.59, 0.01, 1.93], [-1.43, 1.84, 0.13, 2.14], [-1.47, 2.24, 0.21, 2.43]],
+  ecmwf_aifs025_ensemble_mean: AIE, ecmwf_aifs_europe_ensemble_mean: AIE, ecmwf_ifs025_ensemble_mean: IFE, ecmwf_ifs_europe_ensemble_mean: IFE,
+  dwd_icon_eps_ensemble_mean: [[-0.63, 1.33, 0.26, 1.72], [-1.08, 1.72, 0.46, 1.98]],
+  ncep_gefs025_ensemble_mean: [[-0.83, 1.84, 0.96, 2.4], [-0.91, 2.03, 0.96, 2.5], [-1.03, 2.31, 0.97, 2.69], [-1.09, 2.75, 0.96, 2.94]],
+  cmc_gem_geps_ensemble_mean: [[-0.77, 1.77, -1.13, 2.44], [-0.88, 1.96, -1.1, 2.61], [-1.04, 2.26, -1.09, 2.81], [-1.16, 2.67, -1.04, 3.06]],
+  ukmo_global_ensemble_mean_20km: [[-0.87, 1.55, -0.25, 2.19], [-0.9, 1.74, -0.13, 2.3], [-0.91, 2.02, -0.07, 2.46], [-0.95, 2.48, 0.13, 2.76]]};
+/* üblicher Fehler für einen Vorlauf (Tage), dazwischen gemittelt; Form wie beim Gelernten: {h: [Fehler, Streuung], l, e, B} */
+function priOf(m, lead) {
+  const P = PRI[m];
+  if (!P) return null;
+  const x = (Math.max(1, Math.min(7, lead)) - 1) / 2, i = Math.floor(x), a = P[Math.min(i, P.length - 1)], b = P[Math.min(i + 1, P.length - 1)], q = a.map((v, k) => v + (b[k] - v) * (x - i));
+  return { h: [q[0], q[1]], l: [q[2], q[3]], e: (q[1] + q[3]) / 2, B: Array.from({ length: 24 }, (_, h) => (q[0] + q[2]) / 2 + ((q[0] - q[2]) / 2) * Math.cos(((h - 15) / 12) * Math.PI)) };
+}
 const isEU = (la, lo) => la > 30 && la < 72 && lo > -25 && lo < 45;
-const pickM = (L, eu) => L.filter((x) => !x[3] || (x[3] === 1) === eu);
-const TOP = 8, LW = 28;
+const pickM = (L, eu) => L.filter((x) => !x[2] || (x[2] === 1) === eu);
+const LW = 28;
 /* Ensembles mit allen Läufen: für die Spanne (±) und die Regenwahrscheinlichkeit */
 const ENS = { ecmwf_ifs025: 1, gfs025: 1, icon_seamless: 1, gem_global: 1, ukmo_global_ensemble_20km: 1, ecmwf_aifs025: 1 };
 async function ensDaily(h, la, lo) {
@@ -61,54 +97,75 @@ const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100
 const g5 = (v) => (Math.round(v * 20) / 20).toFixed(2);
 const dPlus = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 
-/* Messstation in der Nähe: Werte alle 10 Minuten (GeoSphere) bzw. stündlich (DWD): t (Ende), T, R (mm), S (Sonne in Sekunden) */
-async function obsPts(h, kv, la, lo, days) {
-  const end = new Date(Math.floor(Date.now() / 3600000) * 3600000), start = new Date(end.getTime() - days * 86400000), iso = (d) => d.toISOString().slice(0, 16);
+/* Messstationen für einen Ort, die passendste zuerst (höchstens 3): Entfernung, 100 m Höhenunterschied zählen wie 10 km, ein
+   Flughafen wie 5 km weiter weg (nur ganze Grad, keine Sonnenstunden, Regenmengen nur in den USA). [{src, id, name, la, lo, h, d}] */
+async function pickSt(h, kv, la, lo, el) {
+  const L = [];
   if (la >= 46.3 && la <= 49.1 && lo >= 9.4 && lo <= 17.2) {
-    let meta = kv ? JSON.parse((await kv.get("ki:meta")) || "null") : null;
-    if (!meta) {
-      const m = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min/metadata", 20000)).json();
-      meta = (m.stations || []).filter((x) => x.is_active !== false && x.altitude != null).map((x) => [x.id, x.name, +x.lat, +x.lon, +x.altitude]);
-      if (kv) await kv.put("ki:meta", JSON.stringify(meta), { expirationTtl: 7 * 86400 });
-    }
-    let best = null;
-    for (const x of meta) { const d = km(la, lo, x[2], x[3]); if (d <= 30 && (!best || d < best.d)) best = { id: x[0], name: x[1], la: x[2], lo: x[3], h: x[4], d }; }
-    if (best) {
-      const j = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL,RR,SO&station_ids=" + best.id + "&start=" + iso(start) + "&end=" + iso(end), 30000)).json();
-      const P = (j.features && j.features[0] && j.features[0].properties.parameters) || {}, g = (k) => (P[k] && P[k].data) || [], TL = g("TL"), RR = g("RR"), SO = g("SO");
-      return { st: best, pts: (j.timestamps || []).map((t, i) => ({ t: Date.parse(t) / 1000, T: TL[i], R: RR[i] != null && RR[i] >= 0 ? RR[i] : null, S: SO[i] })), per: 6 };
-    }
+    try {
+      let meta = kv ? JSON.parse((await kv.get("ki:meta")) || "null") : null;
+      if (!meta) {
+        const m = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min/metadata", 20000)).json();
+        meta = (m.stations || []).filter((x) => x.is_active !== false && x.altitude != null).map((x) => [x.id, x.name, +x.lat, +x.lon, +x.altitude]);
+        if (kv) await kv.put("ki:meta", JSON.stringify(meta), { expirationTtl: 7 * 86400 });
+      }
+      for (const x of meta) { const d = km(la, lo, x[2], x[3]); if (d <= 30) L.push({ src: "at", id: String(x[0]), name: x[1], la: x[2], lo: x[3], h: x[4], d }); }
+    } catch (e) { console.warn("KI Stationen AT", e && e.message); }
   }
-  /* Deutschland und Umgebung: DWD-Stationen über Bright Sky (stündlich). Eine Station hat dort mehrere Quellen (ältere Tage
-     „historical“, die letzten „recent“ bzw. „synop“): alle nehmen, sonst fehlt ein Teil der Tage */
+  if (la >= 47.2 && la <= 55.1 && lo >= 5.8 && lo <= 15.1) {
+    try {
+      const j = await (await h.tfetch("https://api.brightsky.dev/sources?lat=" + la.toFixed(3) + "&lon=" + lo.toFixed(3) + "&max_dist=40000", 12000)).json(), by = new Set(), fresh = Date.now() - 3 * 86400000;
+      for (const x of j.sources || []) {
+        if (x.observation_type === "forecast" || x.height == null || !x.dwd_station_id || by.has(x.dwd_station_id) || !(Date.parse(x.last_record) > fresh)) continue;
+        by.add(x.dwd_station_id); L.push({ src: "de", id: x.dwd_station_id, name: x.station_name, la: x.lat, lo: x.lon, h: x.height, d: (x.distance || 0) / 1000 });
+      }
+    } catch (e) { console.warn("KI Stationen DE", e && e.message); }
+  }
+  /* weltweit: Flughäfen, die zuletzt gemeldet haben (alle 10 Minuten gesammelt, siehe site/xst.js) */
   try {
-    const j = await (await h.tfetch("https://api.brightsky.dev/weather?lat=" + la.toFixed(3) + "&lon=" + lo.toFixed(3) + "&max_dist=30000&date=" + start.toISOString() + "&last_date=" + end.toISOString() + "&tz=Etc/UTC", 25000)).json();
-    const W = j.weather || [], SR = (j.sources || []).filter((x) => x.observation_type !== "forecast" && x.height != null).sort((a, b) => (a.distance || 0) - (b.distance || 0)), src = SR[0];
-    if (src && W.length > 100) {
-      const ids = new Set(SR.filter((x) => (src.dwd_station_id && x.dwd_station_id === src.dwd_station_id) || (src.wmo_station_id && x.wmo_station_id === src.wmo_station_id) || x.id === src.id).map((x) => x.id)), seen = new Set(), pts = [];
-      for (const x of W) { const t = Date.parse(x.timestamp) / 1000; if (!ids.has(x.source_id) || x.temperature == null || seen.has(t)) continue; seen.add(t); pts.push({ t, T: x.temperature, R: x.precipitation, S: x.sunshine != null ? x.sunshine * 60 : null }); }
-      return { st: { id: src.dwd_station_id || src.id, name: src.station_name, la: src.lat, lo: src.lon, h: src.height, d: (src.distance || 0) / 1000 }, pts, per: 1 };
+    const X = kv ? JSON.parse((await kv.get("xmap:now")) || "null") : null;
+    for (const o of (X && X.st) || []) {
+      if (!/^mt:[A-Z][A-Z0-9]{3}$/.test(o[0]) || Math.abs(o[2] - la) > 0.6) continue;
+      const d = km(la, lo, o[2], o[3]);
+      if (d <= 60) L.push({ src: "mt", id: o[0].slice(3), name: "Flughafen " + o[0].slice(3), la: o[2], lo: o[3], h: o[7], d });
     }
-  } catch (e) {}
-  return null;
+  } catch (e) { console.warn("KI Stationen weltweit", e && e.message); }
+  const dh = (o) => (el == null || o.h == null ? 0 : Math.abs(o.h - el)), sc = (o) => o.d + dh(o) / 10 + (o.src === "mt" ? 5 : 0), near = L.filter((o) => dh(o) <= 500);
+  return (near.length ? near : L.filter((o) => o.d <= 15)).sort((p, q) => sc(p) - sc(q)).slice(0, 3);
+}
+/* Messwerte der Station: {pts: [{t (Ende), T, R (mm), S (Sonne in Sekunden)}], per: Werte je Stunde} */
+async function obsPts(h, st, days) {
+  const end = new Date(Math.floor(Date.now() / 3600000) * 3600000), start = new Date(end.getTime() - days * 86400000), iso = (d) => d.toISOString().slice(0, 16);
+  if (st.src === "at") {
+    const j = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL,RR,SO&station_ids=" + st.id + "&start=" + iso(start) + "&end=" + iso(end), 30000)).json();
+    const P = (j.features && j.features[0] && j.features[0].properties.parameters) || {}, g = (k) => (P[k] && P[k].data) || [], TL = g("TL"), RR = g("RR"), SO = g("SO");
+    return { pts: (j.timestamps || []).map((t, i) => ({ t: Date.parse(t) / 1000, T: TL[i], R: RR[i] != null && RR[i] >= 0 ? RR[i] : null, S: SO[i] })), per: 6 };
+  }
+  if (st.src === "de") {
+    /* eine Station hat bei Bright Sky mehrere Quellen (ältere Tage „historical“, die letzten „recent“ bzw. „synop“): alle nehmen */
+    const j = await (await h.tfetch("https://api.brightsky.dev/weather?dwd_station_id=" + encodeURIComponent(st.id) + "&date=" + start.toISOString() + "&last_date=" + end.toISOString() + "&tz=Etc/UTC", 25000)).json(), seen = new Set(), pts = [];
+    for (const x of j.weather || []) { const t = Date.parse(x.timestamp) / 1000; if (x.temperature == null || seen.has(t)) continue; seen.add(t); pts.push({ t, T: x.temperature, R: x.precipitation, S: x.sunshine != null ? x.sunshine * 60 : null }); }
+    return { pts, per: 1 };
+  }
+  const o = (await iemHist(h.tfetch, [st.id], days)).get(st.id);
+  if (!o || o.T.size < 200) return null;
+  return { pts: [...new Set([...o.T.keys(), ...(o.P ? o.P.keys() : [])])].sort((a, b) => a - b).map((t) => ({ t, T: o.T.has(t) ? o.T.get(t) : null, R: o.P && o.P.has(t) ? o.P.get(t) : null, S: null })), per: 1 };
 }
 
-/* Lernen für eine Gegend (Station). quick: nur die Einzelmodelle (schnell, beim ersten Öffnen eines neuen Orts); die Ensembles
+/* Lernen für eine Station. quick: nur die Einzelmodelle (schnell, beim ersten Öffnen eines neuen Orts); die Ensembles
    dauern beim Archiv bis zu einer Minute und kommen kurz danach vom Minuten-Lauf dazu (kiTick) */
-export async function kiLearn(h, kv, la, lo, quick) {
-  const ob = await obsPts(h, kv, la, lo, LW + 1);
+export async function kiLearn(h, kv, st, quick) {
+  const ob = await obsPts(h, st, LW + 1);
   if (!ob || !ob.pts.length) return null;
-  /* Lage auf 4 Stellen gerundet (überall gleich, sonst fände sich das eigene Archiv der Station nicht wieder) */
-  ob.st.la = Math.round(ob.st.la * 1e4) / 1e4; ob.st.lo = Math.round(ob.st.lo * 1e4) / 1e4;
-  const eu = isEU(ob.st.la, ob.st.lo), LD = [1, 2, 3, 4, 5, 6, 7], SL = [1, 2, 4, 6];
+  const eu = isEU(st.la, st.lo), LD = [1, 2, 3, 4, 5, 6, 7], SL = [1, 2, 4, 6];
   const D = pickM(DET, eu).map((x) => x[0]), E = pickM(ENM, eu).map((x) => x[0]).filter((m) => m !== WN3);
-  const base = PR + "?latitude=" + ob.st.la.toFixed(4) + "&longitude=" + ob.st.lo.toFixed(4) + (ob.st.h != null ? "&elevation=" + Math.round(ob.st.h) : "") + "&past_days=" + LW + "&forecast_days=1&timezone=auto";
+  const base = PR + "?latitude=" + (+st.la).toFixed(4) + "&longitude=" + (+st.lo).toFixed(4) + (st.h != null ? "&elevation=" + Math.round(st.h) : "") + "&past_days=" + LW + "&forecast_days=1&timezone=auto";
   const get = async (vars, models, ms) => { const r = await h.tfetch(base + "&hourly=" + vars.join(",") + "&models=" + models.join(","), ms); if (!r.ok) throw new Error("previous-runs " + r.status); return r.json(); };
   const vT = LD.map((d) => "temperature_2m_previous_day" + d), vP = LD.map((d) => "precipitation_previous_day" + d), vS = SL.map((d) => "sunshine_duration_previous_day" + d);
   const [J, JE, W3] = await Promise.all([
     get(vT.concat(vP, vS), D, 40000),
     quick ? null : get(vT.concat(vS), E, 110000).catch(() => get(vT.concat(vS), E, 110000)).catch((e) => { console.warn("KI lernen, Ensembles", e && e.message); return null; }),
-    kv ? kv.get(w3Key(ob.st)).then((x) => JSON.parse(x || "null")).catch(() => null) : null]);
+    kv ? kv.get(w3Key(st)).then((x) => JSON.parse(x || "null")).catch(() => null) : null]);
   const H = J.hourly || {}, T = H.time || [], off = +J.utc_offset_seconds || 0, now = Date.now() / 1000;
   const U = T.map((t) => Date.parse(t + "Z") / 1000 - off), day = T.map((t) => t.slice(0, 10)), hh = T.map((t) => +t.slice(11, 13));
   const today = new Date((now + off) * 1000).toISOString().slice(0, 10);
@@ -141,6 +198,7 @@ export async function kiLearn(h, kv, la, lo, quick) {
     return { h: sh, l: sl, n: eh.length, e: r2(Math.sqrt(se / n)), B };
   };
   const dsum = (A, ix) => { let a = 0; for (const i of ix) { if (A[i] == null) return null; a += A[i]; } return a; };
+  /* Regen: mittlerer Mengenfehler je Tag (mm); Flughäfen außerhalb der USA melden keine Mengen, dort zählen beim Regen alle gleich */
   const rain = (A) => { if (!A) return null; let a = 0, n = 0; for (const [d, ix] of by) { const o = OD.get(d); if (!o || o.nr < full || ix.length < 23) continue; const v = dsum(A, ix); if (v == null) continue; a += Math.abs(v - o.rr); n++; } return n >= 8 ? r2(a / n) : null; };
   /* Sonne: Faktor (Messung + 1 h) / (Vorhersage + 1 h) und mittlerer Fehler der Tagessumme danach (Stunden) */
   const sun = (A) => { if (!A) return null; const X = []; let f = 0, o = 0; for (const [d, ix] of by) { const q = OD.get(d); if (!q || q.ns < full || ix.length < 23) continue; const v = dsum(A, ix); if (v == null) continue; X.push([v, q.so]); f += v; o += q.so; } if (X.length < 8) return null; const k = Math.max(0.15, Math.min(1.5, (o + 3600) / (f + 3600))); return [r2(k), r2(X.reduce((a, [v, q]) => a + Math.abs(v * k - q), 0) / X.length / 3600)]; };
@@ -160,34 +218,34 @@ export async function kiLearn(h, kv, la, lo, quick) {
     if (R.some(Boolean)) S[WN3] = { d: R, u: [null, null, null, null] };
   }
   if (!Object.keys(S).length) return null;
-  return { at: Math.round(now), q: quick || !JE ? 1 : 0, st: { id: ob.st.id, name: ob.st.name, d: r1(ob.st.d), la: ob.st.la, lo: ob.st.lo, h: ob.st.h }, S, nd: [...OD.values()].filter((o) => o.n >= full).length };
+  return { at: Math.round(now), q: quick || !JE ? 1 : 0, st: { src: st.src, id: st.id, name: st.name, la: st.la, lo: st.lo, h: st.h }, S, nd: [...OD.values()].filter((o) => o.n >= full).length };
 }
 const w3Key = (st) => "w3:" + (+st.la).toFixed(3) + ":" + (+st.lo).toFixed(3);
-const klPut = (kv, k, L) => kv.put("kl5:" + k, JSON.stringify(L), { expirationTtl: L.none ? 3 * 3600 : 8 * 86400, metadata: { at: L.at || Math.round(Date.now() / 1000), q: L.q || 0, none: L.none ? 1 : 0 } });
+/* Gelerntes je Messstation (kl6:<Quelle>:<Kennung>), 8 Tage */
+const klPut = (kv, k, L) => kv.put("kl6:" + k, JSON.stringify(L), { expirationTtl: L.none ? 3 * 3600 : 8 * 86400, metadata: { at: L.at || Math.round(Date.now() / 1000), q: L.q || 0, none: L.none ? 1 : 0 } });
 
-/* Verzeichnis der benutzten Gegenden (für den Minuten-Lauf) */
+/* Verzeichnis der benutzten Stationen (für den Minuten-Lauf) */
 async function kiUse(kv, k, st) {
   try {
-    const U = JSON.parse((await kv.get("kl:use")) || "{}"), now = Math.round(Date.now() / 1000), o = U[k];
-    if (o && now - o.u < 3 * 3600 && (o.st || !st)) return;
-    U[k] = { u: now, st: st ? [st.la, st.lo, st.h] : (o && o.st) || null };
+    const U = JSON.parse((await kv.get("kl:us2")) || "{}"), now = Math.round(Date.now() / 1000), o = U[k];
+    if (o && now - o.u < 3 * 3600) return;
+    U[k] = { u: now, st: { src: st.src, id: st.id, name: st.name, la: st.la, lo: st.lo, h: st.h } };
     for (const q of Object.keys(U)) if (now - U[q].u > 14 * 86400) delete U[q];
-    await kv.put("kl:use", JSON.stringify(U));
+    await kv.put("kl:us2", JSON.stringify(U));
   } catch (e) {}
 }
-/* Minuten-Lauf (alle 5 Minuten): 1. WeatherNext 3 einmal am Tag je Station merken, 2. für eine Gegend neu lernen, wenn das
+/* Minuten-Lauf (alle 5 Minuten): 1. WeatherNext 3 einmal am Tag je Station merken, 2. an einer Station neu lernen, wenn das
    Gelernte älter als 12 Stunden ist oder die Ensembles noch fehlen */
 export async function kiTick(env, h) {
   const kv = env.GM;
   if (!kv) return;
-  const U = JSON.parse((await kv.get("kl:use")) || "{}"), now = Date.now() / 1000;
-  const K = Object.keys(U).filter((k) => now - U[k].u < 10 * 86400).sort((a, b) => U[b].u - U[a].u).slice(0, 8);
+  const U = JSON.parse((await kv.get("kl:us2")) || "{}"), now = Date.now() / 1000;
+  const K = Object.keys(U).filter((k) => now - U[k].u < 10 * 86400).sort((a, b) => U[b].u - U[a].u).slice(0, 12);
   if (!K.length) return;
-  const D = new Date();
-  if (D.getUTCHours() >= 11) await w3Snap(kv, h, K.map((k) => U[k].st).filter(Boolean)).catch((e) => console.warn("WeatherNext 3", e && e.message));
+  if (new Date().getUTCHours() >= 11) await w3Snap(kv, h, K.map((k) => U[k].st)).catch((e) => console.warn("WeatherNext 3", e && e.message));
   let pick = null;
   for (const k of K) {
-    const m = await kv.getWithMetadata("kl5:" + k, { type: "stream" });
+    const m = await kv.getWithMetadata("kl6:" + k, { type: "stream" });
     try { if (m.value) await m.value.cancel(); } catch (e) {}
     const md = m.metadata, age = md ? now - md.at : 1e9;
     if (md && md.none) continue;
@@ -195,23 +253,21 @@ export async function kiTick(env, h) {
     if (age > (md && md.q ? (md.q > 1 ? 3600 : 0) : 12 * 3600)) { pick = k; break; }
   }
   if (!pick) return;
-  const [la, lo] = pick.split(":").map(Number), L = await kiLearn(h, kv, la, lo, false);
+  const L = await kiLearn(h, kv, U[pick].st, false);
   if (!L) return;
   if (L.q) L.q = 2;
   await klPut(kv, pick, L);
-  U[pick].st = [L.st.la, L.st.lo, L.st.h];
-  await kv.put("kl:use", JSON.stringify(U));
 }
 /* Vorhersage von WeatherNext 3 für heute und die nächsten 8 Tage merken (Zehntelgrad je Stunde ab 0 Uhr UTC), 37 Tage lang */
 async function w3Snap(kv, h, ST) {
   const d = new Date().toISOString().slice(0, 10), h0 = Date.parse(d + "T00:00:00Z") / 1000, todo = [], seen = new Set();
   for (const s of ST) {
-    const st = { la: s[0], lo: s[1], h: s[2] }, k = w3Key(st);
+    const k = w3Key(s);
     if (seen.has(k)) continue;
     seen.add(k);
     const m = await kv.getWithMetadata(k, { type: "stream" });
     try { if (m.value) await m.value.cancel(); } catch (e) {}
-    if (!m.metadata || m.metadata.d !== d) todo.push([k, st]);
+    if (!m.metadata || m.metadata.d !== d) todo.push([k, s]);
   }
   if (!todo.length) return;
   const q = (f) => todo.map((x) => f(x[1])).join(",");
@@ -230,18 +286,32 @@ async function w3Snap(kv, h, ST) {
 }
 
 export async function bfKI(la, lo, h, kv) {
-  /* Vorhersage je Ort (1 km), Gelerntes je Gegend (etwa 5 km, hängt nur an der Messstation) */
-  const key = "ki4:" + la.toFixed(2) + ":" + lo.toFixed(2), gk = g5(la) + ":" + g5(lo);
+  /* Vorhersage je Ort (1 km), Gelerntes je Messstation */
+  const at2 = la.toFixed(2) + ":" + lo.toFixed(2), key = "ki5:" + at2;
   if (kv) { const c = await kv.get(key); if (c) return c; }
-  let L = kv ? JSON.parse((await kv.get("kl5:" + gk)) || "null") : null;
-  if (!L) {
-    try { L = await kiLearn(h, kv, +g5(la), +g5(lo), true); } catch (e) { console.error("KI lernen", e && e.message); L = null; }
-    if (kv) await klPut(kv, gk, L || { none: 1 });
+  const el = await elev(h, kv, la, lo).catch(() => null);
+  let ST = kv ? JSON.parse((await kv.get("kst:" + at2)) || "null") : null, L = null, st = null;
+  if (!ST) { ST = await pickSt(h, kv, la, lo, el); if (kv && ST.length) await kv.put("kst:" + at2, JSON.stringify(ST), { expirationTtl: 2 * 86400 }); }
+  for (const s of ST) {
+    const k = s.src + ":" + s.id;
+    let x = kv ? JSON.parse((await kv.get("kl6:" + k)) || "null") : null, bad = false;
+    if (!x) {
+      try { x = await kiLearn(h, kv, s, true); } catch (e) { console.error("KI lernen", k, e && e.message); bad = true; }
+      if (kv && !bad) await klPut(kv, k, x || { none: 1 });
+    }
+    if (x && !x.none) { L = x; st = s; if (kv) await kiUse(kv, k, s); break; }
+    /* Abfrage gescheitert (nicht: Station ohne Werte): nicht auch noch die nächste Station versuchen, das dauert zu lange */
+    if (bad) break;
   }
-  if (L && L.none) L = null;
-  if (kv && L) await kiUse(kv, gk, L.st);
-  const eu = isEU(la, lo), D = pickM(DET, eu), E = pickM(ENM, eu).filter((x) => x[0] !== WN3 || (L && L.S[WN3])), nm = {}, pri = {};
-  for (const x of D.concat(E)) { nm[x[0]] = x[1]; pri[x[0]] = x[2]; }
+  /* Wie nah ist die Station? 1 bis 1 km, 0 ab 8 km; 100 m Höhenunterschied zählen wie 2,5 km. Geprüft an 24 Orten, gelernt an der
+     nächsten anderen Station (10 bis 70 km weg): die typischen Fehler gelten dort nur zu etwa einem Viertel (ganz abgezogen 3 bis
+     5 % schlechter), und mehr Modelle sind besser (14 statt 8: 1 bis 4 %) */
+  const dd = st ? st.d + (el == null || st.h == null ? 0 : Math.abs(st.h - el) / 40) : 99, nah = Math.max(0, Math.min(1, 1 - (dd - 1) / 7)), sh = L ? 0.25 + 0.75 * nah : 1;
+  const topN = (lead) => (L ? Math.round(14 - 6 * nah + (lead > 3 ? 4 * nah : 0)) : 99);
+  /* Gewicht aus der Streuung; ohne Messstation zählen die besseren stärker (dort geprüft) */
+  const wOf = (sd) => (L ? 1 / (sd * sd + 0.3) : 1 / (sd * sd + 0.3) ** 2);
+  const eu = isEU(la, lo), D = pickM(DET, eu), E = pickM(ENM, eu).filter((x) => x[0] !== WN3 || (L && L.S[WN3])), nm = {};
+  for (const x of D.concat(E)) nm[x[0]] = x[1];
   const at = "latitude=" + la + "&longitude=" + lo + "&forecast_days=16&timezone=auto";
   const memP = ensDaily(h, la, lo).catch((e) => { console.error("Ensembles", e && e.message); return null; });
   const enP = h.tfetch(OE + "?" + at + "&hourly=temperature_2m,sunshine_duration&models=" + E.map((x) => x[0]).join(","), 25000).then((r) => { if (!r.ok) throw new Error("" + r.status); return r.json(); }).catch((e) => { console.error("Ensemble-Mittel", e && e.message); return null; });
@@ -268,18 +338,18 @@ export async function bfKI(la, lo, h, kv) {
       let a = -99, b = 99, ok = true;
       for (const i of ix) { const v = A[i]; if (v == null) { ok = false; break; } if (v > a) a = v; if (v < b) b = v; }
       if (!ok) continue;
-      const s = L && L.S[m] && L.S[m].d[lead - 1];
-      /* mit Gelerntem zählt nur, was geprüft ist */
-      if (L ? !(s && s.h) : pri[m] == null) continue;
+      /* mit Gelerntem zählt nur, was geprüft ist; ohne: der übliche Fehler auf der ganzen Welt */
+      const s = L ? L.S[m] && L.S[m].d[lead - 1] : priOf(m, lead);
+      if (!s || !s.h) continue;
       C.push({ m, A, hi: a, lo: b, s });
     }
     /* ganz hinten liefert oft nur noch ein Modell Werte: dann lieber kein Tag */
     if (!C.length || (far && C.length < 2)) return;
     const comb = (f, sk) => {
-      let V = C.map((x) => ({ m: x.m, v: x[f] - (x.s ? x.s[sk][0] * (far ? 0.5 : 1) : 0), sd: x.s ? x.s[sk][1] : pri[x.m] })).sort((p, q) => p.sd - q.sd);
-      if (!far) V = V.slice(0, TOP);
+      let V = C.map((x) => ({ m: x.m, v: x[f] - x.s[sk][0] * sh * (far ? 0.5 : 1), sd: x.s[sk][1] })).sort((p, q) => p.sd - q.sd);
+      if (!far) V = V.slice(0, topN(lead));
       let sw = 0, sv = 0;
-      for (const x of V) { let w = 1 / (x.sd * x.sd + 0.3); if (far) w = Math.sqrt(w) * (isE.has(x.m) ? 1.5 : 1); x.w = w; sw += w; sv += w * x.v; used.add(x.m); }
+      for (const x of V) { let w = wOf(x.sd); if (far) w = Math.sqrt(w) * (isE.has(x.m) ? 1.5 : 1); x.w = w; sw += w; sv += w * x.v; used.add(x.m); }
       const mean = sv / sw; let sq = 0;
       for (const x of V) sq += x.w * (x.v - mean) ** 2;
       /* Spanne: die größere aus „Modelle untereinander“ und „Läufe der Ensembles“ */
@@ -289,12 +359,12 @@ export async function bfKI(la, lo, h, kv) {
     };
     const hi = comb("hi", "h"), lo2 = comb("lo", "l");
     let vh = hi.v, vl = Math.min(lo2.v, hi.v);
-    /* Stundenverlauf (bis Tag 7): die 8 besten je Stunde, je Tageszeit ausgebessert. Höchst- und Tiefstwert: Mitte aus der
+    /* Stundenverlauf (bis Tag 7): die besten (wie oben), je Tageszeit ausgebessert. Höchst- und Tiefstwert: Mitte aus der
        Tagesmischung und dem Verlauf; der Verlauf wird nur an seinen Spitzen sanft dorthin gezogen */
     if (!far) {
-      const V = C.map((x) => ({ A: x.A, B: x.s ? x.s.B : null, e: x.s ? x.s.e : pri[x.m] })).sort((p, q) => p.e - q.e).slice(0, TOP), Z = [];
+      const V = C.map((x) => ({ A: x.A, B: x.s.B, w: wOf(x.s.e), e: x.s.e })).sort((p, q) => p.e - q.e).slice(0, topN(lead)), Z = [];
       let mx = -99, mn = 99;
-      for (const i of ix) { let sw = 0, sv = 0; for (const x of V) { const w = 1 / (x.e * x.e + 0.3); sw += w; sv += w * (x.A[i] - (x.B ? x.B[hh[i]] : 0)); } const t = sv / sw; Z.push(t); if (t > mx) mx = t; if (t < mn) mn = t; }
+      for (const i of ix) { let sw = 0, sv = 0; for (const x of V) { sw += x.w; sv += x.w * (x.A[i] - x.B[hh[i]] * sh); } const t = sv / sw; Z.push(t); if (t > mx) mx = t; if (t < mn) mn = t; }
       vh = (vh + mx) / 2; vl = Math.min(vh, (vl + mn) / 2);
       const mid = (mx + mn) / 2, hf = Math.max(0.5, (mx - mn) / 2);
       ix.forEach((i, q) => { const u = (Z[q] - mid) / hf; curve.push([T[i], r1(Math.max(vl, Math.min(vh, u >= 0 ? Z[q] + (vh - mx) * Math.min(1, u) ** 3 : Z[q] + (vl - mn) * Math.min(1, -u) ** 3)))]); });
@@ -358,7 +428,7 @@ export async function bfKI(la, lo, h, kv) {
   const out = JSON.stringify({
     at: Math.round(Date.now() / 1000), days, T: curve.length ? { t: curve[0][0], v: curve.map((x) => x[1]) } : null,
     m: [...used].filter((m) => !isE.has(m)).map((m) => nm[m]), e: [...used].filter((m) => isE.has(m)).map((m) => nm[m]),
-    st: L ? { name: L.st.name, d: L.st.d } : null, nd: L ? L.nd : 0, q: L && L.q === 1 ? 1 : 0 });
+    st: st ? { name: st.name, d: r1(st.d) } : null, nd: L ? L.nd : 0, q: L && L.q === 1 ? 1 : 0 });
   if (kv) await kv.put(key, out, { expirationTtl: L && L.q === 1 ? 900 : 3 * 3600 });
   return out;
 }

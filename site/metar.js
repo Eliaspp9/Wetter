@@ -18,3 +18,34 @@ export async function metarHist(tf, ids, hours, ms = 15000) {
   };
   return (await Promise.all(ids.map(one))).flat();
 }
+/* Archiv der Wettermeldungen, weltweit und mehrere Wochen zurück: Iowa Environmental Mesonet der Iowa State University (frei,
+   ohne Anmeldung; geprüft am 23.12.2026 an 42 Flughäfen auf allen Kontinenten: 4 Wochen in unter 1 Sekunde, aktuell bis auf wenige
+   Minuten). aviationweather.gov hat nur 7 Tage. Kennung: in den USA ohne das K am Anfang.
+   Ergebnis: Map ICAO → {T: Map(Stunde → °C, Meldung höchstens 20 Minuten daneben), W: Map(Stunde → km/h), N: Map(Stunde, die mit
+   diesem Zeitpunkt endet → 1/0: Niederschlag gemeldet), P: Map(ebenso → mm) oder null}. Mengen stehen nur in Meldungen aus den USA
+   (sonst steht überall 0, das heißt dort nicht „trocken“). */
+export async function iemHist(tf, icao, days, ms = 25000) {
+  const id = (k) => (/^K[A-Z0-9]{3}$/.test(k) ? k.slice(1) : k), back = new Map(icao.map((k) => [id(k), k])), out = new Map();
+  const a = new Date(Date.now() - days * 86400000), b = new Date(Date.now() + 86400000), p = (x, n) => "&year" + n + "=" + x.getUTCFullYear() + "&month" + n + "=" + (x.getUTCMonth() + 1) + "&day" + n + "=" + x.getUTCDate();
+  const u = "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?" + [...back.keys()].map((k) => "station=" + encodeURIComponent(k)).join("&") + "&data=tmpc&data=sknt&data=p01m&data=wxcodes" + p(a, 1) + p(b, 2) +
+    "&tz=Etc%2FUTC&format=onlycomma&latlon=no&elev=no&missing=empty&trace=0.0001&direct=no&report_type=3&report_type=4";
+  let r = await tf(u, ms);
+  /* das Archiv bremst manchmal kurz (429): einmal nach 3 Sekunden wiederholen */
+  if (r.status === 429 || r.status === 503) { await new Promise((z) => setTimeout(z, 3000)); r = await tf(u, ms); }
+  if (!r.ok) throw new Error("IEM " + r.status);
+  const best = new Map();
+  for (const l of (await r.text()).split("\n")) {
+    const c = l.split(",");
+    if (c.length < 6 || !back.has(c[0])) continue;
+    const k = back.get(c[0]), t = Date.parse(c[1].replace(" ", "T") + ":00Z") / 1000;
+    if (!isFinite(t)) continue;
+    let o = out.get(k);
+    if (!o) out.set(k, (o = { T: new Map(), W: new Map(), N: new Map(), P: /^(K|PA|PH|PG|TJ)/.test(k) ? new Map() : null }));
+    const hr = Math.round(t / 3600) * 3600, he = Math.ceil(t / 3600) * 3600, dt = Math.abs(hr - t);
+    if (dt <= 1200 && c[2] !== "" && isFinite(+c[2]) && dt < (best.has(k + hr) ? best.get(k + hr) : 9999)) { best.set(k + hr, dt); o.T.set(hr, +c[2]); if (c[3] !== "" && isFinite(+c[3])) o.W.set(hr, +c[3] * 1.852); }
+    const wet = /(^|\s)[-+]?(SH|TS|FZ|BL|DR)*(RA|DZ|SN|SG|PL|GR|GS|UP)/.test(c.slice(5).join(" ")) ? 1 : 0;
+    o.N.set(he, Math.max(o.N.get(he) || 0, wet));
+    if (o.P && c[4] !== "" && isFinite(+c[4])) o.P.set(he, Math.max(o.P.get(he) || 0, +c[4]));
+  }
+  return out;
+}

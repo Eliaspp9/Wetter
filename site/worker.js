@@ -11,7 +11,7 @@ import { dwdTouches, dwdMerge } from "./dwdtile.js";
 import { bfKI, kiTick } from "./ki.js";
 import { bfSnow } from "./snow.js";
 import { plServe, plEnsure } from "./places.js";
-import { bfNow, bfVf } from "./verify.js";
+import { bfNow, bfVf, elev } from "./verify.js";
 import { metarArea, metarHist } from "./metar.js";
 import { xstRun, bfXst, bfXmap } from "./xst.js";
 import { bfTn, tnPrewarm } from "./tnow.js";
@@ -889,13 +889,14 @@ async function dwdObs(la, lo) {
   const ob = (j.weather || []).filter((x) => x.source_id === src.id && x.temperature != null).map((x) => ({ t: Date.parse(x.timestamp) / 1000, T: x.temperature, W: x.wind_speed, R: x.precipitation != null ? x.precipitation >= 0.1 : null, C: x.cloud_cover }));
   return ob.length >= 20 ? [{ id: "DWD " + src.station_name, la: src.lat, lo: src.lon, h: src.height, d: (src.distance || 0) / 1000, ob }] : [];
 }
-async function bfSK(la, lo, models, g, env) {
+async function bfSK(la, lo, models, g, env, laX, loX) {
   const SK_KV = env && env.GM;
   /* Höhe des Orts (für die Auswahl von Stationen in ähnlicher Höhe) und die zusätzlichen Stationen gleich mit anfragen */
   const elP = tfetch("https://api.open-meteo.com/v1/elevation?latitude=" + la.toFixed(4) + "&longitude=" + lo.toFixed(4), 8000).then((x) => (x.ok ? x.json() : null)).then((x) => (x && Array.isArray(x.elevation) ? +x.elevation[0] : null)).catch(() => null);
   const xP = elP.then((el) => Promise.all([tawesObs(env, la, lo, el).catch(() => []), dwdObs(la, lo).catch(() => [])])).then((a) => a[0].concat(a[1]));
-  /* Temperatur: Vorhersage vom Vortag der letzten 4 Wochen gegen die Messung, je Modell und Tageszeit (siehe site/skprev.js) */
-  const tpP = elP.then((el) => skPrev({ tfetch }, SK_KV, la, lo, el, models)).catch(() => null);
+  /* Temperatur: Vorhersage vom Vortag der letzten 4 Wochen gegen die Messung, je Modell und Tageszeit (siehe site/skprev.js);
+     für den genauen Ort (0,01°), weil zählt, wie nah und wie hoch die Station liegt */
+  const tpP = elev({ tfetch }, SK_KV, laX, loX).catch(() => null).then((el) => skPrev({ tfetch }, SK_KV, laX, loX, el, models)).catch(() => null);
   /* Flughäfen bis 100 km (weltweit); näher und in ähnlicher Höhe zuerst */
   const dla = 0.95, dlo = Math.min(4, 1.4 / Math.max(0.2, Math.cos((la * Math.PI) / 180)));
   const bb = [la - dla, lo - dlo, la + dla, lo + dlo].map((x) => x.toFixed(2)).join(",");
@@ -1240,7 +1241,7 @@ async function bfServe(req, env, url) {
     if (url.pathname === "/bf/sk") {
       const models = String(url.searchParams.get("m") || "").split(",").filter((m) => BF_MOD.test(m)).slice(0, 20);
       if (!models.length) return bfJson({ error: "Ungültig" }, 400);
-      return await bfSK(la, lo, models, url.searchParams.get("g") === "1", env);
+      return await bfSK(la, lo, models, url.searchParams.get("g") === "1", env, Math.round(+url.searchParams.get("la") * 100) / 100, Math.round(+url.searchParams.get("lo") * 100) / 100);
     }
   } catch (e) { return bfJson({ error: String((e && e.message) || e).slice(0, 80) }, 502); }
   return bfJson({ error: "Nicht gefunden" }, 404);
