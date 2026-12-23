@@ -1,21 +1,23 @@
 import { metarArea, metarHist } from "./metar.js";
-/* ============ Welche Modelle treffen hier die Temperatur am besten – mit der Vorhersage vom Vortag ============
-   Bisher wurde nur mit den letzten 2 Tagen bewertet, und zwar mit den Werten, die Open-Meteo für die Vergangenheit liefert:
-   das sind meist ganz frische Rechenläufe. Modelle, die jede Stunde neu rechnen (ICON-D2), sahen dadurch besser aus,
-   und der Fehler, den die Vorhersage am Vortag wirklich hatte, blieb unsichtbar.
-   Hier: die Vorhersage vom Vortag jedes Modells (Open-Meteo „Previous Runs“, temperature_2m_previous_day1) gegen die
-   Messung an den Stationen in der Nähe, die letzten 10 Tage:
-   - je Modell und Tageszeit (8 Blöcke zu 3 Stunden, Ortszeit) der typische Fehler (vorsichtig: Summe / (Anzahl + 6)),
-   - je Modell der Fehler, der danach übrig bleibt (Wurzel aus dem mittleren Fehlerquadrat).
-   Die App nimmt heute und morgen die 2 Modelle mit dem kleinsten übrigen Fehler, zieht ihren typischen Fehler ab und
-   gewichtet sie nach 1 / Fehler².
-   Geprüft am 6.12.2026 an 25 Stationen in Österreich (Tal und Flachland), jeweils nur mit den Tagen davor gelernt:
-   im Mittel 1,39 °C daneben, ICON allein 1,53 °C, alle Modelle nach Trefferquote gemischt 1,76 °C (die weltweiten Modelle
-   sind am Nachmittag oft deutlich zu warm, z. B. JMA +2,7, GFS +1,8 °C).
+/* ============ Welche Modelle treffen hier am besten – mit der Vorhersage vom Vortag ============
+   Die Vorhersage vom Vortag jedes Modells (Open-Meteo „Previous Runs“, …_previous_day1) gegen die Messung an den Stationen in
+   der Nähe, seit 23.12.2026 über die letzten 4 Wochen (vorher 10 Tage):
+   - Temperatur: je Modell und Stunde (Ortszeit) der typische Fehler (über 3 Stunden geglättet, vorsichtig: Summe / (Anzahl + 6)),
+     dazu 40 % von dem, was es in den letzten 2 Tagen im Schnitt noch danebenlag (so passt es sich dem Wetter schnell an, z. B.
+     Hochnebel), und der Fehler, der danach übrig bleibt. Die App nimmt morgen die 5 Modelle mit dem kleinsten übrigen Fehler,
+     zieht ihren typischen Fehler ab und gewichtet sie nach 1 / Fehler².
+   - Wind und Böen: Faktor Messung zu Vorhersage und Fehler danach (die App nimmt die 6 besten).
+   - Sonnenstunden: Faktor und Fehler der Tagessumme danach, letzte 3 Wochen (die App nimmt die 3 besten).
+   - Regen: Trefferquote nass/trocken je Stunde.
+   Geprüft am 23.12.2026 an 30 Stationen in Österreich, 91 Tage (Ende September bis Dezember), jeweils nur mit den Tagen davor
+   gelernt. Fehler der Temperatur für morgen im Mittel: 1,11 °C; vorher 1,22 °C (2 beste, 10 Tage), in der App durch einen
+   Rechenfehler sogar 1,37 °C (der typische Fehler wurde zweimal abgezogen, siehe _pre in index.html). Wind 2,47 statt
+   2,74 km/h, Böen 4,6 statt 5,8 km/h, Sonne 0,9 statt 1,1 Stunden je Tag (21 Tage im Dezember an 22 Stationen).
+   Beim Regen brachte nichts etwas (mehr Tage, andere Gewichte, KI-Modelle): bleibt, wie es war.
    Stationen: Österreich GeoSphere TAWES (die 3 besten bis 35 km, höchstens 250 m Höhenunterschied), Deutschland DWD über
    Bright Sky (die nächste bis 40 km), sonst überall auf der Welt der beste Flughafen bis 40 km (METAR, 7 Tage; siehe
-   metarStations). Gemerkt 12 Stunden je Ort (KV skp:). */
-const DAYS = 10;
+   metarStations). Gemerkt 12 Stunden je Ort (KV skp5:). */
+const DAYS = 28, SUND = 21;
 const isoM = (t) => new Date(t * 1000).toISOString().slice(0, 16);
 
 async function stations(h, kv, la, lo, el) {
@@ -112,9 +114,10 @@ async function stationsAtDe(h, kv, la, lo, el) {
   return [];
 }
 
-/* {m: {b: [8 Fehler je 3-Stunden-Block, Ortszeit], e: übriger Fehler (°C), n}} oder null */
+/* {m: {Modell: {b: [24 typische Fehler je Stunde, Ortszeit], e: übriger Fehler (°C), n}}, w: Wind, g: Böen, ts: Sonne (je
+   {f: Faktor, e: Fehler danach}), r: Trefferquote Regen, sf: Mitte der Sonnen-Faktoren, st: Stationen} oder null */
 export async function skPrev(h, kv, la, lo, el, models) {
-  const ck = "skp4:" + la.toFixed(2) + ":" + lo.toFixed(2);
+  const ck = "skp5:" + la.toFixed(2) + ":" + lo.toFixed(2);
   if (kv) { const c = await kv.get(ck); if (c) { const o = JSON.parse(c); return o && o.m ? o : null; } }
   let out = null;
   try {
@@ -134,13 +137,13 @@ export async function skPrev(h, kv, la, lo, el, models) {
           H.time.forEach((t, i) => {
             const u = Date.parse(t + "Z") / 1000 - off, ob = o.ob.get(u);
             if (ob == null || u > now) return;
-            const blk = Math.floor(+t.slice(11, 13) / 3), so = o.so && o.so.get(u);
-            /* Sonnenstunden der letzten 7 Tage: Summe Vorhersage gegen Summe Messung, je Modell */
-            if (so != null && u > now - 7 * 86400) for (const m of M) {
-              const a = H[M.length === 1 ? "sunshine_duration_previous_day1" : "sunshine_duration_previous_day1_" + m], v = a && a[i];
+            const hb = +t.slice(11, 13), so = o.so && o.so.get(u);
+            /* Sonnenstunden der letzten 3 Wochen: je Tag und Station Summe Vorhersage gegen Summe Messung, je Modell */
+            if (so != null && u > now - SUND * 86400) for (const m of M) {
+              const a = col(H, "sunshine_duration_previous_day1", m), v = a && a[i];
               if (v == null) continue;
-              const q = (sun[m] = sun[m] || { f: 0, o: 0, n: 0 });
-              q.f += v; q.o += so; q.n++;
+              const q = (sun[m] = sun[m] || new Map()), k = si + t.slice(0, 10), z = q.get(k) || [0, 0, 0];
+              z[0] += v; z[1] += so; z[2]++; q.set(k, z);
             }
             /* Wind und Böen: Summe Vorhersage gegen Summe Messung (Verhältnis) und Fehler je Modell */
             const wo = o.ww && o.ww.get(u), xo = o.wx && o.wx.get(u), ro = o.rr && o.rr.get(u);
@@ -154,40 +157,45 @@ export async function skPrev(h, kv, la, lo, el, models) {
             for (const m of M) {
               const a = col(H, "wind_speed_10m_previous_day1", m), b = col(H, "wind_gusts_10m_previous_day1", m);
               if (wo != null && a && a[i] != null) { const q = (wnd[m] = wnd[m] || { f: 0, o: 0, n: 0, E: [] }); q.f += a[i]; q.o += wo; q.n++; q.E.push([a[i], wo]); }
-              if (xo != null && xo > 0 && b && b[i] != null) { const q = (gst[m] = gst[m] || { f: 0, o: 0, n: 0 }); q.f += b[i]; q.o += xo; q.n++; }
+              if (xo != null && xo > 0 && b && b[i] != null) { const q = (gst[m] = gst[m] || { f: 0, o: 0, n: 0, E: [] }); q.f += b[i]; q.o += xo; q.n++; q.E.push([b[i], xo]); }
             }
             for (const m of M) {
-              const a = H[M.length === 1 ? "temperature_2m_previous_day1" : "temperature_2m_previous_day1_" + m], v = a && a[i];
+              const a = col(H, "temperature_2m_previous_day1", m), v = a && a[i];
               if (v == null) continue;
-              const q = (acc[m] = acc[m] || { s: [0, 0, 0, 0, 0, 0, 0, 0], c: [0, 0, 0, 0, 0, 0, 0, 0], E: [] });
-              q.s[blk] += v - ob; q.c[blk]++; q.E.push([blk, v - ob]);
+              const q = (acc[m] = acc[m] || { s: new Array(24).fill(0), c: new Array(24).fill(0), E: [] });
+              q.s[hb] += v - ob; q.c[hb]++; q.E.push([hb, v - ob, u]);
             }
           });
         });
         const res = {};
         for (const [m, q] of Object.entries(acc)) {
           if (q.E.length < 72) continue;
-          const b = q.s.map((s, k) => Math.round((s / (q.c[k] + 6)) * 100) / 100);
-          const e = Math.sqrt(q.E.reduce((a, [k, x]) => a + (x - b[k]) ** 2, 0) / q.E.length);
-          res[m] = { b, e: Math.round(e * 100) / 100, n: q.E.length };
+          const b = q.s.map((_, k) => { let x = 0, c = 0; for (const j of [k + 23, k, k + 1]) { x += q.s[j % 24]; c += q.c[j % 24]; } return x / (c + 6); });
+          let se = 0, r = 0, rn = 0;
+          for (const [k, x, u] of q.E) { const d = x - b[k]; se += d * d; if (u > now - 2 * 86400) { r += d; rn++; } }
+          const R = rn >= 12 ? (0.4 * r) / rn : 0;
+          res[m] = { b: b.map((x) => Math.round(Math.max(-6, Math.min(6, x + R)) * 100) / 100), e: Math.round(Math.sqrt(se / q.E.length) * 100) / 100, n: q.E.length };
         }
-        /* ein Faktor für die Sonnenstunden am Ort: Mitte der Modelle, (Messung + 1 h) / (Vorhersage + 1 h), 0,15 bis 1,5
-           (geprüft am 6.12.2026 an 25 Stationen: Fehler je Tag 1,6 bis 1,7 statt 3,1 bis 3,6 Stunden; im Hochnebel sagen alle
-           Modelle viel zu viel Sonne) */
-        const F = Object.values(sun).filter((q) => q.n >= 96).map((q) => Math.max(0.15, Math.min(1.5, (q.o + 3600) / (q.f + 3600)))).sort((a, b) => a - b);
+        /* Sonnenstunden: Faktor (Messung + 1 h) / (Vorhersage + 1 h) je Modell, 0,15 bis 1,5, und der mittlere Fehler der
+           Tagessumme danach in Stunden (im Hochnebel sagen alle Modelle viel zu viel Sonne) */
+        const ts = {}, NS = S.length;
+        for (const [m, q] of Object.entries(sun)) {
+          const Z = [...q.values()].filter((z) => z[2] >= 22);
+          if (Z.length < 5) continue;
+          const f = Math.max(0.15, Math.min(1.5, (Z.reduce((x, z) => x + z[1], 0) + 3600 * NS) / (Z.reduce((x, z) => x + z[0], 0) + 3600 * NS)));
+          ts[m] = { f: Math.round(f * 100) / 100, e: Math.round((Z.reduce((x, z) => x + Math.abs(z[0] * f - z[1]), 0) / Z.length / 36)) / 100 };
+        }
+        const F = Object.values(ts).map((x) => x.f).sort((x, y) => x - y);
         const sf = F.length ? Math.round((F.length % 2 ? F[F.length >> 1] : (F[F.length / 2 - 1] + F[F.length / 2]) / 2) * 100) / 100 : null;
-        /* Wind (geprüft am 6.12.2026 an 25 Stationen: die 2 besten, angeglichen 1,71 statt 2,14 km/h daneben) und Böen (alle
-           Modelle angeglichen: 3,34 statt 3,95 km/h): Faktor (Messung + n) / (Vorhersage + n), 0,3 bis 2 */
+        /* Wind und Böen: Faktor (Messung + n) / (Vorhersage + n), 0,3 bis 2, und der mittlere Fehler danach (km/h) */
         const fac = (q) => Math.max(0.3, Math.min(2, (q.o + q.n) / (q.f + q.n)));
-        const wm = {};
-        for (const [m, q] of Object.entries(wnd)) if (q.n >= 72) { const f = fac(q); wm[m] = { f: Math.round(f * 100) / 100, e: Math.round((q.E.reduce((x, [v, ob]) => x + Math.abs(v * f - ob), 0) / q.n) * 100) / 100 }; }
-        const gm = {};
-        for (const [m, q] of Object.entries(gst)) if (q.n >= 48) gm[m] = Math.round(fac(q) * 100) / 100;
+        const fit = (A, min) => { const o = {}; for (const [m, q] of Object.entries(A)) if (q.n >= min) { const f = fac(q); o[m] = { f: Math.round(f * 100) / 100, e: Math.round((q.E.reduce((x, [v, ob]) => x + Math.abs(v * f - ob), 0) / q.n) * 100) / 100 }; } return o; };
+        const wm = fit(wnd, 72), gm = fit(gst, 48);
         /* Niederschlag: Trefferquote je Stunde mit der Vorhersage vom Vortag (geprüft am 7.12.2026 an 19 Stationen über 75 Tage:
            Regenstunden-Trefferwert 0,502 statt 0,481, Regenmenge 0,65 statt 0,70 mm je Tag daneben, zusammen mit der 50-%-Regel) */
         const rh = {};
         for (const [m, q] of Object.entries(rain)) if (q.n >= 120) rh[m] = Math.round((q.hit / q.n) * 10000) / 10000;
-        if (Object.keys(res).length >= 2 || sf != null || Object.keys(wm).length >= 2 || Object.keys(rh).length >= 2) out = { m: res, st: S.map((o) => o.n), sf, w: wm, g: gm, r: rh };
+        if (Object.keys(res).length >= 2 || sf != null || Object.keys(wm).length >= 2 || Object.keys(rh).length >= 2) out = { m: res, st: S.map((o) => o.n), sf, ts, w: wm, g: gm, r: rh };
       }
     }
   } catch (e) { console.error("skPrev", e && e.message); }

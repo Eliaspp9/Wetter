@@ -8,7 +8,7 @@ import { packed, convert } from "./pack.js";
 import { snRun, skRun, ptServe, gcFirst, gcTick } from "./nowcast.js";
 import { opDecode, opRender, pngEncode } from "./opera.js";
 import { dwdTouches, dwdMerge } from "./dwdtile.js";
-import { bfKI } from "./ki.js";
+import { bfKI, kiTick } from "./ki.js";
 import { bfSnow } from "./snow.js";
 import { plServe, plEnsure } from "./places.js";
 import { bfNow, bfVf } from "./verify.js";
@@ -894,7 +894,7 @@ async function bfSK(la, lo, models, g, env) {
   /* Höhe des Orts (für die Auswahl von Stationen in ähnlicher Höhe) und die zusätzlichen Stationen gleich mit anfragen */
   const elP = tfetch("https://api.open-meteo.com/v1/elevation?latitude=" + la.toFixed(4) + "&longitude=" + lo.toFixed(4), 8000).then((x) => (x.ok ? x.json() : null)).then((x) => (x && Array.isArray(x.elevation) ? +x.elevation[0] : null)).catch(() => null);
   const xP = elP.then((el) => Promise.all([tawesObs(env, la, lo, el).catch(() => []), dwdObs(la, lo).catch(() => [])])).then((a) => a[0].concat(a[1]));
-  /* Temperatur: Vorhersage vom Vortag der letzten 10 Tage gegen die Messung, je Modell und Tageszeit (siehe site/skprev.js) */
+  /* Temperatur: Vorhersage vom Vortag der letzten 4 Wochen gegen die Messung, je Modell und Tageszeit (siehe site/skprev.js) */
   const tpP = elP.then((el) => skPrev({ tfetch }, SK_KV, la, lo, el, models)).catch(() => null);
   /* Flughäfen bis 100 km (weltweit); näher und in ähnlicher Höhe zuerst */
   const dla = 0.95, dlo = Math.min(4, 1.4 / Math.max(0.2, Math.cos((la * Math.PI) / 180)));
@@ -1053,6 +1053,7 @@ async function bfSK(la, lo, models, g, env) {
   if (tp && tp.sf != null) out.sf = tp.sf;
   if (tp && tp.w && Object.keys(tp.w).length >= 2) out.tw = tp.w;
   if (tp && tp.g && Object.keys(tp.g).length) out.tg = tp.g;
+  if (tp && tp.ts && Object.keys(tp.ts).length >= 2) out.ts = tp.ts;
   if (tp && tp.r && Object.keys(tp.r).length >= 2) out.r1 = tp.r;
   return bfJson(out);
 }
@@ -1312,6 +1313,8 @@ export default {
     /* zusätzliche Messstationen der Bundesländer (NÖ, OÖ, Tirol) alle 10 Minuten (siehe site/xst.js) */
     /* Temperatur jetzt für die zuletzt gefragten Orte vorab rechnen (siehe site/tnow.js), 2 Minuten nach den Stationen */
     if (mi % 5 === 4) ctx.waitUntil(tnPrewarm(env).catch((e) => console.error("tnPrewarm", e && e.message)));
+    /* KI-Vorhersage: für die benutzten Orte im Voraus lernen, Google WeatherNext 3 einmal am Tag merken (siehe site/ki.js) */
+    if (mi % 5 === 3) ctx.waitUntil(kiTick(env, { tfetch }).catch((e) => console.warn("kiTick", e && e.message)));
     if (mi % 10 === 7) ctx.waitUntil(xstRun(env).catch((e) => console.error("xstRun", e && e.message)));
     /* Ortsnamen für die Karte einmalig aufbereiten (siehe site/places.js) */
     if (mi % 5 === 0) ctx.waitUntil(plEnsure(env).catch((e) => console.error("plEnsure", e && e.message)));

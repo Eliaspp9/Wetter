@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-JLpDZf1gLJkPQJk2Y1euC2/ET4FrBT8xQqxGJk2lMIk=' 'sha256-Njez9Zq1N4daIw97jLaOnn+dyxnTaQcSXpHb+SPtdwk=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-JLpDZf1gLJkPQJk2Y1euC2/ET4FrBT8xQqxGJk2lMIk=' 'sha256-V761mcGtz2fcwQvDp9AAbK/2K4CX00GhzpNgPpPYoT0=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="161">
+<meta name="app-build" content="162">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Genauer: Das Regenradar „Österreich“ gleicht die Vorhersage von GeoSphere jetzt laufend an die Regenmesser an. Die Mengen für jetzt und die nächste Stunde treffen damit besser.">
+<meta name="app-notes" content="Genauere Vorhersage: Temperatur, Wind und Sonnenstunden kommen jetzt aus viel mehr Wettermodellen, auch neuen KI-Modellen, und lernen aus den letzten 4 Wochen an den Messstationen bei dir. Zwei Rechenfehler sind behoben. Das Europa-Radar erkennt kaputte Bilder und springt auf ein Ersatz-Radar um.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -1254,7 +1254,7 @@ html.sky .foot,html.sky .qbtn{color:var(--muted)}
  <div class="qbox" id="qbox" hidden>
  <div id="qlist"></div>
  <h3>Alle Datenquellen</h3>
- <p>Daten: Europäisches Zentrum für mittelfristige Wettervorhersage ECMWF (Vorhersage mit dem Modell IFS und KI-Modell AIFS, über Open-Meteo), Open-Meteo (Radar-Prognose, UV-Index und ICON-D2 des Deutschen Wetterdienstes), KachelmannWetter (stündliche Prognose für freigeschaltete Orte), LibreWXR (Radar weltweit, in Europa mit EUMETNET OPERA, teils NOAA Enterprise Rain Rate), EUMETNET OPERA (Europa-Radar für Österreich und die eigene Kurzvorhersage, direkt, CC BY 4.0), RainViewer (Ersatz-Radar), Deutscher Wetterdienst (RADOLAN-Radar mit Radar-Vorhersage, Messwerte und Warnungen über Bright Sky), GeoSphere Austria (Warnungen und Messwerte), Copernicus CAMS über Open-Meteo (Luft und Pollen), BigDataCloud (Ortsname), EUMETSAT (Blitze vom Wettersatelliten MTG), Messwerte für die Treffer-Statistik von GeoSphere Austria und vom DWD. Temperatur- und Windkarte sowie Bergwetter: ECMWF IFS über Open-Meteo. Nullgrad- und Schneefallgrenze sowie die Vorhersage für die nächsten 2 Stunden: ICON des Deutschen Wetterdienstes über Open-Meteo. Zugbahnen von Gewittern: aus den Bildern des DWD-Radars und dem Nowcast von GeoSphere Austria berechnet. Radar „Österreich“: GeoSphere Austria (INCA-Nowcast, CC BY 4.0). Schneehöhe am Berg: GeoSphere Austria (SNOWGRID, CC BY 4.0). Warnungen anderer Länder: MeteoAlarm (EUMETNET, Regionsgrenzen CC BY 4.0, © EuroGeographics) und National Weather Service (USA), Übersetzung: MyMemory. Radar USA: NOAA NEXRAD über Iowa Environmental Mesonet. Radar Finnland: Ilmatieteen laitos (FMI, CC BY 4.0). Radar Niederlande: KNMI (CC BY 4.0). Radar Tschechien: ČHMÚ. Radar Kanada: Environment and Climate Change Canada (MSC GeoMet). Radar Japan: Japan Meteorological Agency.</p>
+ <p>Daten: Europäisches Zentrum für mittelfristige Wettervorhersage ECMWF (Vorhersage mit dem Modell IFS und KI-Modell AIFS, auch als Ensembles, über Open-Meteo), Open-Meteo (CC BY 4.0; Vorhersage aus den Modellen von Deutschem Wetterdienst einschließlich KI-Modell AICON, GeoSphere Austria, MeteoSchweiz, ČHMÚ, ItaliaMeteo, NOAA, Météo-France, Met Office, Umweltministerium Kanada, JMA und CMA; dazu Radar-Prognose, UV-Index und ICON-D2 des Deutschen Wetterdienstes), KachelmannWetter (stündliche Prognose für freigeschaltete Orte), LibreWXR (Radar weltweit, in Europa mit EUMETNET OPERA, teils NOAA Enterprise Rain Rate), EUMETNET OPERA (Europa-Radar für Österreich und die eigene Kurzvorhersage, direkt, CC BY 4.0), RainViewer (Ersatz-Radar), Deutscher Wetterdienst (RADOLAN-Radar mit Radar-Vorhersage, Messwerte und Warnungen über Bright Sky), GeoSphere Austria (Warnungen und Messwerte), KI-Vorhersage WeatherNext von Google über Open-Meteo (fließt in die Mischung ab übermorgen ein; © 2024-6 Google LLC, laut Google nur für Modellversuche gedacht und kein Ersatz für amtliche Warnungen), Copernicus CAMS über Open-Meteo (Luft und Pollen), BigDataCloud (Ortsname), EUMETSAT (Blitze vom Wettersatelliten MTG), Messwerte für die Treffer-Statistik von GeoSphere Austria und vom DWD. Temperatur- und Windkarte sowie Bergwetter: ECMWF IFS über Open-Meteo. Nullgrad- und Schneefallgrenze sowie die Vorhersage für die nächsten 2 Stunden: ICON des Deutschen Wetterdienstes über Open-Meteo. Zugbahnen von Gewittern: aus den Bildern des DWD-Radars und dem Nowcast von GeoSphere Austria berechnet. Radar „Österreich“: GeoSphere Austria (INCA-Nowcast, CC BY 4.0). Schneehöhe am Berg: GeoSphere Austria (SNOWGRID, CC BY 4.0). Warnungen anderer Länder: MeteoAlarm (EUMETNET, Regionsgrenzen CC BY 4.0, © EuroGeographics) und National Weather Service (USA), Übersetzung: MyMemory. Radar USA: NOAA NEXRAD über Iowa Environmental Mesonet. Radar Finnland: Ilmatieteen laitos (FMI, CC BY 4.0). Radar Niederlande: KNMI (CC BY 4.0). Radar Tschechien: ČHMÚ. Radar Kanada: Environment and Climate Change Canada (MSC GeoMet). Radar Japan: Japan Meteorological Agency.</p>
  <p>Karten und Bilder: © OpenStreetMap-Mitwirkende, Esri, Maxar, Earthstar Geographics, Sentinel-2 cloudless von EOX. Grenzen und Ortsnamen: Esri, Garmin, HERE. Wolken: Meteosat (EUMETSAT) über den Deutschen Wetterdienst.</p>
  </div>
  <p>Version <span id="ver"></span></p>
@@ -1583,15 +1583,16 @@ const LOK={AT:["geosphere_claef_austria","dwd_icon_d2_native","meteoswiss_icon_c
 /* Deutschland, Österreich, Schweiz: für die nächsten 12 Stunden zuerst ICON-D2-RUC (rechnet jede Stunde neu) */
 const RUC="dwd_icon_d2_ruc_native",RUCL=new Set(["AT","DE","CH","LI"]);
 /* Weltweite Modelle, die heute und morgen überall mitgemischt werden (zusätzlich zu den Modellen vor Ort und ECMWF IFS).
-   Geprüft am 27.11.2026: alle liefern Stundenwerte; ICON-EU nur in Europa, ARPEGE und CMA nur gut 4 bis 5 Tage. */
-const GLB=["icon_global","icon_eu","gfs_global","meteofrance_arpege_world","ukmo_global_deterministic_10km","gem_global","jma_gsm","ecmwf_aifs025_single","cma_grapes_global"];
+   Geprüft am 27.11.2026: alle liefern Stundenwerte; ICON-EU nur in Europa, ARPEGE und CMA nur gut 4 bis 5 Tage.
+   Seit 23.12.2026 auch AICON, das KI-Modell des DWD (Temperatur für morgen damit 1 % genauer; Wolken liefert es keine). */
+const GLB=["icon_global","icon_eu","gfs_global","meteofrance_arpege_world","ukmo_global_deterministic_10km","gem_global","jma_gsm","ecmwf_aifs025_single","dwd_aicon_global_native","cma_grapes_global"];
 /* ohne Modell vor Ort bei Open-Meteo (geprüft): Portugal, Griechenland, Zypern – dort ECMWF */
 const LOKN={geosphere_1km:"GeoSphere Austria (1 km)",geosphere_claef_austria:"GeoSphere Austria (C-LAEF)",dwd_icon_d2_native:"DWD ICON-D2",meteoswiss_icon_ch1:"MeteoSchweiz ICON-CH1",meteoswiss_icon_ch2:"MeteoSchweiz ICON-CH2",
  meteofrance_arome_france_hd:"Météo-France AROME HD",knmi_harmonie_arome_netherlands:"KNMI Harmonie",dmi_harmonie_arome_europe:"DMI Harmonie",metno_nordic:"MET Norway Nordic",
  ukmo_uk_deterministic_2km:"Met Office UK 2 km",ncep_rrfs_conus:"NOAA RRFS",ncep_rrfs_north_america:"NOAA RRFS Nordamerika",ncep_nbm_conus:"NOAA NBM",
  cmc_gem_hrdps:"Environment Canada HRDPS",cmc_gem_hrdps_west:"Environment Canada HRDPS West",jma_msm:"JMA MSM",chmi_aladin_cz_1km:"ČHMÚ Aladin 1 km",italia_meteo_arpae_icon_2i:"ItaliaMeteo ICON-2I",chmi_aladin_central_europe_2km:"ČHMÚ Aladin Mitteleuropa",
  icon_global:"DWD ICON (weltweit)",icon_eu:"DWD ICON-EU",gfs_global:"NOAA GFS",meteofrance_arpege_world:"Météo-France ARPEGE",ukmo_global_deterministic_10km:"Met Office (weltweit)",
- gem_global:"Kanada GEM",jma_gsm:"JMA (weltweit)",ecmwf_aifs025_single:"KI ECMWF (AIFS)",cma_grapes_global:"CMA GRAPES (China)"};
+ gem_global:"Kanada GEM",jma_gsm:"JMA (weltweit)",ecmwf_aifs025_single:"KI ECMWF (AIFS)",dwd_aicon_global_native:"KI DWD (AICON)",cma_grapes_global:"CMA GRAPES (China)"};
 /* Land noch unbekannt (erste Abfrage an einem neuen Punkt, z. B. beim Mitgehen per GPS): im Raum Österreich gleich die Reihe für
    Österreich nehmen; die Modelle liefern außerhalb ihres Gebiets nichts, dann springt das nächste ein */
 const lokModels=()=>{const c=ccNow();if(c)return LOK[c]||[];const la=+place.lat,lo=+place.lon;return la>=46.3&&la<=49.1&&lo>=9.5&&lo<=17.2?LOK.AT:[]};
@@ -1632,38 +1633,51 @@ function omChain(j,lok,ruc,sk,glb){
   if(n==="snowfall")return Math.round(sv/sw*100)/100;
   return n==="sunshine_duration"?Math.round(sv/sw):Math.round(sv/sw)};
  const BW={temperature_2m:sk&&sk.t,wind_speed_10m:sk&&sk.w,wind_gusts_10m:sk&&sk.w};
- /* Temperatur heute und morgen (ab 12 Stunden; davor bleibt ICON-D2-RUC, das jede Stunde neu rechnet): die 2 Modelle, die hier
-    mit ihrer Vorhersage vom Vortag zuletzt am besten lagen (sk.tp, siehe
-    site/skprev.js), je Tageszeit um ihren typischen Fehler ausgebessert, gewichtet nach 1 / Fehler². Geprüft am 6.12.2026 an
-    25 Stationen in Österreich: 1,39 statt 1,76 °C daneben (alle Modelle nach Trefferquote gemischt). */
+ /* Temperatur heute und morgen (ab 12 Stunden; davor bleibt ICON-D2-RUC, das jede Stunde neu rechnet): die 5 Modelle, die hier
+    mit ihrer Vorhersage vom Vortag zuletzt am besten lagen (sk.tp, siehe site/skprev.js), je Stunde um ihren typischen Fehler
+    ausgebessert, gewichtet nach 1 / Fehler². Geprüft am 23.12.2026 an 30 Stationen über 91 Tage: 1,11 °C daneben (2 beste: 1,22).
+    T0: die Werte, wie sie vom Modell kommen. loadWeather hat für die ersten 12 Stunden schon den Fehler der letzten 2 Tage
+    abgezogen; hier muss der unveränderte Wert her, sonst würde der typische Fehler zweimal abgezogen (so war es vom 6. bis
+    23.12.2026: 1,37 °C daneben, im Schnitt zu kalt). */
+ const T0=j._t0||{},t0At=(m,i)=>{const a=T0[m]||(hv.temperature_2m&&hv.temperature_2m[m]);return a?a[i]:null};delete j._t0;
  const TP=sk&&sk.tp&&Object.keys(sk.tp).length>=2?sk.tp:null,TPM=!!TP,tpU={},tpC={};
- const tpMix=(L,i,t,s)=>{const blk=Math.floor(+String(t).slice(11,13)/3);
-  const C=L.filter(m=>m!=="best_match"&&TP[m]&&TP[m].e>0&&hv.temperature_2m[m]&&hv.temperature_2m[m][i]!=null).sort((a,b)=>TP[a].e-TP[b].e).slice(0,2);
+ const tpMix=(L,i,t,s)=>{const hh=+String(t).slice(11,13);
+  const C=L.filter(m=>m!=="best_match"&&TP[m]&&TP[m].e>0&&hv.temperature_2m[m]&&hv.temperature_2m[m][i]!=null).sort((a,b)=>TP[a].e-TP[b].e).slice(0,5);
   if(!C.length)return undefined;let sw=0,sv=0;
-  for(const m of C){const w=1/(TP[m].e*TP[m].e),b=+TP[m].b[blk]||0;sw+=w;sv+=w*(hv.temperature_2m[m][i]-b);mu.add(m);tpC[m]=(tpC[m]||0)+1}
+  for(const m of C){const B=TP[m].b||[],w=1/(TP[m].e*TP[m].e),b=+B[B.length===24?hh:Math.floor(hh/3)]||0;sw+=w;sv+=w*(t0At(m,i)-b);mu.add(m);tpC[m]=(tpC[m]||0)+w}
   s[i]=code(C[0]);tpU[i]=C[0];return Math.round(sv/sw*10)/10};
- /* Wind heute und morgen: die 2 Modelle, die hier mit der Vorhersage vom Vortag zuletzt am besten lagen, je um ihr Verhältnis
-    Messung zu Vorhersage angeglichen (sk.tw, siehe site/skprev.js). Geprüft am 6.12.2026 an 25 Stationen: 1,71 statt 2,14 km/h. */
- const TW=sk&&sk.tw&&Object.keys(sk.tw).length>=2?sk.tw:null,TWM=!!TW;
- const twMix=(L,i,s)=>{const A=hv.wind_speed_10m;if(!A)return undefined;
-  const C=L.filter(m=>m!=="best_match"&&TW[m]&&A[m]&&A[m][i]!=null).sort((a,b)=>TW[a].e-TW[b].e).slice(0,2);if(!C.length)return undefined;
-  s[i]=code(C[0]);return Math.round(C.reduce((a,m)=>a+A[m][i]*TW[m].f,0)/C.length*10)/10};
+ /* Wind (ab 12 Stunden) und Böen heute und morgen: die 6 Modelle, die hier mit der Vorhersage vom Vortag zuletzt am besten
+    lagen, je um ihr Verhältnis Messung zu Vorhersage angeglichen (sk.tw, sk.tg); Sonnenschein: die 3 besten, je mit eigenem
+    Faktor (sk.ts). Geprüft am 23.12.2026 an 22 Stationen: Wind 2,47 statt 2,74 km/h (2 beste), Böen 4,6 statt 5,8 km/h (alle
+    mit gemeinsamem Faktor), Sonne 0,9 statt 1,1 Stunden je Tag. */
+ const TF=(X)=>X&&Object.values(X).filter(x=>x&&x.f>0&&x.e!=null).length>=2?X:null,TW=TF(sk&&sk.tw),TWM=!!TW,TG=TF(sk&&sk.tg),TS=TF(sk&&sk.ts);
+ const facMix=(n,X,K,L,i,s)=>{const A=hv[n];if(!A)return undefined;
+  const C=L.filter(m=>m!=="best_match"&&X[m]&&X[m].f>0&&A[m]&&A[m][i]!=null).sort((a,b)=>X[a].e-X[b].e).slice(0,K);if(!C.length)return undefined;
+  /* nie „E“: sonst käme die ältere, an ECMWF gelernte Korrektur (klApplyJ) noch einmal darauf */
+  s[i]=code(C[0])==="E"?"G":code(C[0]);return C.reduce((a,m)=>a+A[m][i]*X[m].f,0)/C.length};
  const mix=(n,W,L,i,s)=>{let sw=0,sv=0,best=null,bw=-1;const wm=Math.max(0,...Object.values(W));
   for(const m of L){if(m==="best_match")continue;const a=hv[n][m],v=a&&a[i];if(v==null)continue;const w=W[m]!=null?W[m]:wm||1;sw+=w;sv+=w*v;if(w>bw){bw=w;best=m}}
   if(!sw)return undefined;s[i]=code(best);return Math.round(sv/sw*10)/10};
  const split=S=>{const o={},r={};Object.keys(S||{}).forEach(k=>{const m=withR.find(x=>k.endsWith("_"+x));if(m){const n=k.slice(0,-m.length-1);(o[n]||(o[n]={}))[m]=S[k]}else r[k]=S[k]});return[o,r]};
- const H=j.hourly||{},D=j.daily||{},T=H.time||[],cut=(D.time&&D.time[2])||"9999",src={};let nL=0,nR=0,nG=0;const lu={},mu=new Set();
+ const H=j.hourly||{},D=j.daily||{},T=H.time||[],cut=(D.time&&D.time[2])||"9999",src={};let nL=0,nR=0,nG=0,wdf=0;const lu={},mu=new Set();
  const c0=j.current&&j.current.time?T.indexOf(String(j.current.time).slice(0,13)+":00"):-1,rcut=ruc&&c0>=0?(T[c0+12]||"9999"):"";
  const [hv,hr]=split(H),oh=hr;
  Object.keys(hv).forEach(n=>{const s=src[n]=new Array(T.length).fill(null);
   const W=BW[n]&&Object.keys(BW[n]).length>=2?BW[n]:null,rg=RG.has(n);
   const cg=CG.has(n);
   oh[n]=T.map((t,i)=>{const L=t<rcut?(cg?withRC:rg?withRR:withR):t<cut?(cg?allC:rg?allR:all):late;
+   if(TS&&n==="sunshine_duration"&&t<cut){const v=facMix(n,TS,3,L,i,s);if(v!==undefined)return Math.round(Math.max(0,Math.min(3600,v)))}
    if(MX&&t<cut&&MXN.has(n)){const v=mixG(n,L,i,s);if(v!==undefined)return v}
-   if(TWM&&n==="wind_speed_10m"&&t<cut&&!(t<rcut)){const v=twMix(L,i,s);if(v!==undefined)return v}
+   if(TWM&&n==="wind_speed_10m"&&t<cut&&!(t<rcut)){const v=facMix(n,TW,6,L,i,s);if(v!==undefined)return Math.round(v*10)/10}
+   if(TG&&n==="wind_gusts_10m"&&t<cut){const v=facMix(n,TG,6,L,i,s);if(v!==undefined)return Math.round(v*10)/10}
    if(TPM&&n==="temperature_2m"&&t<cut&&!(t<rcut)){const v=tpMix(L,i,t,s);if(v!==undefined){if(s[i]==="G")nG++;else if(s[i]==="L"){const m=tpU[i];if(m)lu[m]=(lu[m]||0)+1;nL++}else if(s[i]==="R")nR++;return v}}
    if((W||(MX&&BW[n]!==undefined))&&t<cut){const v=mix(n,W||{},L,i,s);if(v!==undefined&&n==="temperature_2m"){if(s[i]==="G")nG++;for(const m of L){const a=hv[n][m];if(m!=="best_match"&&a&&a[i]!=null)mu.add(m)}}if(v!==undefined){if(n==="temperature_2m"){if(s[i]==="L"){const m=lok.find(x=>code(x)==="L"&&hv[n][x]&&hv[n][x][i]!=null);if(m)lu[m]=(lu[m]||0)+1;nL++}else if(s[i]==="R")nR++}return v}}
-   for(const m of L){const a=hv[n][m];if(a&&a[i]!=null){s[i]=code(m);if(n==="temperature_2m"){if(s[i]==="L"){nL++;lu[m]=(lu[m]||0)+1}else if(s[i]==="R")nR++}return a[i]}}return null})});
+   for(const m of L){const a=hv[n][m];if(a&&a[i]!=null){s[i]=code(m);if(n==="temperature_2m"){if(s[i]==="L"){nL++;lu[m]=(lu[m]||0)+1}else if(s[i]==="R")nR++}
+     /* Wind ab übermorgen kommt von ECMWF: auch hier an die Messung angeglichen (geprüft: 3,0 statt 3,8 km/h daneben) */
+     if(n==="wind_speed_10m"&&t>=cut&&m==="ecmwf_ifs"&&TW&&TW[m]&&TW[m].f>0){wdf=TW[m].f;return Math.round(a[i]*wdf*10)/10}
+     return a[i]}}return null})});
+ /* Böen nie schwächer als der Wind */
+ if(oh.wind_gusts_10m&&oh.wind_speed_10m)oh.wind_gusts_10m=oh.wind_gusts_10m.map((g,i)=>g!=null&&oh.wind_speed_10m[i]!=null&&g<oh.wind_speed_10m[i]?oh.wind_speed_10m[i]:g);
  /* gemischter Niederschlag und Wetterlage passend machen: trocken → kein Regen-Symbol, kein Schnee; nass → Regen- oder
     Schnee-Symbol je nach Schneeanteil (Schnee in cm ≈ 0,7 × mm) */
  if(MX&&oh.precipitation&&oh.weather_code)T.forEach((t,i)=>{if(t>=cut)return;const P=oh.precipitation[i],c=oh.weather_code[i];if(P==null)return;
@@ -1684,12 +1698,13 @@ function omChain(j,lok,ruc,sk,glb){
  j.hourly=oh;j.current=oc;j.daily=od;j._src=src;
  j.lok=nL?Object.keys(lu).sort((a,b)=>lu[b]-lu[a])[0]:null;j.ruc=nR>0;j.loks=Object.keys(lu).sort((a,b)=>lu[b]-lu[a]);
  j.mixN=MX?mu.size:0;
- if(Object.keys(tpC).length){j.tpM=Object.keys(tpC).sort((a,b)=>tpC[b]-tpC[a]);j.mixN=0;
-  /* gefühlte Temperatur mitverschieben: sie kommt vom ersten Modell der Reihe; um so viel, wie die neue Temperatur von dessen
-     Temperatur abweicht (sonst passen Temperatur und „gefühlt“ in diesen Stunden nicht zusammen) */
-  const AT=hv.apparent_temperature,TT=hv.temperature_2m;
-  if(AT&&TT&&oh.apparent_temperature)Object.keys(tpU).forEach(k=>{const i=+k;for(const m of all){if(m==="best_match")continue;const a=AT[m]&&AT[m][i],t=TT[m]&&TT[m][i];if(a==null)continue;if(t!=null&&oh.temperature_2m[i]!=null)oh.apparent_temperature[i]=Math.round((a+oh.temperature_2m[i]-t)*10)/10;break}})}
- j.twU=TWM?1:0;
+ if(Object.keys(tpC).length){j.tpM=Object.keys(tpC).sort((a,b)=>tpC[b]-tpC[a]);j.mixN=0;}
+ /* gefühlte Temperatur mitverschieben: sie kommt vom ersten Modell der Reihe; um so viel, wie die gemischte Temperatur von der
+    dieses Modells abweicht (sonst passen Temperatur und „gefühlt“ nicht zusammen). Seit 23.12.2026 auch in den ersten 12 Stunden. */
+ {const AT=hv.apparent_temperature,TT=hv.temperature_2m;
+  if(AT&&TT&&oh.apparent_temperature&&oh.temperature_2m)T.forEach((t,i)=>{if(t>=cut||oh.temperature_2m[i]==null)return;
+   for(const m of(t<rcut?withR:all)){if(m==="best_match")continue;const a=AT[m]&&AT[m][i],v=t0At(m,i);if(a==null)continue;if(v!=null)oh.apparent_temperature[i]=Math.round((a+oh.temperature_2m[i]-v)*10)/10;break}})}
+ j.twU=TWM?1:0;j.tgU=TG?1:0;j.tsU=TS?1:0;if(wdf)j.wdf=wdf;
  return j;
 }
 /* Symbol und Sonnenstunden passend machen:
@@ -1703,21 +1718,24 @@ function omChain(j,lok,ruc,sk,glb){
    aus den Stunden neu. Geprüft am 6.12.2026 an 25 Stationen: im Hochnebel 1,6 statt 3,1 bis 3,6 Stunden je Tag daneben. */
 function sunFix(j,sk){
  const f=sk&&+sk.sf;if(!(f>0)||Math.abs(f-1)<.05)return;const H=j.hourly,D=j.daily;if(!H||!H.time)return;
- const d0=D&&D.time?D.time:[],fd=d=>{const k=d0.indexOf(d);return k>=0&&k<=1?f:1+(f-1)*.5};
+ const d0=D&&D.time?D.time:[],
+  /* heute und morgen sind schon je Modell angeglichen (tsU, siehe omChain) */
+  f1=j.tsU?1:f,fd=d=>{const k=d0.indexOf(d);return k>=0&&k<=1?f1:1+(f-1)*.5};
  if(H.sunshine_duration)H.sunshine_duration=H.sunshine_duration.map((v,i)=>v==null?v:Math.round(Math.min(3600,v*fd(H.time[i].slice(0,10)))));
- if(D&&D.sunshine_duration)D.sunshine_duration=D.sunshine_duration.map((v,k)=>v==null?v:Math.round(v*(k<=1?f:1+(f-1)*.5)));
+ if(D&&D.sunshine_duration)D.sunshine_duration=D.sunshine_duration.map((v,k)=>v==null?v:Math.round(v*(k<=1?f1:1+(f-1)*.5)));
  j.sunf=f;
 }
 /* Böen an die Messung angleichen: Verhältnis gemessene Windspitzen zu vorhergesagten Böen der letzten 10 Tage an den Stationen in
-   der Nähe (sk.tg, je Modell; hier die Mitte). Heute und morgen voll, danach zur Hälfte. Geprüft am 6.12.2026 an 25 Stationen:
-   3,34 statt 3,95 km/h daneben. */
+   der Nähe (sk.tg, je Modell; hier die Mitte), heute und morgen. Seit 23.12.2026 nur noch für „jetzt“ oder wenn die Böen nicht
+   schon je Modell angeglichen sind (omChain). */
 function gustFix(j,sk){
- const F=sk&&sk.tg?Object.values(sk.tg).map(Number).filter(x=>x>0).sort((a,b)=>a-b):[];if(!F.length)return;
+ const F=sk&&sk.tg?Object.values(sk.tg).map(x=>+(x&&x.f!=null?x.f:x)).filter(x=>x>0).sort((a,b)=>a-b):[];if(!F.length)return;
  const f=F.length%2?F[F.length>>1]:(F[F.length/2-1]+F[F.length/2])/2;if(Math.abs(f-1)<.05)return;
  /* nur heute und morgen: ab übermorgen kommen die Böen von ECMWF, dort gleicht die eigene gelernte ECMWF-Ausbesserung an */
  const H=j.hourly,D=j.daily,d0=D&&D.time?D.time:[],fd=d=>{const k=d0.indexOf(d);return k>=0&&k<=1?f:1};
- if(H&&H.wind_gusts_10m&&H.time)H.wind_gusts_10m=H.wind_gusts_10m.map((v,i)=>v==null?v:Math.round(v*fd(H.time[i].slice(0,10))*10)/10);
- if(D&&D.wind_gusts_10m_max)D.wind_gusts_10m_max=D.wind_gusts_10m_max.map((v,k)=>v==null||k>1?v:Math.round(v*f*10)/10);
+ /* tgU: die Stunden sind schon je Modell angeglichen (omChain), dann nur „jetzt“ */
+ if(!j.tgU&&H&&H.wind_gusts_10m&&H.time)H.wind_gusts_10m=H.wind_gusts_10m.map((v,i)=>v==null?v:Math.round(v*fd(H.time[i].slice(0,10))*10)/10);
+ if(!j.tgU&&D&&D.wind_gusts_10m_max)D.wind_gusts_10m_max=D.wind_gusts_10m_max.map((v,k)=>v==null||k>1?v:Math.round(v*f*10)/10);
  if(j.current&&j.current.wind_gusts_10m!=null)j.current.wind_gusts_10m=Math.round(j.current.wind_gusts_10m*f*10)/10;
  j.gustf=Math.round(f*100)/100;
 }
@@ -1749,6 +1767,9 @@ function honest(j){
    der Messung vergleicht. nowFix: 1. den dort gelernten typischen Fehler je Vorlauf abziehen (z. B. „in den nächsten
    6 Stunden meist 0,8 °C zu warm“), 2. die nächsten Stunden an die aktuelle Messung der Station in der Nähe angleichen:
    der Unterschied jetzt zählt voll und klingt langsam ab (nach 9 Stunden noch die Hälfte, nach 24 Stunden vorbei).
+   Seit 23.12.2026 wird der eigene typische Fehler nur noch halb abgezogen und nur bis 30 Stunden voraus: die Mischung passt sich
+   selbst schon an die letzten 2 Tage an. Geprüft an 30 Stationen über 3 Wochen, alles zusammen gegen vorher: 6 bis 11 Stunden
+   0,86 statt 0,91 °C, 12 bis 17 Stunden 1,22 statt 1,49, 18 bis 29 Stunden 1,26 statt 1,58, danach 1,30 statt 1,72 °C daneben.
    Geprüft am 6.12.2026 an den gemerkten Vorhersagen für Nöstlbach und Ried gegen je 6 Stationen in der Nähe: die nächsten
    5 Stunden im Mittel 0,76 statt 0,91 °C (Nöstlbach) bzw. 0,61 statt 0,68 °C (Ried) daneben, 6 bis 17 Stunden 1,03 statt
    1,09 bzw. 0,86 statt 0,91 °C (früher klang er schon nach etwa 3 Stunden zur Hälfte ab und endete nach 12 Stunden). */
@@ -1767,7 +1788,7 @@ function nowFix(j,nw){
  /* 1. typischer Fehler der eigenen Vorhersage je Vorlauf */
  let nb=0;
  /* je Vorlauf und, wenn vorhanden, nach Tageszeit (tagsüber 8 bis 18 Uhr oder nachts) getrennt gelernt */
- if(Array.isArray(nw.b)&&Array.isArray(nw.bk))for(let k=0;k<48&&i0+k<T.length;k++){const b=nw.bk.findIndex(x=>k<x);if(b<0)continue;const hh=+String(H.time[i0+k]).slice(11,13),v=Array.isArray(nw.bp)?+nw.bp[b*2+(hh>=8&&hh<18?1:0)]||0:+nw.b[b]||0;if(Math.abs(v)>=.1){add(i0+k,-v);nb++}}
+ if(Array.isArray(nw.b)&&Array.isArray(nw.bk))for(let k=0;k<30&&i0+k<T.length;k++){const b=nw.bk.findIndex(x=>k<x);if(b<0)continue;const hh=+String(H.time[i0+k]).slice(11,13),v=(Array.isArray(nw.bp)?+nw.bp[b*2+(hh>=8&&hh<18?1:0)]||0:+nw.b[b]||0)/2;if(Math.abs(v)>=.1){add(i0+k,-v);nb++}}
  /* 2. Angleichen an die Messung (höchstens 3 Stunden alt; verglichen mit der Vorhersage zur Zeit der Messung) */
  let dl=0;
  const age=Date.now()/1000-(+nw.t||0);
@@ -1797,17 +1818,19 @@ function nowFix(j,nw){
  /* Höchst- und Tiefstwert von heute und morgen wieder aus den Stunden */
  if((nb||dl)&&D&&D.time)[0,1].forEach(d=>{const ix=[];H.time.forEach((t,i)=>{if(t.slice(0,10)===D.time[d])ix.push(i)});const v=ix.map(i=>T[i]).filter(x=>x!=null);
   if(v.length>=20){if(D.temperature_2m_max)D.temperature_2m_max[d]=Math.max(...v);if(D.temperature_2m_min)D.temperature_2m_min[d]=Math.min(...v)}});
+ /* wie weit die eigene Vorhersage hier zuletzt danebenlag (bis 30 Stunden voraus), für den Anteil von Kachelmann (kcShare) */
+ if(Array.isArray(nw.ae)&&Array.isArray(nw.nb)){let a=0,n=0;for(let b=0;b<3;b++)if(nw.ae[b]!=null){a+=nw.ae[b]*nw.nb[b];n+=nw.nb[b]}if(n>=48)j.ownErr=Math.round(a/n*100)/100}
  j.nowfix={dl:Math.round(dl*10)/10,nb,st:nw.st&&nw.st.n,n:(nw.nb||[]).reduce((a,x)=>a+x,0),dw:Math.round(dw*10)/10,dr:Math.round(dr)};
 }
 const nowFixTxt=j=>{const f=j.nowfix;if(!f)return"";let t="";if((f.dl||f.dw||f.dr)&&f.st)t+=", die nächsten Stunden ("+[f.dl?"Temperatur":"",f.dw?"Wind":"",f.dr?"Luftfeuchte":""].filter(Boolean).join(", ")+") an die Messung in "+prettySt(f.st)+" angeglichen";if(f.nb)t+=", typische Fehler der eigenen Vorhersage ausgebessert ("+f.n+" Vergleiche)";return t};
 const lokName=j=>j&&j.lok?LOKN[j.lok]||j.lok:"";
-const sunTxt=j=>j.sunf&&Math.abs(j.sunf-1)>=.05?"; Sonnenstunden an die gemessene Sonnenscheindauer in der Nähe angeglichen ("+(j.sunf<1?"zuletzt "+Math.round((1-j.sunf)*100)+" % weniger Sonne als vorhergesagt":"zuletzt mehr Sonne als vorhergesagt")+")":"";
-const windTxt=j=>(j.loks!==undefined&&j.twU?"; Wind heute und morgen von den 2 treffsichersten Modellen, an die Messung angeglichen":"")+(j.gustf&&Math.abs(j.gustf-1)>=.05?"; Böen an die gemessenen Windspitzen in der Nähe angeglichen (zuletzt "+(j.gustf<1?Math.round((1-j.gustf)*100)+" % schwächer":Math.round((j.gustf-1)*100)+" % stärker")+" als vorhergesagt)":"");
+const sunTxt=j=>j.tsU?"; Sonnenstunden heute und morgen von den 3 treffsichersten Modellen, an die gemessene Sonnenscheindauer in der Nähe angeglichen":j.sunf&&Math.abs(j.sunf-1)>=.05?"; Sonnenstunden an die gemessene Sonnenscheindauer in der Nähe angeglichen ("+(j.sunf<1?"zuletzt "+Math.round((1-j.sunf)*100)+" % weniger Sonne als vorhergesagt":"zuletzt mehr Sonne als vorhergesagt")+")":"";
+const windTxt=j=>(j.loks!==undefined&&j.twU?"; Wind"+(j.tgU?" und Böen":"")+" heute und morgen von den 6 treffsichersten Modellen, an die Messung angeglichen":"")+(!j.tgU&&j.gustf&&Math.abs(j.gustf-1)>=.05?"; Böen an die gemessenen Windspitzen in der Nähe angeglichen (zuletzt "+(j.gustf<1?Math.round((1-j.gustf)*100)+" % schwächer":Math.round((j.gustf-1)*100)+" % stärker")+" als vorhergesagt)":"");
 const lokText=j=>lokText0(j)+sunTxt(j)+windTxt(j);
 const lokText0=j=>j.tpM&&j.tpM.length?tpTxt(j)+(j.twU?"; Regen und Wolken":"; Regen, Wolken und Wind")+" wie bisher aus den Modellen nach Trefferquote, danach ECMWF IFS (über Open-Meteo)":j.mixN>=3?"heute und morgen "+j.mixN+" Wettermodelle gemischt"+(j.lok||j.ruc?" (die vor Ort und die weltweiten)":"")+", gewichtet nach ihrer Trefferquote hier, danach ECMWF IFS (über Open-Meteo)":(j.ruc?"die nächsten 12 Stunden DWD ICON-D2-RUC, ":"")+(j.lok?"heute und morgen "+lokName(j)+", ":"")+"danach ECMWF IFS (über Open-Meteo)";
 const tpName=m=>LOKN[m]||{ecmwf_ifs:"ECMWF IFS",best_match:"Open-Meteo",dwd_icon_d2_ruc_native:"DWD ICON-D2-RUC"}[m]||m;
-const tpTxt=j=>j.tpM&&j.tpM.length?"Temperatur heute und morgen von den 2 Modellen, die hier mit der Vorhersage vom Vortag zuletzt am besten lagen ("+j.tpM.slice(0,3).map(tpName).join(", ")+"), je Tageszeit um ihren typischen Fehler ausgebessert":"";
-const mixTxt=j=>j.tpM&&j.tpM.length?"heute und morgen die 2 treffsichersten Modelle ("+j.tpM.slice(0,2).map(tpName).join(" und ")+"), nach Tageszeit ausgebessert":j.mixN>=3?"heute und morgen "+j.mixN+" Wettermodelle (vor Ort und weltweit, nach Trefferquote gewichtet)":"heute und morgen die Modelle vor Ort";
+const tpTxt=j=>j.tpM&&j.tpM.length?"Temperatur heute und morgen aus den 5 Modellen, die hier mit der Vorhersage vom Vortag in den letzten 4 Wochen am besten lagen ("+j.tpM.slice(0,5).map(tpName).join(", ")+"), je Stunde um ihren typischen Fehler ausgebessert":"";
+const mixTxt=j=>j.tpM&&j.tpM.length?"heute und morgen die 5 treffsichersten Modelle ("+j.tpM.slice(0,5).map(tpName).join(", ")+"), nach Tageszeit ausgebessert":j.mixN>=3?"heute und morgen "+j.mixN+" Wettermodelle (vor Ort und weltweit, nach Trefferquote gewichtet)":"heute und morgen die Modelle vor Ort";
 function omPrefer(j,a,b){
  const sa="_"+a,sb="_"+b;
  ["current","hourly","daily","current_units","hourly_units","daily_units"].forEach(sec=>{
@@ -1841,10 +1864,11 @@ if(BF_ON)setTimeout(()=>{try{
 }catch(e){}},25000);
 async function bfGet(ep,ms,ttl,m){
  if(!BF_ON)return null;
- /* sk4: seit 7.12.2026 mit Vorhersage-vom-Vortag-Bewertung (tp, sf, tw, tg, r1); neuer Name, damit sie sofort geholt wird */
- const k="wetter-bf-"+(ep==="sk"?"sk4":ep)+"|"+(+place.lat).toFixed(2)+","+(+place.lon).toFixed(2)+"|"+(m||"");
+ /* sk5, ki4: seit 23.12.2026 anders gelernt und gemischt; neuer Name, damit sofort das Neue geholt wird */
+ const k="wetter-bf-"+(ep==="sk"?"sk5":ep==="ki"?"ki4":ep)+"|"+(+place.lat).toFixed(2)+","+(+place.lon).toFixed(2)+"|"+(m||"");
  let c=null;try{c=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
- if(c&&Date.now()-c.t<ttl)return c.d;
+ /* q: der Server hat für einen neuen Ort erst schnell gelernt, der Rest folgt in ein paar Minuten */
+ if(c&&Date.now()-c.t<(c.d&&c.d.q?20*60000:ttl))return c.d;
  try{
   const d=await getJ(location.origin+"/bf/"+ep+"?la="+(+place.lat).toFixed(3)+"&lo="+(+place.lon).toFixed(3)+(m?"&m="+m:""),ms);
   if(d&&!d.error){
@@ -2002,7 +2026,7 @@ async function loadWeather(auto){
    else bfSK.then(x=>{if(x&&my===wSeq){omNext=0;setTimeout(()=>{if(my===wSeq)loadWeather(true)},50)}}).catch(()=>{});
    renderRank(sk);
    /* typische Fehler jedes Modells an den Stationen (Vorhersage minus Messung, letzte 2 Tage) ausbessern, höchstens 3 °C */
-   if(sk&&sk.b&&raw.hourly){let nb=0;for(const m in sk.b){if(m===GS1)continue;const A=raw.hourly["temperature_2m_"+m],b=Math.max(-3,Math.min(3,+sk.b[m]||0));if(!A||Math.abs(b)<.1)continue;raw.hourly["temperature_2m_"+m]=A.map(v=>v==null?v:Math.round((v-b)*10)/10);nb++}raw._bfb=nb}
+   if(sk&&sk.b&&raw.hourly){let nb=0;raw._t0={};for(const m in sk.b){if(m===GS1)continue;const A=raw.hourly["temperature_2m_"+m],b=Math.max(-3,Math.min(3,+sk.b[m]||0));if(!A||Math.abs(b)<.1)continue;raw._t0[m]=A;raw.hourly["temperature_2m_"+m]=A.map(v=>v==null?v:Math.round((v-b)*10)/10);nb++}raw._bfb=nb}
    const lokX=gs&&gs1Put(raw,gs,sk&&sk.b&&sk.b[GS1])?[GS1].concat(lok):lok;
    j=omChain(raw,lokX,ruc,sk,GLB);if(raw._bfb)j.bfb=raw._bfb;if(lokX[0]===GS1&&sk&&sk.b&&sk.b[GS1]!=null&&Math.abs(sk.b[GS1])>=.1)j.gs1b=sk.b[GS1];if(sk&&sk.st&&sk.st.length&&(sk.t&&Object.keys(sk.t).length>=2))j.bfSt=sk.st;
    if(!j.current||j.current.temperature_2m==null)throw new Error("lok");j.src=j.lok||j.ruc||j.mixN>=3?"lok":"ecmwf";
@@ -2249,9 +2273,12 @@ function heroSay(){
 const DROP_S='<svg viewBox="0 0 10 13" aria-hidden="true"><path d="M5 0C6.8 3 9 5.3 9 8a4 4 0 0 1-8 0c0-2.7 2.2-5 4-8z" fill="currentColor"/></svg>';
 let hoursHtml="",hoursNow="";
 /* Anteil von Kachelmann in den nächsten 24 Stunden, nach Treffsicherheit: Kachelmanns Fehler hier (lernende Korrektur des
-   Workers, nach dem Ausbessern) gegen den Fehler der Modellmischung (Prüfung an den Stationen, /bf/sk, gewichtet wie in der
-   Mischung). Gewicht je 1/(Fehler+0,3)². Weiß man über Kachelmann noch nichts: halb-halb; weiß man über die Modelle nichts:
-   ganz Kachelmann (wie bisher). */
+   Workers, nach dem Ausbessern) gegen den Fehler der eigenen Mischung. Seit 23.12.2026 ist das der wirklich gemessene Fehler
+   der eigenen Vorhersage (ownErr aus /bf/now), sonst geschätzt aus den 5 besten Modellen (die Mischung liegt beim 0,7-Fachen
+   ihres Fehlers). Vorher wurde der mittlere Fehler der einzelnen Modelle genommen, der ist viel größer als der der Mischung:
+   Kachelmann zählte dadurch zu viel (an den zwei benutzten Orten 1,2 bis 1,6 °C daneben, Modellmischung 0,7 °C).
+   Gewicht je 1/Fehler⁴: passt für zwei Vorhersagen, deren Fehler zur Hälfte gemeinsam sind (halb so genau → rund 6 %).
+   Weiß man über Kachelmann noch nichts: ein Viertel; weiß man über die Modelle nichts: ganz Kachelmann (wie bisher). */
 let bfSkLast=null;
 /* ============ Rangliste der Modelle am Ort (aus /bf/sk: Vergleich mit den Messstationen) ============
    Temperatur: mittlere Abweichung in °C (kleiner ist besser), Regen: wie oft „Regen ja/nein“ stimmte, Wolken: wie gut die
@@ -2276,11 +2303,13 @@ function renderRank(sk){
 function kcShare(){
  const sk=bfSkLast&&bfSkLast.k===PK()?bfSkLast.sk:null,E=sk&&sk.e;
  if(!E||Object.keys(E).length<2)return 1;
- const w=e=>1/Math.pow(e+.3,2);let sw=0,se=0;for(const m in E){const x=w(E[m]);sw+=x;se+=x*E[m]}
- const em=se/sw,L=klMine()&&klData?klData.kc:null;
- if(!L||!(L.n>=48)||L.er==null)return .5;
+ const w=e=>1/Math.pow(Math.max(.15,e),4),tp=sk.tp?Object.values(sk.tp).map(x=>+x.e).filter(x=>x>0).sort((a,b)=>a-b).slice(0,5):[],
+  al=Object.values(E).map(Number).filter(x=>x>0).sort((a,b)=>a-b).slice(0,5),mean=A=>A.reduce((a,b)=>a+b,0)/A.length;
+ const em=lastJ&&lastJ.ownErr>0?lastJ.ownErr:tp.length>=2?.7*mean(tp):.9*mean(al);
+ const L=klMine()&&klData?klData.kc:null;
+ if(!L||!(L.n>=48)||L.er==null)return .25;
  const ek=klUse(L)?L.ec:L.er;
- return Math.max(.1,Math.min(.9,w(ek)/(w(ek)+w(em))));
+ return Math.max(.05,Math.min(.9,w(ek)/(w(ek)+w(em))));
 }
 function renderHours(j,c){
  const H=j.hourly,t0=H.time.findIndex(t=>t>=c.time.slice(0,13)+":00"),s=t0<0?0:t0,n=Math.min(25,H.time.length-s);
@@ -2319,22 +2348,24 @@ function isSnowDay(i){const v=dayVals(i);return!!(v&&v.snow)}
 /* Tageswerte: immer vom Wettermodell (ECMWF). Kachelmann zeigt die App nur für jetzt und die nächsten 24 Stunden. */
 /* ============ KI-Vorhersage (vom eigenen Server, /bf/ki, siehe site/ki.js) ============
    Ab dem Tag, ab dem bisher ein einzelnes Modell (ECMWF) galt, kommen Höchst- und Tiefstwert, Niederschlag, Symbol und
-   Sonnenstunden aus der KI-Vorhersage (8 Wettermodelle, gewichtet und ausgebessert nach ihren Fehlern an der Messstation).
-   Die Stundenwerte dieser Tage werden passend gemacht (Temperatur auf den neuen Tiefst- und Höchstwert gestreckt,
-   Niederschlag auf die neue Tagesmenge), damit Tag und Stunden zusammenpassen. Heute und morgen bleiben bei der feinen
+   Sonnenstunden aus der KI-Vorhersage (13 Wettermodelle und rund 9 Ensembles, gewichtet und ausgebessert nach ihren Fehlern an
+   der Messstation). Die Stundenwerte dieser Tage: Temperatur bis Tag 7 stündlich aus derselben Mischung (ki.T; geprüft 9 bis
+   10 % genauer als der gestreckte Verlauf von ECMWF, der nur noch als Ersatz dient), Niederschlag auf die neue Tagesmenge
+   angepasst, damit Tag und Stunden zusammenpassen. Heute und morgen bleiben bei der feinen
    Mischung der Modelle vor Ort (auch die ist nach Treffsicherheit gewichtet). */
 let kiLast=null;
 function kiApply(j,ki){
  const D=j.daily,H=j.hourly;if(!D||!D.time||!ki||!Array.isArray(ki.days)||!ki.days.length)return;
  kiLast={k:PK(),ki};
  const from=j.src==="lok"?2:1,by=new Map(ki.days.map(x=>[x.d,x]));let n=0;
+ const KT=ki.T&&Array.isArray(ki.T.v)&&ki.T.t?ki.T:null,kt0=KT?Date.parse(KT.t+":00Z"):0,kT=t=>{if(!KT)return null;const v=KT.v[Math.round((Date.parse(t+":00Z")-kt0)/3600000)];return v==null?null:v};
  D.time.forEach((d,i)=>{
   if(i<from)return;const q=by.get(d);if(!q||q.hi==null||q.lo==null)return;
   const lo0=D.temperature_2m_min[i],hi0=D.temperature_2m_max[i],p0=D.precipitation_sum?D.precipitation_sum[i]:null;
   if(H&&H.time&&H.temperature_2m&&lo0!=null&&hi0!=null){
    const f=hi0-lo0>.5?(q.hi-q.lo)/(hi0-lo0):1;
    H.time.forEach((t,k)=>{if(t.slice(0,10)!==d)return;const T=H.temperature_2m[k];if(T==null)return;
-    const T2=hi0-lo0>.5?q.lo+(T-lo0)*f:T+((q.hi+q.lo)-(hi0+lo0))/2,dT=T2-T;H.temperature_2m[k]=Math.round(T2*10)/10;
+    const kv=kT(t),T2=kv!=null?kv:hi0-lo0>.5?q.lo+(T-lo0)*f:T+((q.hi+q.lo)-(hi0+lo0))/2,dT=T2-T;H.temperature_2m[k]=Math.round(T2*10)/10;
     if(H.apparent_temperature&&H.apparent_temperature[k]!=null)H.apparent_temperature[k]=Math.round((H.apparent_temperature[k]+dT)*10)/10;
     if(q.p!=null&&p0!=null&&p0>=.05&&H.precipitation&&H.precipitation[k]!=null){const g=Math.min(4,q.p/p0);H.precipitation[k]=Math.round(H.precipitation[k]*g*100)/100;if(H.snowfall&&H.snowfall[k]!=null)H.snowfall[k]=Math.round(H.snowfall[k]*g*100)/100}});
    /* die Stunden sind trocken, die KI-Vorhersage sagt aber Niederschlag: auf die wolkigsten Stunden verteilen (dort ist er
@@ -2428,8 +2459,8 @@ function renderDays(j){
  }).join("");
  openDays.forEach(i=>setDay(i,true));
  renderRuns(j).catch(()=>{});
- $("days-src").innerHTML="Werte: "+(j.ki?(j.ki.from>1?(j.ruc?"die nächsten 12 Stunden DWD ICON-D2-RUC zählt mit, ":"")+mixTxt(j)+", ab übermorgen ":"")+esc(kiLabel(j))+" ("+esc(j.ki.m.concat(j.ki.e||[]).join(", "))+")"+(j.ki.st&&j.ki.nd?", selbstlernend: gewichtet und ausgebessert danach, wie genau jedes Modell in den letzten "+j.ki.nd+" Tagen an der Messstation "+esc(j.ki.st.name)+" lag":", alle gleich gewichtet (keine Messstation in der Nähe zum Lernen)"):j.src==="lok"?lokText(j):j.src==="ecmwf"?"Wettermodell ECMWF IFS (über Open-Meteo)":"Wettermodelle über Open-Meteo")+"."+
-  (j.bfSt?(j.ki?" Heute und morgen:":"")+(j.tpM&&j.tpM.length?" Wind gemischt aus allen Modellen, gewichtet danach, wie genau sie zuletzt an ":" Temperatur und Wind gemischt aus allen Modellen, gewichtet danach, wie genau sie zuletzt an ")+(j.bfSt.length===1?"der Messstation ":"den Messstationen ")+esc(j.bfSt.join(", "))+" lagen; Regen aus dem treffsichersten.":"")+
+ $("days-src").innerHTML="Werte: "+(j.ki?(j.ki.from>1?(j.ruc?"die nächsten 12 Stunden DWD ICON-D2-RUC zählt mit, ":"")+mixTxt(j)+", ab übermorgen ":"")+esc(kiLabel(j))+" ("+esc(j.ki.m.concat(j.ki.e||[]).join(", "))+")"+(j.ki.st&&j.ki.nd?", selbstlernend: je Tag die 8 besten, gewichtet und ausgebessert danach, wie genau jedes in den letzten "+j.ki.nd+" Tagen an der Messstation "+esc(j.ki.st.name)+" lag":", alle gleich gewichtet (keine Messstation in der Nähe zum Lernen)"):j.src==="lok"?lokText(j):j.src==="ecmwf"?"Wettermodell ECMWF IFS (über Open-Meteo)":"Wettermodelle über Open-Meteo")+"."+
+  (j.bfSt?(j.ki?" Heute und morgen:":"")+(j.tpM&&j.tpM.length?" Die ersten 12 Stunden, Regen und Wolken aus allen Modellen, gewichtet danach, wie genau sie zuletzt an ":" Temperatur und Wind gemischt aus allen Modellen, gewichtet danach, wie genau sie zuletzt an ")+(j.bfSt.length===1?"der Messstation ":"den Messstationen ")+esc(j.bfSt.join(", "))+" lagen.":"")+
   (j.bfb?" Typische Fehler der Modelle an den Stationen werden ausgebessert.":"")+
   (j.gs1b!=null?" GeoSphere 1 km lag zuletzt im Schnitt "+String(Math.abs(Math.round(j.gs1b*10)/10)).replace(".",",")+" °C zu "+(j.gs1b>0?"warm":"kalt")+", das wird ausgebessert.":"")+
   (j.ppEns?" Regenwahrscheinlichkeit aus Ensembles ("+esc(j.ppEns.join(", "))+": Anteil der Rechenläufe mit Regen).":"")+(KV.length?'<br><span class="ki-key"></span>Strich darunter: KI-Modell AIFS des Europäischen Wetterzentrums (EZMW) zum Vergleich. Tippe auf einen Tag für die Werte.':"");
@@ -6479,6 +6510,7 @@ function fgP(Q,x){let z=0;for(let i=0;i<x.length&&i<Q.w.length;i++)z+=Q.w[i]*x[i
 let mxH=null;
 async function mxLoad(){
  const ml=mlOf();if(!ml||!ml.mx||!(mxUse(ml.mx.d1)||mxUse(ml.mx.d3)))return;
+ if(ownAll(lastJ))return;
  const k=PK();if(mxH&&mxH.k===k&&Date.now()-mxH.t<30*60000)return;
  try{
   const j=await getJ("https://api.open-meteo.com/v1/forecast?latitude="+(+place.lat).toFixed(3)+"&longitude="+(+place.lon).toFixed(3)+"&hourly=temperature_2m&models="+Object.values(MXK).join(",")+"&forecast_days=7&timezone=auto",20000);
@@ -6489,7 +6521,13 @@ async function mxLoad(){
 }
 function mxAt(M,i){let sw=0,sv=0;for(const a of Object.keys(MXK)){const q=M[a],A=mxH.m[a],f=A&&A[i];if(!q||q.s==null||f==null)continue;const w=1/Math.max(.05,q.s);sw+=w;sv+=w*(f+q.b)}return sw?sv/sw:null}
 function mxShare(M){const w={};let s=0;Object.keys(MXK).forEach(a=>{const q=M[a];if(q&&q.s!=null){w[a]=1/Math.max(.05,q.s);s+=w[a]}});return Object.keys(w).sort((a,b)=>w[b]-w[a]).map(a=>MXN[a]+" "+Math.round(w[a]/s*100)+" %").join(", ")}
-/* ECMWF-Werte (stündlich und Höchst-/Tiefstwerte) korrigieren; die Rohwerte bleiben in j._klRaw */
+/* Temperatur für alle 7 Tage schon vom eigenen Server geprüft und ausgebessert? */
+const ownAll=j=>!!(j&&j.tpM&&j.tpM.length&&j.ki);
+/* ECMWF-Werte (stündlich und Höchst-/Tiefstwerte) korrigieren; die Rohwerte bleiben in j._klRaw.
+   Seit 23.12.2026 nur noch dort, wo die Temperatur nicht schon vom eigenen Server geprüft und ausgebessert ist (heute und morgen
+   tpM, danach ki). Vorher hat dieser ältere Modellmix an den Lieblingsorten die nächsten 36 Stunden der neuen Mischung samt
+   Angleichung an die Messung wieder überschrieben (für morgen 1,20 statt 1,11 °C daneben, für die nächsten Stunden noch
+   schlechter), und ab übermorgen kam die für ECMWF gelernte Korrektur auf die schon ausgebesserten Werte noch einmal dazu. */
 function klApplyJ(j){
  if(!j||!j.hourly||!j.hourly.temperature_2m)return;
  const H=j.hourly,D=j.daily;
@@ -6502,6 +6540,7 @@ function klApplyJ(j){
  if(R.WC)H.weather_code=R.WC.slice();if(R.CC)H.cloud_cover=R.CC.slice();if(R.SD)D.sunshine_duration=R.SD.slice();if(j.current){if(R.cW!=null)j.current.wind_speed_10m=R.cW;if(R.cG!=null)j.current.wind_gusts_10m=R.cG}
  j._kl=false;j._ml={};
  /* Korrekturen wurden an ECMWF gelernt: nur auf Stunden anwenden, deren Wert von ECMWF kommt (sonst vom Modell vor Ort) */
+ const dTime=D&&D.time||[],ownT=t=>(j.tpM&&j.tpM.length&&t<(dTime[2]||""))||(j.ki&&dTime.indexOf(t.slice(0,10))>=j.ki.from);
  const S=j._src||{},isE=(n,i)=>!S[n]||S[n][i]==null||S[n][i]==="E",keep=(n,A,f)=>A?A.map((v,i)=>v==null||!isE(n,i)?v:f(v)):A;
  const ml=mlOf(),off=(+j.utc_offset_seconds||0)*1000,now=Date.now(),leadOf=t=>(Date.parse(t+":00Z")-off-now)/3600000;
  if(ml){
@@ -6509,7 +6548,8 @@ function klApplyJ(j){
   const Q=ml.pp;if(!j.ppEns&&ppUse(Q)){if(R.PP)H.precipitation_probability=keep("precipitation_probability",R.PP,v=>Math.round(ppCal(Q,v)));if(R.PPD)D.precipitation_probability_max=R.PPD.map(v=>v==null?v:Math.round(ppCal(Q,v)));j._ml.pp=Q}
   /* Wind und Böen */
   const wd=ml.wd||{};
-  if(wdUse(wd.w)){const f=Math.exp(wd.w.l);if(R.W)H.wind_speed_10m=keep("wind_speed_10m",R.W,v=>Math.round(v*f*10)/10);if(j.current&&R.cW!=null&&(S._cur==="E"||S._cur==="B")&&!(j.nowfix&&j.nowfix.dw))j.current.wind_speed_10m=Math.round(R.cW*f*10)/10;j._ml.w=f}
+  /* wdf: der Wind ist schon mit dem Faktor vom Server angeglichen (omChain) */
+  if(wdUse(wd.w)&&!j.wdf){const f=Math.exp(wd.w.l);if(R.W)H.wind_speed_10m=keep("wind_speed_10m",R.W,v=>Math.round(v*f*10)/10);if(j.current&&R.cW!=null&&(S._cur==="E"||S._cur==="B")&&!(j.nowfix&&j.nowfix.dw))j.current.wind_speed_10m=Math.round(R.cW*f*10)/10;j._ml.w=f}
   if(wdUse(wd.g)){const f=Math.exp(wd.g.l);if(R.G)H.wind_gusts_10m=keep("wind_gusts_10m",R.G,v=>Math.round(v*f*10)/10);if(j.current&&R.cG!=null&&(S._cur==="E"||S._cur==="B")&&!j.gustf)j.current.wind_gusts_10m=Math.round(R.cG*f*10)/10;j._ml.g=f}
   /* Hochnebel: tagsüber in den nächsten 48 Stunden; wo es wahrscheinlich bedeckt bleibt, obwohl das Modell Sonne zeigt */
   const fg=ml.fg;
@@ -6526,7 +6566,7 @@ function klApplyJ(j){
  const L=klMine()?klData.ec:null,nl=klUse(L);
  if(!nl&&!mixOK)return;
  const cor=new Array(H.time.length).fill(null);let usedMix=false;
- H.time.forEach((t,i)=>{const lead=leadOf(t);if(lead<-1||R.T[i]==null)return;
+ H.time.forEach((t,i)=>{const lead=leadOf(t);if(lead<-1||R.T[i]==null||ownT(t))return;
   let c=null;
   if(mixOK){const M=lead<36?(M1||M3):(M3||M1),k=mxH.time.indexOf(t);if(k>=0&&(!nl||M.e<=L.ec)){const b=mxAt(M,k);if(b!=null){c=b-R.T[i];usedMix=true}}}
   if(c==null&&nl&&isE("temperature_2m",i))c=klP(L,klX("ec",+t.slice(11,13),R.CC?R.CC[i]:null,R.W?R.W[i]:null,Math.max(0,lead)));
@@ -6539,7 +6579,7 @@ function klApplyJ(j){
   if(a!=null&&R.mx&&R.mx[d]!=null)D.temperature_2m_max[d]=Math.round((R.mx[d]+a)*10)/10;
   if(b!=null&&R.mn&&R.mn[d]!=null)D.temperature_2m_min[d]=Math.round((R.mn[d]+b)*10)/10;
  });
- j._kl=true;
+ j._kl=cor.some(c=>c!=null);
 }
 /* Kachelmann-Stundenwerte korrigieren; Rohwert bleibt in T0 */
 function klApplyKc(){
@@ -6571,8 +6611,11 @@ function klNote(){
  else if(fgUse(ml.fg))ex.push("Hochnebel-Erkennung bereit (gelernt aus "+ml.fg.n+" Stunden)");
  else if(ml.fg&&ml.fg.n)lrn.push("Hochnebel ("+ml.fg.n+" Stunden)");
  const add=(ex.length?" Außerdem: "+ex.join("; ")+".":"")+(lrn.length?" Lernt noch: "+lrn.join(", ")+".":"");
- h.textContent=txt(kc?klData.kc:klData.ec,kc?"Kachelmann":"ECMWF")+add;h.hidden=false;
- d.textContent=txt(klData.ec,"ECMWF")+add;d.hidden=false;
+ /* kommt die Temperatur fertig geprüft vom eigenen Server, wirkt die ältere ECMWF-Korrektur nicht mehr: nur noch sagen, was
+    sonst angepasst wird */
+ const own=ownAll(lastJ),rest=add.trim().replace(/^Außerdem: /,"Lernende Korrektur: ");
+ h.textContent=own&&!kc?rest:txt(kc?klData.kc:klData.ec,kc?"Kachelmann":"ECMWF")+add;h.hidden=!h.textContent;
+ d.textContent=own?rest:txt(klData.ec,"ECMWF")+add;d.hidden=!d.textContent;
 }
 function klRerender(){
  if(!lastJ)return;
@@ -7777,7 +7820,7 @@ async function loadTrend(){
  const KIV=kiFor()||(BF_ON?await bfGet("ki",30000,3*3600000).catch(()=>null):null);
  if(KIV&&Array.isArray(KIV.days)&&KIV.days.length>=10){
   rows=KIV.days.map(x=>({date:x.d,hi:x.hi,lo:x.lo,p:x.p,pr:x.pw,code:x.c,sun:x.sd,cm:x.sn,s:x.s,n:x.n})).filter(r=>r.hi!=null&&r.lo!=null);
-  src="KI-Vorhersage aus "+(KIV.m?KIV.m.length:"mehreren")+" Wettermodellen ("+(KIV.m||[]).join(", ")+")"+(KIV.st&&KIV.nd?", gewichtet und ausgebessert nach ihren Fehlern an der Messstation "+KIV.st.name:"")+". Ab Tag 8 zählen die Modelle gleichmäßiger, weil sich so weit voraus kein Modell sicher bewährt";
+  src="KI-Vorhersage aus "+(KIV.m?KIV.m.length:"mehreren")+" Wettermodellen ("+(KIV.m||[]).join(", ")+")"+(KIV.e&&KIV.e.length?" und "+KIV.e.length+" Ensembles ("+KIV.e.join(", ")+")":"")+(KIV.st&&KIV.nd?", gewichtet und ausgebessert nach ihren Fehlern an der Messstation "+KIV.st.name:"")+". Ab Tag 8 zählen die Modelle gleichmäßiger, weil sich so weit voraus kein Modell sicher bewährt";
  }
  const kiP=KIV?Promise.resolve(null):kiDaily();
  if(!rows){
@@ -8780,7 +8823,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=160,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=161,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */
