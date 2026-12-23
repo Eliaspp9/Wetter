@@ -27,6 +27,8 @@ import { elev } from "./verify.js";
      nur noch zum Teil und wird mit der Entfernung immer weniger abgezogen, dafür zählen mehr Modelle (nah, siehe bfKI).
         Tag 2: 1,42 statt 1,62, Tag 3: 1,49 statt 1,69, Tag 4: 1,64 statt 1,90, Tag 5: 1,81 statt 2,03, Tag 6: 2,03 statt 2,17,
         Tag 7: 2,23 statt 2,41.
+   Geprüft und nicht genommen, weil es nichts brachte (42 Flughäfen, Unterschied unter 1 %): die KI-Modelle von NOAA (AIGFS, AIGEFS,
+   HGEFS), andere Gewichte, Vorwissen über die Modelle von anderen Orten.
    Google WeatherNext 3 (seit September 2026) hat noch kein Archiv älterer Vorhersagen: der Server merkt sich seine Vorhersage
    einmal am Tag je Station (KV w3:) und nimmt es dazu, sobald es dort 8 Tage geprüft ist.
    Ohne Messstation in der Nähe: alle weltweiten Modelle, mit ihrem üblichen Fehler auf der ganzen Welt (PRI; an der jeweils
@@ -307,7 +309,7 @@ export async function bfKI(la, lo, h, kv) {
      nächsten anderen Station (10 bis 70 km weg): die typischen Fehler gelten dort nur zu etwa einem Viertel (ganz abgezogen 3 bis
      5 % schlechter), und mehr Modelle sind besser (14 statt 8: 1 bis 4 %) */
   const dd = st ? st.d + (el == null || st.h == null ? 0 : Math.abs(st.h - el) / 40) : 99, nah = Math.max(0, Math.min(1, 1 - (dd - 1) / 7)), sh = L ? 0.25 + 0.75 * nah : 1;
-  const topN = (lead) => (L ? Math.round(14 - 6 * nah + (lead > 3 ? 4 * nah : 0)) : 99);
+  const topN = L ? Math.round(14 - 6 * nah) : 99;
   /* Gewicht aus der Streuung; ohne Messstation zählen die besseren stärker (dort geprüft) */
   const wOf = (sd) => (L ? 1 / (sd * sd + 0.3) : 1 / (sd * sd + 0.3) ** 2);
   const eu = isEU(la, lo), D = pickM(DET, eu), E = pickM(ENM, eu).filter((x) => x[0] !== WN3 || (L && L.S[WN3])), nm = {};
@@ -347,7 +349,7 @@ export async function bfKI(la, lo, h, kv) {
     if (!C.length || (far && C.length < 2)) return;
     const comb = (f, sk) => {
       let V = C.map((x) => ({ m: x.m, v: x[f] - x.s[sk][0] * sh * (far ? 0.5 : 1), sd: x.s[sk][1] })).sort((p, q) => p.sd - q.sd);
-      if (!far) V = V.slice(0, topN(lead));
+      if (!far) V = V.slice(0, topN);
       let sw = 0, sv = 0;
       for (const x of V) { let w = wOf(x.sd); if (far) w = Math.sqrt(w) * (isE.has(x.m) ? 1.5 : 1); x.w = w; sw += w; sv += w * x.v; used.add(x.m); }
       const mean = sv / sw; let sq = 0;
@@ -362,7 +364,7 @@ export async function bfKI(la, lo, h, kv) {
     /* Stundenverlauf (bis Tag 7): die besten (wie oben), je Tageszeit ausgebessert. Höchst- und Tiefstwert: Mitte aus der
        Tagesmischung und dem Verlauf; der Verlauf wird nur an seinen Spitzen sanft dorthin gezogen */
     if (!far) {
-      const V = C.map((x) => ({ A: x.A, B: x.s.B, w: wOf(x.s.e), e: x.s.e })).sort((p, q) => p.e - q.e).slice(0, topN(lead)), Z = [];
+      const V = C.map((x) => ({ A: x.A, B: x.s.B, w: wOf(x.s.e), e: x.s.e })).sort((p, q) => p.e - q.e).slice(0, topN), Z = [];
       let mx = -99, mn = 99;
       for (const i of ix) { let sw = 0, sv = 0; for (const x of V) { sw += x.w; sv += x.w * (x.A[i] - x.B[hh[i]] * sh); } const t = sv / sw; Z.push(t); if (t > mx) mx = t; if (t < mn) mn = t; }
       vh = (vh + mx) / 2; vl = Math.min(vh, (vl + mn) / 2);
