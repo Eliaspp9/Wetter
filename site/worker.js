@@ -171,6 +171,9 @@ async function gmRun(env) {
       for (const [t, b] of got) { all.set(new Uint8Array(b), o); nx.p[t] = [key, o, b.byteLength]; o += b.byteLength; }
       await kv.put(key, all, { expirationTtl: 26 * 3600 });
     }
+    /* gleich fertig für die App aufbereiten (seit 24.12.2026; vorher erst beim Öffnen der App: 18 Bilder nacheinander, je eine
+       halbe Sekunde Rechenzeit, so lange warteten auch die übrigen Radarbilder) */
+    for (const [t, b] of got) try { await kv.put("gm:p:" + ref + ":" + t, await packed(b, "tp", null), { expirationTtl: 26 * 3600 }); } catch (e) { console.error("pack gm", t, e && e.message); }
     /* so lange behalten, wie gmWanted die Stunde noch will (ab der Stunde vor jetzt), sonst würde sie neu geholt */
     nx.t = [...have].filter((t) => t >= Math.floor(now / 3600) * 3600 - 3600).sort((a, b) => a - b);
     for (const k of Object.keys(nx.p || {})) if (!nx.t.includes(+k)) delete nx.p[k];
@@ -381,10 +384,10 @@ async function gmServe(req, env, url) {
   const P = url.pathname, m = P.match(/^\/gm\/(?:p\/)?(\d{9,11})\/(\d{9,11})$/), g = P.match(/^\/gr\/(?:p\/)?(rr|a|t|sn|so)\/(\d{9,11})$/);
   if (!m && !g) return new Response("Nicht gefunden", { status: 404 });
   const key = m ? ["gm", m[1], m[2]] : [g[1], g[2]];
-  /* fertig aufbereitet für die App (siehe site/pack.js): Radar schon beim Holen vorbereitet, sonst jetzt und dann im
-     Zwischenspeicher von Cloudflare (1 Tag) */
+  /* fertig aufbereitet für die App (siehe site/pack.js): Radar und Wettermodell schon beim Holen vorbereitet, sonst jetzt und dann
+     im Zwischenspeicher von Cloudflare (1 Tag) */
   if (P.includes("/p/")) {
-    if (g) { const b = await kv.get("gr:p:" + g[1] + ":" + g[2], { type: "arrayBuffer" }); if (b) return new Response(b, { headers: PK_HDR }); }
+    { const b = await kv.get(m ? "gm:p:" + m[1] + ":" + m[2] : "gr:p:" + g[1] + ":" + g[2], { type: "arrayBuffer" }); if (b) return new Response(b, { headers: PK_HDR }); }
     const ck = new Request(url.origin + P), cache = caches.default;
     const hit = await cache.match(ck);
     if (hit) return hit;

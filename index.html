@@ -1403,7 +1403,7 @@ async function getJ(u,ms){
 }
 /* wie getJ, aber die Antwort wird gemerkt (ttl in ms), auch über einen Neustart der App: für Daten, die sich selten
    ändern (Trend, Vergleich, Luft, UV, …). So fragt die App bei jedem Öffnen viel seltener bei Open-Meteo. */
-const OC=new Map();
+const OC=new Map(),OCP=new Map();let ocTidy=0;
 const getJc180=(u,ms)=>getJc(u,180*60000,ms);
 const getJc60=(u,ms)=>getJc(u,60*60000,ms);
 const getJc30=(u,ms)=>getJc(u,30*60000,ms);
@@ -1412,12 +1412,15 @@ async function getJc(u,ttl,ms){
  let c=OC.get(u);
  if(!c){try{c=JSON.parse(localStorage.getItem(k)||"null")}catch(e){c=null}}
  if(c&&now-c.t<ttl){OC.set(u,c);return JSON.parse(JSON.stringify(c.d))}
- const d=await getJ(u,ms);
+ /* dieselbe Abfrage läuft schon (beim Start wird zweimal kurz hintereinander gezeichnet): auf sie warten */
+ let p=OCP.get(u);if(!p){p=getJ(u,ms).finally(()=>OCP.delete(u));OCP.set(u,p)}
+ const d=await p;
  c={t:now,d};OC.set(u,c);
  try{
   const v=JSON.stringify(c);
   if(v.length<350000){
-   for(let i=localStorage.length-1;i>=0;i--){const x=localStorage.key(i);if(x&&x.indexOf("wetter-oc|")===0&&x!==k){try{const o=JSON.parse(localStorage.getItem(x));if(!o||now-o.t>6*3600000)localStorage.removeItem(x)}catch(y){localStorage.removeItem(x)}}}
+   /* alte Einträge entfernen: höchstens alle 10 Minuten nachsehen, nicht bei jeder Antwort */
+   if(now-ocTidy>600000){ocTidy=now;for(let i=localStorage.length-1;i>=0;i--){const x=localStorage.key(i);if(x&&x.indexOf("wetter-oc|")===0&&x!==k){try{const o=JSON.parse(localStorage.getItem(x));if(!o||now-o.t>6*3600000)localStorage.removeItem(x)}catch(y){localStorage.removeItem(x)}}}}
    localStorage.setItem(k,v);
   }
  }catch(e){}
@@ -4316,18 +4319,24 @@ async function atExtras(){
    try{const m=await atReq("t2m",sv?location.origin+"/gr/t/"+sv:GS_T+"&start="+isoM(r.ref)+"&end="+isoM(r.ref));atT2={S:m.S,at:Date.now()};if(live())atRedo()}catch(e){console.warn("GeoSphere Temperatur:",e.message)}
   }
   let got=0;
-  /* Rückblick 3 Stunden: erst die letzten 90 Minuten, dann das Modell, dann der Rest */
-  for(const [k0,k1] of [[1,5],[6,12]])for(let k=k0;k<=k1&&live();k++){
-   if(k===6){if(got&&live()){atRedo();got=0}if(live())await atModel(r,live)}
-   const tk=r.ref-900*k;if(atHist.has(tk))continue;
-   const sv=atSrv&&atSrv.a&&atSrv.a.indexOf(tk)>=0;
-   /* der Server hat das Bild nicht: nicht auf das langsame GeoSphere warten, sonst kommt das Modell erst viel später */
-   if(!sv&&atSrv&&Date.now()/1000-atSrv.ref<3600)continue;
+  /* ein Bild des Rückblicks; false: GeoSphere antwortet nicht */
+  const one=async([k,tk,sv])=>{
    try{const m=await atReq("rr",sv?location.origin+"/gr/a/"+tk:GS_NC+"&forecast_offset="+k+"&start="+isoM(tk)+"&end="+isoM(tk));if(m.V[0]&&Math.abs(m.t[0]-tk)<60){atHist.set(tk,m.V[0]);if(m.S)atHistS.set(tk,m.S);got++}}
-   catch(e){console.warn("GeoSphere Rückblick:",e.message);if(e.net)break}
+   catch(e){console.warn("GeoSphere Rückblick:",e.message);if(e.net)return false}
+   return true};
+  /* Rückblick 3 Stunden: erst die letzten 90 Minuten, dann das Modell, dann der Rest. Was unser Server hat, gleichzeitig (bis
+     Build 162 eines nach dem anderen), von GeoSphere nacheinander */
+  for(const [k0,k1] of [[1,5],[6,12]]){
+   if(!live())break;
+   if(k0===6){if(got){atRedo();got=0}await atModel(r,live);if(!live())break}
+   const L=[];for(let k=k0;k<=k1;k++){const tk=r.ref-900*k;if(!atHist.has(tk))L.push([k,tk,!!(atSrv&&atSrv.a&&atSrv.a.indexOf(tk)>=0)])}
+   await Promise.all(L.filter(x=>x[2]).map(one));
+   /* der Server hat das Bild nicht: nicht auf das langsame GeoSphere warten, sonst kommt das Modell erst viel später */
+   if(!(atSrv&&Date.now()/1000-atSrv.ref<3600))for(const x of L)if(!x[2]&&live()&&!await one(x))break;
   }
   if(got&&live())atRedo();
   if(live())await atModel(r,live);
+  if(live())window.__mark("radarAlles");
  }finally{atXBusy=false}
 }
 async function atModel(r,live){
@@ -4350,15 +4359,16 @@ async function atModel(r,live){
  if(atMod.ix){list=atMod.ix;url=t=>location.origin+"/gm/"+ref+"/"+t;ms=30000}
  else{list=[];for(let t=Math.ceil((tEnd+60)/3600)*3600;t<=Math.min(ref+60*3600,now+6*3600);t+=3600)list.push(t);url=t=>GS_M+"&start="+isoM(t)+"&end="+isoM(t);ms=120000}
  for(const k of [...atMod.f.keys()])if(k<tEnd-3600)atMod.f.delete(k);
- let n=0;
- for(const t of list){
-  if(!live())return;
+ let n=0,err=false;
+ const todo=list.filter(t=>{
   /* Stunden bis zum Ende der Radar-Vorhersage: nur für die grauen Wolken (vom Server, mit Bewölkung) */
   const early=t<=tEnd+60;
-  if(early&&(!atMod.ix||atCld.has(t)||t<now-5400))continue;
-  if(t>now+48*3600||(!early&&atMod.f.has(t)))continue;
-  try{add(await atReq("tp",url(t),{ms}));n++}catch(e){console.warn("GeoSphere Modell:",e.message);if(e.net&&!atMod.ix)break}
-  if((n===1||n%4===0)&&live())atRedo();
+  return !(early&&(!atMod.ix||atCld.has(t)||t<now-5400))&&!(t>now+48*3600||(!early&&atMod.f.has(t)))});
+ /* vom eigenen Server (dort schon fertig aufbereitet) 6 Bilder gleichzeitig, von GeoSphere eines nach dem anderen */
+ for(let i=0,k=atMod.ix?6:1;i<todo.length&&!err;i+=k){
+  if(!live())return;
+  await Promise.all(todo.slice(i,i+k).map(t=>atReq("tp",url(t),{ms}).then(m=>{add(m);n++},e=>{console.warn("GeoSphere Modell:",e.message);if(e.net&&!atMod.ix)err=true})));
+  if(i+k<todo.length&&(i===0||(i/k)%3===0)&&live())atRedo();
  }
  if(n&&live())atRedo();
 }
