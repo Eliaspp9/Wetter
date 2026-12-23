@@ -24,14 +24,22 @@ export async function metarHist(tf, ids, hours, ms = 15000) {
    Ergebnis: Map ICAO → {T: Map(Stunde → °C, Meldung höchstens 20 Minuten daneben), W: Map(Stunde → km/h), N: Map(Stunde, die mit
    diesem Zeitpunkt endet → 1/0: Niederschlag gemeldet), P: Map(ebenso → mm) oder null}. Mengen stehen nur in Meldungen aus den USA
    (sonst steht überall 0, das heißt dort nicht „trocken“). */
+let iemAt = 0;
 export async function iemHist(tf, icao, days, ms = 25000) {
   const id = (k) => (/^K[A-Z0-9]{3}$/.test(k) ? k.slice(1) : k), back = new Map(icao.map((k) => [id(k), k])), out = new Map();
   const a = new Date(Date.now() - days * 86400000), b = new Date(Date.now() + 86400000), p = (x, n) => "&year" + n + "=" + x.getUTCFullYear() + "&month" + n + "=" + (x.getUTCMonth() + 1) + "&day" + n + "=" + x.getUTCDate();
   const u = "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?" + [...back.keys()].map((k) => "station=" + encodeURIComponent(k)).join("&") + "&data=tmpc&data=sknt&data=p01m&data=wxcodes" + p(a, 1) + p(b, 2) +
     "&tz=Etc%2FUTC&format=onlycomma&latlon=no&elev=no&missing=empty&trace=0.0001&direct=no&report_type=3&report_type=4";
-  let r = await tf(u, ms);
-  /* das Archiv bremst manchmal kurz (429): einmal nach 3 Sekunden wiederholen */
-  if (r.status === 429 || r.status === 503) { await new Promise((z) => setTimeout(z, 3000)); r = await tf(u, ms); }
+  /* das Archiv lehnt Abfragen ab, die zu dicht aufeinander folgen (429; beim ersten Öffnen eines Orts fragen skprev.js und ki.js
+     gleichzeitig): 2 Sekunden Abstand, bei Ablehnung nach 3 und nach 7 Sekunden noch einmal */
+  let r = null;
+  for (const w of [0, 3000, 7000]) {
+    const now = Date.now(), at = Math.max(now + w, iemAt);
+    iemAt = at + 2000;
+    if (at > now) await new Promise((z) => setTimeout(z, at - now));
+    r = await tf(u, ms);
+    if (r.status !== 429 && r.status !== 503) break;
+  }
   if (!r.ok) throw new Error("IEM " + r.status);
   const best = new Map();
   for (const l of (await r.text()).split("\n")) {

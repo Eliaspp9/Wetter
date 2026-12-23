@@ -923,7 +923,8 @@ async function bfSK(la, lo, models, g, env, laX, loX) {
   /* Flughäfen: bis 60 km immer, weiter weg nur, wenn es näher zu wenige gibt; mit eigenen Stationen höchstens 2 (für die Wolken) */
   const MS = [...st.values()].filter((o) => o.ob.length >= 20 && o.h != null).sort((x, y) => sc(x) - sc(y)), MN = MS.filter((o) => o.d <= 60);
   const S = XS.concat((MN.length >= 2 ? MN : MS).slice(0, XS.length ? 2 : 4));
-  if (!S.length) return bfJson({ n: 0, st: [] });
+  /* keine Messung der letzten 2 Tage zu bekommen: wenigstens das über 4 Wochen Gelernte mitgeben, wenn es das gibt */
+  if (!S.length) { const tp = await tpP; return bfJson(Object.assign({ n: 0, st: (tp && tp.st) || [] }, tp ? Object.assign({ t: {}, w: {}, r: {}, c: {}, e: {}, b: {}, ri: 0, pe: {} }, tpOut(tp)) : {})); }
   /* in Österreich zusätzlich der Ort selbst (letzter Punkt), für den Vergleich mit dem gemessenen Niederschlag von INCA */
   const PL = g ? [{ la, lo, h: null }] : [], P2 = S.concat(PL);
   const incaP = g ? tfetch("https://dataset.api.hub.geosphere.at/v1/timeseries/historical/inca-v1-1h-1km?parameters=RR&lat_lon=" + la.toFixed(4) + "," + lo.toFixed(4) +
@@ -1049,14 +1050,19 @@ async function bfSK(la, lo, models, g, env, laX, loX) {
   }
   if (hist) out.hl = Math.max(0, ...Object.values(hist.m).map((o) => o.nt || 0));
   for (const k of ["t", "w"]) { const s = Object.values(out[k]).reduce((x, y) => x + y, 0); if (s) for (const m in out[k]) out[k][m] = Math.round((out[k][m] / s) * 1000) / 1000; }
-  const tp = await tpP;
-  if (tp && tp.m && Object.keys(tp.m).length >= 2) { out.tp = tp.m; out.tps = tp.st; }
-  if (tp && tp.sf != null) out.sf = tp.sf;
-  if (tp && tp.w && Object.keys(tp.w).length >= 2) out.tw = tp.w;
-  if (tp && tp.g && Object.keys(tp.g).length) out.tg = tp.g;
-  if (tp && tp.ts && Object.keys(tp.ts).length >= 2) out.ts = tp.ts;
-  if (tp && tp.r && Object.keys(tp.r).length >= 2) out.r1 = tp.r;
-  return bfJson(out);
+  return bfJson(Object.assign(out, tpOut(await tpP)));
+}
+/* das über 4 Wochen Gelernte (site/skprev.js) in der Form, wie es die App erwartet */
+function tpOut(tp) {
+  const o = {}, n = (x) => (x ? Object.keys(x).length : 0);
+  if (!tp) return o;
+  if (n(tp.m) >= 2) { o.tp = tp.m; o.tps = tp.st; }
+  if (tp.sf != null) o.sf = tp.sf;
+  if (n(tp.w) >= 2) o.tw = tp.w;
+  if (n(tp.g)) o.tg = tp.g;
+  if (n(tp.ts) >= 2) o.ts = tp.ts;
+  if (n(tp.r) >= 2) o.r1 = tp.r;
+  return o;
 }
 /* /bf/tip: Tipps für den Tag. Die App schickt die Fakten (aus ihren Vorhersagedaten nach festen Regeln bestimmt), ein kleines
    Sprachmodell von Cloudflare formuliert daraus kurze Tipps. Geprüft wird: keine neue Zahl, sinnvolle Länge, keine Sonderzeichen.
