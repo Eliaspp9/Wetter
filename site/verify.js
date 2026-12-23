@@ -41,7 +41,18 @@ export async function elev(h, kv, la, lo) {
 
 /* Stundenwerte der letzten 72 Stunden an der passendsten Station: {st:{n,d,h,src}, pts: Map(unix-Stunde → °C, auf die Höhe des Orts umgerechnet), last:{t,T}} */
 async function stationSeries(h, kv, la, lo, el) {
-  const end = Math.floor(Date.now() / 600000) * 600, start = end - 72 * 3600, adj = (T, hs) => T + 0.0065 * (hs - el);
+  const end = Math.floor(Date.now() / 600000) * 600, start = end - 72 * 3600, adj = (T, hs) => T + 0.0065 * (hs - el), sc = (o) => o.d + Math.abs(o.h - el) / 15;
+  /* DWD-Stationen in ähnlicher Höhe, die gerade melden (siehe site/dwdst.js), die passendste zuerst */
+  const DE = inDE(la, lo) ? (await dwdFresh(h, kv, la, lo).catch(() => [])).filter((x) => x.d <= 30 && Math.abs(x.h - el) <= 150).sort((p, q) => sc(p) - sc(q)) : [];
+  const fromDE = async () => {
+    for (const s of DE.slice(0, 2)) {
+      const pts = new Map();
+      let last = null;
+      for (const x of (await dwdRows(h, s, start, end)).sort((p, q) => p.t - q.t)) if (x.T != null) { const v = adj(x.T, s.h); pts.set(x.t, v); last = { t: x.t, T: v, RH: x.RH, W: x.W }; }
+      if (pts.size >= 12 && last && last.t > Date.now() / 1000 - 4 * 3600) return { st: { n: s.name, d: s.d, h: s.h, src: "DWD" }, pts, last };
+    }
+    return null;
+  };
   if (la >= 46.3 && la <= 49.1 && lo >= 9.4 && lo <= 17.2) {
     /* Landes-Stationen (NÖ, OÖ, Tirol): wenn eine näher und in ähnlicherer Höhe liegt als die beste GeoSphere-Station
        und schon genug Stundenwerte gesammelt sind, wird sie genommen (siehe unten) */
@@ -54,6 +65,8 @@ async function stationSeries(h, kv, la, lo, el) {
       if (kv) await kv.put("ki:meta", JSON.stringify(meta), { expirationTtl: 7 * 86400 });
     }
     const b = meta.map((x) => ({ x, d: km(la, lo, x[2], x[3]) })).filter((o) => o.d <= 25 && Math.abs(o.x[4] - el) <= 150).sort((p, q) => p.d + Math.abs(p.x[4] - el) / 15 - (q.d + Math.abs(q.x[4] - el) / 15))[0];
+    /* an der Grenze zu Deutschland: passt eine DWD-Station deutlich besser, zuerst die */
+    if (DE.length && sc(DE[0]) + 3 < Math.min(xb ? sc(xb) : 99, b ? sc({ d: b.d, h: b.x[4] }) : 99)) { const S = await fromDE().catch(() => null); if (S) return S; }
     if (xb && (!b || xb.d + Math.abs(xb.h - el) / 15 < b.d + Math.abs(b.x[4] - el) / 15)) {
       const raw = await xstSeries(kv, xb.id), pts = new Map();
       for (const [u, v] of raw) pts.set(u, adj(v, xb.h));
@@ -77,18 +90,7 @@ async function stationSeries(h, kv, la, lo, el) {
       if (pts.size >= 12) return { st: { n: xb.n, d: xb.d, h: xb.h, src: xb.src }, pts, last: { t: xb.t, T: adj(xb.T, xb.h) } };
     }
   }
-  if (inDE(la, lo)) {
-    try {
-      /* DWD: die nächste Station in ähnlicher Höhe, die gerade meldet (siehe site/dwdst.js) */
-      const F = (await dwdFresh(h, kv, la, lo)).filter((x) => x.d <= 30 && Math.abs(x.h - el) <= 150).sort((p, q) => p.d + Math.abs(p.h - el) / 15 - (q.d + Math.abs(q.h - el) / 15));
-      for (const s of F.slice(0, 2)) {
-        const pts = new Map();
-        let last = null;
-        for (const x of (await dwdRows(h, s, start, end)).sort((p, q) => p.t - q.t)) if (x.T != null) { const v = adj(x.T, s.h); pts.set(x.t, v); last = { t: x.t, T: v, RH: x.RH, W: x.W }; }
-        if (pts.size >= 12 && last && last.t > Date.now() / 1000 - 4 * 3600) return { st: { n: s.name, d: s.d, h: s.h, src: "DWD" }, pts, last };
-      }
-    } catch (e) { console.warn("Messung DWD", e && e.message); }
-  }
+  if (DE.length) { const S = await fromDE().catch((e) => { console.warn("Messung DWD", e && e.message); return null; }); if (S) return S; }
   /* Flughafen: erst welche es gibt (letzte Stunden), dann die besten zwei einzeln über 3 Tage (siehe site/metar.js) */
   const bb = [la - 0.4, lo - 0.6, la + 0.4, lo + 0.6].map((x) => x.toFixed(2)).join(",");
   const by = new Map();

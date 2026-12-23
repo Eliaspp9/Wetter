@@ -1,5 +1,5 @@
 import { metarArea, metarHist, iemHist } from "./metar.js";
-import { dwdNear, dwdRows, inDE } from "./dwdst.js";
+import { dwdNear, dwdRows } from "./dwdst.js";
 /* ============ Welche Modelle treffen hier am besten – mit der Vorhersage vom Vortag ============
    Die Vorhersage vom Vortag jedes Modells (Open-Meteo „Previous Runs“, …_previous_day1) gegen die Messung an den Stationen in
    der Nähe, seit 23.12.2026 über die letzten 4 Wochen (vorher 10 Tage):
@@ -47,6 +47,7 @@ async function metarStations(h, la, lo, el) {
     by.set(x.icaoId, { id: x.icaoId, n: String(x.name || x.icaoId).split(",")[0], la: x.lat, lo: x.lon, h: x.elev, d });
   }
   const C = [...by.values()].sort((p, q) => p.d + (el == null ? 0 : Math.abs(p.h - el) / 15) - (q.d + (el == null ? 0 : Math.abs(q.h - el) / 15)));
+  if (!C.length) return [];
   /* die besten zwei gleichzeitig holen, den ersten mit genug Tagen nehmen */
   try {
     const I = await iemHist(h.tfetch, C.slice(0, 2).map((o) => o.id), DAYS + 1);
@@ -70,8 +71,11 @@ async function metarStations(h, la, lo, el) {
   }
   return [];
 }
+/* Österreich und Deutschland: das Land, dessen beste Station besser passt, zuerst (sonst bekam z. B. Garmisch Stationen in Tirol bis
+   35 km weg statt der eigenen) */
 async function stationsAtDe(h, kv, la, lo, el) {
-  const end = Math.floor(Date.now() / 3600000) * 3600, start = end - (DAYS + 1) * 86400;
+  const end = Math.floor(Date.now() / 3600000) * 3600, start = end - (DAYS + 1) * 86400, sc = (o) => o.d + (el == null ? 0 : Math.abs(o.h - el) / 15);
+  let AT = [], DE = [];
   if (la >= 46.3 && la <= 49.1 && lo >= 9.4 && lo <= 17.2) {
     let meta = kv ? JSON.parse((await kv.get("ki:meta")) || "null") : null;
     if (!meta) {
@@ -80,41 +84,45 @@ async function stationsAtDe(h, kv, la, lo, el) {
       if (kv) await kv.put("ki:meta", JSON.stringify(meta), { expirationTtl: 7 * 86400 });
     }
     const kmf = (a, b) => Math.hypot((a - la) * 111, (b - lo) * 111 * Math.cos((la * Math.PI) / 180));
-    const C = meta.map((x) => ({ x, d: kmf(x[2], x[3]) })).filter((o) => o.d <= 35 && (el == null || Math.abs(o.x[4] - el) <= 250))
-      .sort((a, b) => a.d + (el == null ? 0 : Math.abs(a.x[4] - el) / 15) - (b.d + (el == null ? 0 : Math.abs(b.x[4] - el) / 15))).slice(0, 3);
-    const r = C.length ? await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL,SO,FF,FFX,RR&station_ids=" + C.map((o) => o.x[0]).join(",") + "&start=" + isoM(start) + "&end=" + isoM(end), 30000) : null;
-    const j = r && r.ok ? await r.json() : {}, ts = (j.timestamps || []).map((t) => Date.parse(t) / 1000);
-    const res = (j.features || []).map((f) => {
-      const o = C.find((c) => String(c.x[0]) === String(f.properties.station));
-      if (!o) return null;
-      const P = f.properties.parameters, TL = (P.TL && P.TL.data) || [], SO = (P.SO && P.SO.data) || [], FF = (P.FF && P.FF.data) || [], FX = (P.FFX && P.FFX.data) || [], RR = (P.RR && P.RR.data) || [], ob = new Map(), so = new Map(), sc = new Map(), wf = new Map(), wx = new Map(), rr = new Map(), rc = new Map();
-      ts.forEach((t, i) => {
-        /* Wind (Mittel der Stunde) und Böen (größte Windspitze der Stunde), in km/h */
-        const hw = Math.ceil(t / 3600) * 3600;
-        if (FF[i] != null) { const a = wf.get(hw) || [0, 0]; a[0] += FF[i] * 3.6; a[1]++; wf.set(hw, a); }
-        if (FX[i] != null) wx.set(hw, Math.max(wx.get(hw) || 0, FX[i] * 3.6));
-        /* Niederschlag der Stunde, die mit diesem Zeitpunkt endet (so zählt auch Open-Meteo; geprüft: passt am besten) */
-        if (RR[i] != null && RR[i] >= 0) { rr.set(hw, (rr.get(hw) || 0) + RR[i]); rc.set(hw, (rc.get(hw) || 0) + 1); }
-        if (t % 3600 === 0 && TL[i] != null) ob.set(t, TL[i]);
-        /* Sonnenscheindauer (Sekunden je 10 Minuten) zur Stunde, die mit diesem Wert endet */
-        if (SO[i] != null) { const hr = Math.ceil(t / 3600) * 3600; so.set(hr, (so.get(hr) || 0) + SO[i]); sc.set(hr, (sc.get(hr) || 0) + 1); }
-      });
-      for (const [hr, c] of sc) if (c < 5) so.delete(hr);
-      const ww = new Map();
-      for (const [hr, a] of wf) if (a[1] >= 5) ww.set(hr, a[0] / a[1]);
-      for (const [hr, c] of rc) if (c < 5) rr.delete(hr);
-      return { n: o.x[1], la: o.x[2], lo: o.x[3], h: o.x[4], d: o.d, ob, so, ww, wx, rr };
-    }).filter((o) => o && o.ob.size >= 72);
-    /* keine passende GeoSphere-Station (z. B. Bayern oder Südtirol im selben Rechteck): weiter mit Deutschland bzw. Flughafen */
-    if (res.length) return res;
+    AT = meta.map((x) => ({ x, h: x[4], d: kmf(x[2], x[3]) })).filter((o) => o.d <= 35 && (el == null || Math.abs(o.h - el) <= 250)).sort((a, b) => sc(a) - sc(b)).slice(0, 3);
   }
-  if (inDE(la, lo)) {
-    /* die nächste DWD-Station, die Temperatur misst (siehe site/dwdst.js); hat sie zu wenige Werte, die zweite */
-    for (const st of (await dwdNear(h, kv, la, lo, el, 40, 250, 6.7)).slice(0, 2)) {
-      const M = { ob: new Map(), so: new Map(), ww: new Map(), wx: new Map(), rr: new Map() };
-      for (const x of await dwdRows(h, st, start, end)) for (const [k, v] of [["ob", x.T], ["so", x.S], ["ww", x.W], ["wx", x.G], ["rr", x.R]]) if (v != null) M[k].set(x.t, v);
-      if (M.ob.size >= 72) return [Object.assign({ n: "DWD " + st.name, la: st.la, lo: st.lo, h: st.h, d: st.d }, M)];
-    }
+  try { DE = (await dwdNear(h, kv, la, lo, el, 40, 250, 6.7)).slice(0, 2); } catch (e) { console.warn("skPrev DWD", e && e.message); }
+  const Q = [() => fromAT(h, AT, start, end), () => fromDE(h, DE, start, end)];
+  if (DE.length && (!AT.length || sc(DE[0]) + 3 < sc(AT[0]))) Q.reverse();
+  for (const f of Q) { const S = await f().catch((e) => { console.warn("skPrev Stationen", e && e.message); return []; }); if (S.length) return S; }
+  return [];
+}
+async function fromAT(h, C, start, end) {
+  const r = C.length ? await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL,SO,FF,FFX,RR&station_ids=" + C.map((o) => o.x[0]).join(",") + "&start=" + isoM(start) + "&end=" + isoM(end), 30000) : null;
+  const j = r && r.ok ? await r.json() : {}, ts = (j.timestamps || []).map((t) => Date.parse(t) / 1000);
+  return (j.features || []).map((f) => {
+    const o = C.find((c) => String(c.x[0]) === String(f.properties.station));
+    if (!o) return null;
+    const P = f.properties.parameters, TL = (P.TL && P.TL.data) || [], SO = (P.SO && P.SO.data) || [], FF = (P.FF && P.FF.data) || [], FX = (P.FFX && P.FFX.data) || [], RR = (P.RR && P.RR.data) || [], ob = new Map(), so = new Map(), sc = new Map(), wf = new Map(), wx = new Map(), rr = new Map(), rc = new Map();
+    ts.forEach((t, i) => {
+      /* Wind (Mittel der Stunde) und Böen (größte Windspitze der Stunde), in km/h */
+      const hw = Math.ceil(t / 3600) * 3600;
+      if (FF[i] != null) { const a = wf.get(hw) || [0, 0]; a[0] += FF[i] * 3.6; a[1]++; wf.set(hw, a); }
+      if (FX[i] != null) wx.set(hw, Math.max(wx.get(hw) || 0, FX[i] * 3.6));
+      /* Niederschlag der Stunde, die mit diesem Zeitpunkt endet (so zählt auch Open-Meteo; geprüft: passt am besten) */
+      if (RR[i] != null && RR[i] >= 0) { rr.set(hw, (rr.get(hw) || 0) + RR[i]); rc.set(hw, (rc.get(hw) || 0) + 1); }
+      if (t % 3600 === 0 && TL[i] != null) ob.set(t, TL[i]);
+      /* Sonnenscheindauer (Sekunden je 10 Minuten) zur Stunde, die mit diesem Wert endet */
+      if (SO[i] != null) { const hr = Math.ceil(t / 3600) * 3600; so.set(hr, (so.get(hr) || 0) + SO[i]); sc.set(hr, (sc.get(hr) || 0) + 1); }
+    });
+    for (const [hr, c] of sc) if (c < 5) so.delete(hr);
+    const ww = new Map();
+    for (const [hr, a] of wf) if (a[1] >= 5) ww.set(hr, a[0] / a[1]);
+    for (const [hr, c] of rc) if (c < 5) rr.delete(hr);
+    return { n: o.x[1], la: o.x[2], lo: o.x[3], h: o.x[4], d: o.d, ob, so, ww, wx, rr };
+  }).filter((o) => o && o.ob.size >= 72);
+}
+/* die nächste DWD-Station, die Temperatur misst (siehe site/dwdst.js); hat sie zu wenige Werte, die zweite */
+async function fromDE(h, C, start, end) {
+  for (const st of C) {
+    const M = { ob: new Map(), so: new Map(), ww: new Map(), wx: new Map(), rr: new Map() };
+    for (const x of await dwdRows(h, st, start, end)) for (const [k, v] of [["ob", x.T], ["so", x.S], ["ww", x.W], ["wx", x.G], ["rr", x.R]]) if (v != null) M[k].set(x.t, v);
+    if (M.ob.size >= 72) return [Object.assign({ n: "DWD " + st.name, la: st.la, lo: st.lo, h: st.h, d: st.d }, M)];
   }
   return [];
 }
