@@ -762,8 +762,12 @@ async function tpPrewarm(env) {
     const old = JSON.parse((await env.GM.get("tp:mv")) || "null");
     if (!old || old.slot !== s0) { const mv = await clmMotion(env, CLM, s0); if (mv) await env.GM.put("tp:mv", JSON.stringify(mv), { expirationTtl: 3 * 3600 }); }
   } catch (e) { console.error("Wolkenzug", e && e.message); }
-  /* Europa-Radar (LibreWXR): die letzten 3 Messbilder und die Radar-Vorhersage */
-  try {
+  /* Europa-Radar (LibreWXR): die letzten 3 Messbilder und die Radar-Vorhersage. Seit 24.12.2026 nur noch als Ersatz: läuft das
+     Radar direkt von OPERA (gleiche Bedingung wie bei /op/maps.json), holt die App ihre Bilder über /op/, und diese Kacheln
+     braucht niemand (das waren 27.000 Abfragen am Tag bei LibreWXR und der größte Teil des Speichers) */
+  let op = false;
+  try { const ix = JSON.parse((await env.GM.get("sn:idx")) || "null"); op = !!(ix && ix.st && ix.st.src === "op" && now - ix.t0 <= 40 * 60); } catch (e) {}
+  if (!op) try {
     const j = await (await tfetch("https://api.librewxr.net/public/weather-maps.json", 10000)).json();
     const past = (j.radar && j.radar.past) || [], nc = (j.radar && j.radar.nowcast) || [];
     for (const f of past.slice(-3)) w += await tpBundle(env, (z, x, y) => j.host + f.path + "/512/" + z + "/" + x + "/" + y + "/0/1_0.png", [5, 6, 7, 8], 3 * 3600, false, budget);
@@ -1117,8 +1121,8 @@ const OM_HOSTS = new Set(["api.open-meteo.com", "air-quality-api.open-meteo.com"
    - antwortet Open-Meteo nicht oder ist das Limit erreicht: der letzte Stand (bis 1 Tag alt) statt „Keine Verbindung“.
    - Vorrechnen: was in den letzten 6 Stunden gebraucht wurde (om:hot), holt der Server alle 5 Minuten rechtzeitig neu,
      so ist beim Öffnen der App schon alles da.
-   - Große Abfragen (seit 24.12.2026, siehe site/omk.js): nur für die zwei zuletzt benutzten Orte, jede Stunde, ab 4 Stunden
-     ohne Benutzung alle 2. Beim Öffnen kommt der letzte Stand sofort (bis 2,5 Stunden alt), im Hintergrund holt der Server
+   - Große Abfragen (seit 24.12.2026, siehe site/omk.js): für die zwei zuletzt benutzten Orte jede Stunde, ab 4 Stunden ohne
+     Benutzung alle 2; für den dritten und vierten alle 2 Stunden. Beim Öffnen kommt der letzte Stand sofort (bis 2,5 Stunden alt), im Hintergrund holt der Server
      gleich den neuen, und die App lädt ihn ein paar Sekunden später nach (Kopfzeile X-Alter). */
 const omTtl = (host, path) => (host.startsWith("geocoding") ? 86400 : path.endsWith("meta.json") ? 300 : host.startsWith("previous") ? 3600 : host.startsWith("api.") ? 900 : 1800);
 /* viele Orte in einer Abfrage (Temperaturen auf der Radarkarte): zählt bei Open-Meteo je Ort, darum nicht vorrechnen und
@@ -1150,14 +1154,14 @@ async function omPrewarm(env) {
   let n = 0;
   /* die Haupt-Vorhersage der zwei zuletzt benutzten Orte 14 Stunden lang (über Nacht: morgens beim Öffnen sofort frisch),
      alles andere 6 Stunden */
-  const isM = (e) => /forecast_days=7&current=/.test(e.u) || omW(e.u) >= OM_BIG, main = Object.entries(hot).filter(([, e]) => isM(e)).sort((a, b) => b[1].used - a[1].used).slice(0, 2).map(([h]) => h);
+  const isM = (e) => /forecast_days=7&current=/.test(e.u) || omW(e.u) >= OM_BIG, main = Object.entries(hot).filter(([, e]) => isM(e)).sort((a, b) => b[1].used - a[1].used).map(([h]) => h);
   for (const [h, e] of Object.entries(hot)) {
-    const big = omW(e.u) >= OM_BIG, idle = now - e.used;
-    if (idle > (main.includes(h) ? 14 : 6) * 3600 || (big && !main.includes(h)) || n >= 30 || Date.now() - t0 > 4 * 60000) continue;
+    const big = omW(e.u) >= OM_BIG, idle = now - e.used, k = main.indexOf(h), top = k >= 0 && k < 2;
+    if (idle > (top ? 14 : 6) * 3600 || (big && k > 3) || n >= 30 || Date.now() - t0 > 4 * 60000) continue;
     const old = await env.GM.getWithMetadata("om:" + h, { type: "stream" });
     try { if (old.value) await old.value.cancel(); } catch (x) {}
     const at = old.metadata && old.metadata.at || 0;
-    if (now - at < (big ? (idle < 4 * 3600 ? 3600 : 7200) : e.ttl) - 150) continue;
+    if (now - at < (big ? (top && idle < 4 * 3600 ? 3600 : 7200) : e.ttl) - 150) continue;
     n++;
     try { const x = await omFetch(env, e.u, h, e.ttl); if (x.r && x.r.status === 429) break; } catch (x) {}
   }
