@@ -74,34 +74,46 @@ function coarse(R) {
   return out;
 }
 const tr = (v) => (v > 0.1 ? 1 + Math.log(v / 0.1) : 0);
+/* beide Messbilder grob, einmal für alle Feinheiten der Zugbahn (snMotion) */
+export function snCoarse(Ra, Rb) { const ca = coarse(Ra), cb = coarse(Rb); return { ca, cb, A: ca.map(tr), B: cb.map(tr) }; }
 
 /* Zugbahn: beste Verschiebung je Block (12 x 12 grobe Zellen, alle 6 Zellen ein Block). Ergebnis: Liste der Blöcke mit
    Mitte (grob), Verschiebung (grobe Zellen je Sekunde) und Wachstum (je Sekunde, Logarithmus) */
-export function snMotion(Ra, Rb, dt, BS = 12, ST = 6) {
-  const ca = coarse(Ra), cb = coarse(Rb), A = ca.map(tr), B = cb.map(tr);
-  const D = Math.max(3, Math.min(14, Math.ceil(((170 / 3.6) * dt) / (C * 1080))));
-  const out = [];
+export function snMotion(Ra, Rb, dt, BS = 12, ST = 6, pre = null) {
+  const { ca, cb, A, B } = pre || snCoarse(Ra, Rb);
+  const D = Math.max(3, Math.min(14, Math.ceil(((170 / 3.6) * dt) / (C * 1080)))), DW = 2 * D + 1;
+  const out = [], cs = new Float64Array(DW * DW);
+  let gx = 0, gy = 0;
   for (let by = 0; by + BS <= CH; by += ST) for (let bx = 0; bx + BS <= CW; bx += ST) {
     let wet = 0;
     for (let y = by; y < by + BS; y++) for (let x = bx; x < bx + BS; x++) if (B[y * CW + x] > 0) wet++;
     if (wet < Math.max(6, (BS * BS) / 12)) continue;
-    const cost = (dx, dy) => {
-      let s = 0, n = 0;
-      for (let y = by; y < by + BS; y++) {
-        const ya = y - dy;
-        if (ya < 0 || ya >= CH) continue;
-        for (let x = bx; x < bx + BS; x++) { const xa = x - dx; if (xa < 0 || xa >= CW) continue; s += Math.abs(B[y * CW + x] - A[ya * CW + xa]); n++; }
+    /* Unterschied beider Bilder bei dieser Verschiebung; ist er schon größer als lim, wird abgebrochen (-1): dann ist es
+       sicher nicht die beste (die Summe wächst nur) */
+    const cost = (dx, dy, lim) => {
+      const x0 = Math.max(bx, dx), x1 = Math.min(bx + BS, CW + dx), y0 = Math.max(by, dy), y1 = Math.min(by + BS, CH + dy), n = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+      if (!(n > BS * BS * 0.6)) return 1e9;
+      const sm = lim * n;
+      let s = 0;
+      for (let y = y0; y < y1; y++) {
+        const ob = y * CW, oa = (y - dy) * CW - dx;
+        for (let x = x0; x < x1; x++) s += Math.abs(B[ob + x] - A[oa + x]);
+        if (s > sm) return -1;
       }
-      return n > BS * BS * 0.6 ? s / n : 1e9;
+      return s / n;
     };
     let best = 1e9, bdx = 0, bdy = 0;
-    const cs = new Map();
-    for (let dy = -D; dy <= D; dy++) for (let dx = -D; dx <= D; dx++) { const c = cost(dx, dy); cs.set(dx + "," + dy, c); if (c < best) { best = c; bdx = dx; bdy = dy; } }
+    /* zuerst die Verschiebung des letzten Blocks (Nachbarn ziehen fast gleich): damit sind die meisten anderen schnell als
+       schlechter erkannt. Gewählt wird wie immer die erste mit dem kleinsten Unterschied. */
+    let lim = cost(gx, gy, Infinity) * (1 + 1e-9);
+    for (let dy = -D; dy <= D; dy++) for (let dx = -D; dx <= D; dx++) { const c = cost(dx, dy, lim); cs[(dy + D) * DW + dx + D] = c; if (c >= 0 && c < best) { best = c; bdx = dx; bdy = dy; lim = Math.min(lim, c * (1 + 1e-9)); } }
     if (best >= 1e9) continue;
-    const c0 = cs.get("0,0");
+    gx = bdx; gy = bdy;
+    const at = (dx, dy) => { if (dx < -D || dx > D || dy < -D || dy > D) return null; const c = cs[(dy + D) * DW + dx + D]; return c < 0 ? cost(dx, dy, Infinity) : c; };
+    const c0 = at(0, 0);
     /* Verschiebung unter einer Zelle genauer (Parabel durch die Nachbarn) */
     const sub = (m, p) => { if (m == null || p == null || m >= 1e9 || p >= 1e9) return 0; const den = m - 2 * best + p; return den > 1e-6 ? Math.max(-0.5, Math.min(0.5, (0.5 * (m - p)) / den)) : 0; };
-    const fx = bdx + sub(cs.get(bdx - 1 + "," + bdy), cs.get(bdx + 1 + "," + bdy)), fy = bdy + sub(cs.get(bdx + "," + (bdy - 1)), cs.get(bdx + "," + (bdy + 1)));
+    const fx = bdx + sub(at(bdx - 1, bdy), at(bdx + 1, bdy)), fy = bdy + sub(at(bdx, bdy - 1), at(bdx, bdy + 1));
     /* am Rand der Suche: unsicher, weglassen */
     if (Math.abs(bdx) === D || Math.abs(bdy) === D) continue;
     /* Wachstum: Regen im Block jetzt gegen den verschobenen Regen davor */
@@ -128,15 +140,28 @@ export function snField(B, SIG = 15) {
   /* Blöcke in Fächer (Kantenlänge = Reichweite), damit jede Zelle nur die Blöcke in der Nähe ansieht */
   const bin = Array.from({ length: NX * NY }, () => []);
   for (const b of B) { const bx = Math.max(0, Math.min(NX - 1, Math.floor(b.x / R))), by = Math.max(0, Math.min(NY - 1, Math.floor(b.y / R))); bin[by * NX + bx].push(b); }
-  for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
-    let su = mu * w0, sv = mv * w0, sg = 0, ww = w0;
-    const fx = Math.floor(x / R), fy = Math.floor(y / R);
-    for (let j = Math.max(0, fy - 1); j <= Math.min(NY - 1, fy + 1); j++) for (let i = Math.max(0, fx - 1); i <= Math.min(NX - 1, fx + 1); i++) for (const b of bin[j * NX + i]) {
-      const d2 = (b.x - x) ** 2 + (b.y - y) ** 2; if (d2 > 9 * s2) continue; const w = Math.exp(-d2 / s2) * (b.w || 1); su += b.u * w; sv += b.v * w; sg += b.g * w; ww += w;
+  /* Summen je Zelle in derselben Reihenfolge wie bis 23.12.2026 (Fach für Fach), nur werden je Block gleich alle Zellen in
+     Reichweite bedient und das Gewicht kommt aus einer Tabelle (Abstände zum Quadrat sind fast immer ganze Zahlen) */
+  const N = CW * CH, su = new Float64Array(N).fill(mu * w0), sv = new Float64Array(N).fill(mv * w0), sg = new Float64Array(N), ww = new Float64Array(N).fill(w0);
+  const D9 = 9 * s2, LUT = new Float64Array(Math.floor(D9) + 1);
+  for (let i = 0; i < LUT.length; i++) LUT[i] = Math.exp(-i / s2);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const ya = Math.max(0, (j - 1) * R), yb = Math.min(CH, (j + 2) * R), xa = Math.max(0, (i - 1) * R), xb = Math.min(CW, (i + 2) * R);
+    for (const b of bin[j * NX + i]) {
+      const q = b.w || 1, bu = b.u, bv = b.v, bg = b.g, int = Number.isInteger(b.x) && Number.isInteger(b.y);
+      for (let y = Math.max(ya, Math.ceil(b.y - R)); y < yb && y <= b.y + R; y++) {
+        const dy2 = (b.y - y) ** 2;
+        if (dy2 > D9) continue;
+        for (let x = Math.max(xa, Math.ceil(b.x - R)); x < xb && x <= b.x + R; x++) {
+          const d2 = (b.x - x) ** 2 + dy2;
+          if (d2 > D9) continue;
+          const w = (int ? LUT[d2] : Math.exp(-d2 / s2)) * q, o = y * CW + x;
+          su[o] += bu * w; sv[o] += bv * w; sg[o] += bg * w; ww[o] += w;
+        }
+      }
     }
-    const o = y * CW + x;
-    U[o] = su / ww; V[o] = sv / ww; Gr[o] = sg / ww;
   }
+  for (let o = 0; o < N; o++) { U[o] = su[o] / ww[o]; V[o] = sv[o] / ww[o]; Gr[o] = sg[o] / ww[o]; }
   return { U, V, Gr };
 }
 const bil = (F, cx, cy) => {
@@ -211,33 +236,67 @@ export function snGauges(R, Rcmp, obs, sh, ec, ea) {
 }
 
 /* weiterschieben: τ = 0, 5 … 60 Minuten → Codes je Bild (0 = keine Daten, 1 = trocken) */
+const FFC = new WeakMap(), FB = { x0: new Int32Array(W), fx: new Float64Array(W), x1: new Uint8Array(W) };
+for (let x = 0; x < W; x++) { const cx = Math.max(0, Math.min(CW - 1.001, x / C)); FB.x0[x] = cx | 0; FB.fx[x] = cx - FB.x0[x]; FB.x1[x] = FB.x0[x] + 1 < CW ? 1 : 0; }
+/* bil für alle Zellen: Verschiebung (Zellen je Sekunde) und Wachstum, je Feld nur einmal gerechnet */
 function fineFields(f) {
-  const U = new Float32Array(WH), V = new Float32Array(WH), Gr = new Float32Array(WH);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x, cx = x / C, cy = y / C; U[k] = bil(f.U, cx, cy) * C; V[k] = bil(f.V, cx, cy) * C; Gr[k] = bil(f.Gr, cx, cy); }
-  return { U, V, Gr };
+  const c0 = FFC.get(f);
+  if (c0) return c0;
+  const U = new Float32Array(WH), V = new Float32Array(WH), Gr = new Float32Array(WH), A = f.U, B = f.V, D = f.Gr;
+  for (let y = 0; y < H; y++) {
+    const cy = Math.max(0, Math.min(CH - 1.001, y / C)), y0 = cy | 0, fy = cy - y0, gy = 1 - fy, y1 = y0 + 1 < CH ? CW : 0;
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x, fx = FB.fx[x], gx = 1 - fx, o = y0 * CW + FB.x0[x], p = o + FB.x1[x], q = o + y1, r = p + y1;
+      U[k] = ((A[o] * gx + A[p] * fx) * gy + (A[q] * gx + A[r] * fx) * fy) * C;
+      V[k] = ((B[o] * gx + B[p] * fx) * gy + (B[q] * gx + B[r] * fx) * fy) * C;
+      Gr[k] = (D[o] * gx + D[p] * fx) * gy + (D[q] * gx + D[r] * fx) * fy;
+    }
+  }
+  const r = { U, V, Gr };
+  FFC.set(f, r);
+  return r;
+}
+/* Wo im Umkreis von r Zellen gar kein Regen ist, muss nichts abgetastet werden (spart etwa die Hälfte der Rechenzeit, das Ergebnis
+   ist dasselbe): je Fach von 8 x 8 Zellen 1, wenn eine Abtaststelle darin Regen treffen kann */
+const BB = 3, BW = (W >> BB) + 2, BH = (H >> BB) + 2;
+function wetBlocks(R, r) {
+  const M = new Uint8Array(BW * BH);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (R[y * W + x] > 0) {
+    const x0 = Math.max(0, x - r - 1) >> BB, x1 = Math.min(W - 1, x + r) >> BB, y0 = Math.max(0, y - r - 1) >> BB, y1 = Math.min(H - 1, y + r) >> BB;
+    for (let b = y0; b <= y1; b++) for (let a = x0; a <= x1; a++) M[b * BW + a] = 1;
+  }
+  return M;
+}
+const samp = (A, x, y) => {
+  if (x < 0 || y < 0 || x > W - 1 || y > H - 1) return -1;
+  const x0 = Math.min(W - 2, x | 0), y0 = Math.min(H - 2, y | 0), fx = x - x0, fy = y - y0, o = y0 * W + x0;
+  return (A[o] * (1 - fx) + A[o + 1] * fx) * (1 - fy) + (A[o + W] * (1 - fx) + A[o + W + 1] * fx) * fy;
+};
+/* ein Messbild um tau Sekunden weiterschieben (WB = wetBlocks(R, 4)) */
+function snShift(R, has, f, tau, lim, WB) {
+  const { U, V, Gr } = fineFields(f), T0 = 1200, te = T0 * (1 - Math.exp(-tau / T0)), sm = tau / 1200, O = new Uint8Array(WH);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, sx = x - U[i] * tau, sy = y - V[i] * tau;
+    if (sx < 0 || sy < 0 || sx > W - 1 || sy > H - 1) continue;
+    if (!has[Math.round(sy) * W + Math.round(sx)]) continue;
+    if (!WB[((sy | 0) >> BB) * BW + ((sx | 0) >> BB)]) { O[i] = 1; continue; }
+    let v = samp(R, sx, sy);
+    if (sm >= 0.5) {
+      let s = v, n = 1, q = samp(R, sx + sm, sy);
+      if (q >= 0) { s += q; n++; }
+      q = samp(R, sx - sm, sy); if (q >= 0) { s += q; n++; }
+      q = samp(R, sx, sy + sm); if (q >= 0) { s += q; n++; }
+      q = samp(R, sx, sy - sm); if (q >= 0) { s += q; n++; }
+      v = s / n;
+    }
+    if (v > 0 && tau) v *= Math.exp(Gr[i] * te);
+    O[i] = v >= lim ? code(v) : 1;
+  }
+  return O;
 }
 export function snExtrapolate(R, has, f) {
-  const { U, V, Gr } = fineFields(f);
-  const samp = (A, x, y) => {
-    if (x < 0 || y < 0 || x > W - 1 || y > H - 1) return -1;
-    const x0 = Math.min(W - 2, x | 0), y0 = Math.min(H - 2, y | 0), fx = x - x0, fy = y - y0, o = y0 * W + x0;
-    return (A[o] * (1 - fx) + A[o + 1] * fx) * (1 - fy) + (A[o + W] * (1 - fx) + A[o + W + 1] * fx) * fy;
-  };
-  const out = [], T0 = 1200;
-  for (let k = 0; k < SN_N; k++) {
-    const tau = k * SN_STEP, te = T0 * (1 - Math.exp(-tau / T0)), sm = tau / 1200, lim = k ? 0.2 : 0.1, O = new Uint8Array(WH);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x, sx = x - U[i] * tau, sy = y - V[i] * tau;
-      let v = samp(R, sx, sy);
-      if (v < 0) { O[i] = 0; continue; }
-      if (sm >= 0.5) { let s = v, n = 1; for (const [a, b] of [[sm, 0], [-sm, 0], [0, sm], [0, -sm]]) { const q = samp(R, sx + a, sy + b); if (q >= 0) { s += q; n++; } } v = s / n; }
-      const hk = Math.round(sy) * W + Math.round(sx);
-      if (!has[hk]) { O[i] = 0; continue; }
-      if (v > 0 && tau) v *= Math.exp(Gr[i] * te);
-      O[i] = v >= lim ? code(v) : 1;
-    }
-    out.push(O);
-  }
+  const WB = wetBlocks(R, 4), out = [];
+  for (let k = 0; k < SN_N; k++) out.push(snShift(R, has, f, k * SN_STEP, k ? 0.2 : 0.1, WB));
   return out;
 }
 
@@ -253,24 +312,81 @@ export function snEnsemble(R, has, f, t0, N = 20) {
   let ms = 0, mn = 0;
   for (let i = 0; i < WH; i += 37) { ms += Math.hypot(U[i], V[i]); mn++; }
   ms = mn ? ms / mn : 0;
-  const NX = 6, NY = 4, cnt = Array.from({ length: SN_N }, () => new Uint8Array(WH));
-  const samp = (x, y) => {
-    if (x < 0 || y < 0 || x > W - 1 || y > H - 1) return -1;
-    const x0 = Math.min(W - 2, x | 0), y0 = Math.min(H - 2, y | 0), fx = x - x0, fy = y - y0, o = y0 * W + x0;
-    return (R[o] * (1 - fx) + R[o + 1] * fx) * (1 - fy) + (R[o + W] * (1 - fx) + R[o + W + 1] * fx) * fy;
-  };
+  /* Gleiche Rechnung und gleiches Ergebnis wie bis 23.12.2026, nur sparsamer (etwa ein Fünftel der Zeit): gerechnet wird in
+     Fächern von 8 x 8 Zellen. Kommt eine Variante auf ihrem Weg an keinem Regen vorbei, wird sie für das Fach übersprungen;
+     sonst entscheidet je Zeitschritt meist schon der größte oder kleinste Wert der Gegend, aus der das Fach seinen Regen
+     bekommt, ob es überall über oder überall unter 0,2 mm/h ist. Zelle für Zelle nur am Rand der Regengebiete. */
+  const NX = 6, NY = 4, cnt = Array.from({ length: SN_N }, () => new Uint8Array(WH)), VA = [], T0 = 1200, TE = new Float64Array(SN_N);
+  for (let k = 1; k < SN_N; k++) TE[k] = T0 * (1 - Math.exp((-k * SN_STEP) / T0));
   for (let m = 0; m < N; m++) {
     const th = Math.max(-0.4, Math.min(0.4, gauss() * 0.2)), sp = Math.max(0.6, Math.min(1.4, 1 + gauss() * 0.15)), gb = gauss() * (Math.log(1.35) / 3600);
     const cs = Math.cos(th) * sp, sn = Math.sin(th) * sp, NU = new Float32Array(NX * NY), NV = new Float32Array(NX * NY);
     for (let i = 0; i < NX * NY; i++) { NU[i] = gauss() * 0.2 * ms; NV[i] = gauss() * 0.2 * ms; }
-    const nb = (A, x, y) => { const fx = (x / (W - 1)) * (NX - 1), fy = (y / (H - 1)) * (NY - 1), x0 = Math.min(NX - 2, fx | 0), y0 = Math.min(NY - 2, fy | 0), a = fx - x0, b = fy - y0, o = y0 * NX + x0;
-      return (A[o] * (1 - a) + A[o + 1] * a) * (1 - b) + (A[o + NX] * (1 - a) + A[o + NX + 1] * a) * b; };
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x, u = U[i] * cs - V[i] * sn + nb(NU, x, y), v = U[i] * sn + V[i] * cs + nb(NV, x, y), g = Gr[i] + gb;
+    VA.push({ cs, sn, NU, NV, fm: TE.map((e) => Math.exp(gb * e)), nu: [Math.min(...NU), Math.max(...NU)], nv: [Math.min(...NV), Math.max(...NV)] });
+  }
+  /* größter und kleinster Wert je Fach von 4 x 4 Zellen (mit der nächsten Spalte und Zeile, die beim Ablesen mitzählen) */
+  const QB = 2, QW = ((W - 1) >> QB) + 1, QH = ((H - 1) >> QB) + 1, MX = new Float32Array(QW * QH), MN = new Float32Array(QW * QH);
+  for (let q = 0; q < QH; q++) for (let p = 0; p < QW; p++) {
+    let hi = 0, lo = 1e9;
+    for (let y = q << QB, ye = Math.min(H - 1, (q + 1) << QB); y <= ye; y++) for (let x = p << QB, xe = Math.min(W - 1, (p + 1) << QB); x <= xe; x++) { const v = R[y * W + x]; if (v > hi) hi = v; if (v < lo) lo = v; }
+    MX[q * QW + p] = hi; MN[q * QW + p] = lo;
+  }
+  /* wie viele Fächer mit Regen links oberhalb (Summentabelle), damit „gibt es im Rechteck Regen?“ mit vier Zahlen geht */
+  const SQ = new Int32Array((QW + 1) * (QH + 1));
+  for (let q = 0; q < QH; q++) for (let p = 0, z = 0; p < QW; p++) { z += MX[q * QW + p] > 0 ? 1 : 0; SQ[(q + 1) * (QW + 1) + p + 1] = SQ[q * (QW + 1) + p + 1] + z; }
+  const wetIn = (xa, ya, xb, yb) => {
+    if (xb < 0 || yb < 0 || xa > W - 1 || ya > H - 1) return false;
+    const a = Math.max(0, Math.floor(xa)) >> QB, b = (Math.min(W - 1, Math.ceil(xb)) >> QB) + 1, c = Math.max(0, Math.floor(ya)) >> QB, d = (Math.min(H - 1, Math.ceil(yb)) >> QB) + 1, S = QW + 1;
+    return SQ[d * S + b] - SQ[c * S + b] - SQ[d * S + a] + SQ[c * S + a] > 0;
+  };
+  const TB = 8, tE = (SN_N - 1) * SN_STEP, mm = (a, b, f) => (f >= 0 ? [a * f, b * f] : [b * f, a * f]);
+  const TU = new Float64Array(TB * TB), TV = new Float64Array(TB * TB), EG = new Float64Array(SN_N * TB * TB), ek = new Uint8Array(SN_N);
+  /* Lage jeder Spalte im Zufallsfeld (6 x 4 Stützstellen) */
+  const NA = new Float64Array(W), NO = new Uint8Array(W);
+  for (let x = 0; x < W; x++) { const fx = (x / (W - 1)) * (NX - 1); NO[x] = Math.min(NX - 2, fx | 0); NA[x] = fx - NO[x]; }
+  for (let ty = 0; ty < H; ty += TB) for (let tx = 0; tx < W; tx += TB) {
+    const xe = Math.min(W, tx + TB), ye = Math.min(H, ty + TB);
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9, g0 = 1e9, g1 = -1e9;
+    for (let y = ty; y < ye; y++) for (let x = tx, i = y * W + tx; x < xe; x++, i++) { const u = U[i], v = V[i], g = Gr[i]; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; if (g < g0) g0 = g; if (g > g1) g1 = g; }
+    ek.fill(0);
+    for (const q of VA) {
+      /* kommt diese Variante auf dem Weg zu diesem Fach überhaupt an Regen vorbei? (1 Zelle Spielraum) */
+      const a = mm(u0, u1, q.cs), b = mm(v0, v1, -q.sn), c = mm(u0, u1, q.sn), d = mm(v0, v1, q.cs);
+      if (!wetIn(tx - Math.max(0, a[1] + b[1] + q.nu[1]) * tE - 1, ty - Math.max(0, c[1] + d[1] + q.nv[1]) * tE - 1, xe - Math.min(0, a[0] + b[0] + q.nu[0]) * tE + 1, ye - Math.min(0, c[0] + d[0] + q.nv[0]) * tE + 1)) continue;
+      const A = q.NU, B = q.NV;
+      let ua = 1e9, ub = -1e9, va = 1e9, vb = -1e9;
+      for (let y = ty, z = 0; y < ye; y++) {
+        const fy = (y / (H - 1)) * (NY - 1), y0 = Math.min(NY - 2, fy | 0), h = fy - y0, h1 = 1 - h;
+        for (let x = tx, i = y * W + tx; x < xe; x++, i++, z++) {
+          const e = NA[x], e1 = 1 - e, o = y0 * NX + NO[x], Ui = U[i], Vi = V[i];
+          const u = Ui * q.cs - Vi * q.sn + ((A[o] * e1 + A[o + 1] * e) * h1 + (A[o + NX] * e1 + A[o + NX + 1] * e) * h);
+          const v = Ui * q.sn + Vi * q.cs + ((B[o] * e1 + B[o + 1] * e) * h1 + (B[o + NX] * e1 + B[o + NX + 1] * e) * h);
+          TU[z] = u; TV[z] = v;
+          if (u < ua) ua = u; if (u > ub) ub = u; if (v < va) va = v; if (v > vb) vb = v;
+        }
+      }
       for (let k = 1; k < SN_N; k++) {
-        const tau = k * SN_STEP, val = samp(x - u * tau, y - v * tau);
-        if (val <= 0) continue;
-        if (val * Math.exp(g * 1200 * (1 - Math.exp(-tau / 1200))) >= 0.2) cnt[k][i]++;
+        const tau = k * SN_STEP, xl = tx - ub * tau, xh = xe - 1 - ua * tau, yl = ty - vb * tau, yh = ye - 1 - va * tau;
+        if (xh < 0 || yh < 0 || xl > W - 1 || yl > H - 1) break;
+        const fm = q.fm[k], K = cnt[k], eh = Math.exp(g1 * TE[k]) * fm, el = Math.exp(g0 * TE[k]) * fm;
+        /* ganze Gegend auf einmal: überall zu wenig (weiter) oder überall genug (alle Zellen zählen)? */
+        const p0 = xl > 0 ? xl >> QB : 0, p1 = xh < W - 1 ? xh >> QB : QW - 1, q0 = yl > 0 ? yl >> QB : 0, q1 = yh < H - 1 ? yh >> QB : QH - 1;
+        let hi = 0, lo = xl >= 0 && yl >= 0 && xh <= W - 1 && yh <= H - 1 ? 1e9 : 0;
+        for (let r = q0; r <= q1; r++) for (let p = p0, w = r * QW + p0; p <= p1; p++, w++) { if (MX[w] > hi) hi = MX[w]; if (MN[w] < lo) lo = MN[w]; }
+        if (hi * eh < 0.199999) continue;
+        if (lo * el > 0.200001) { for (let y = ty; y < ye; y++) for (let x = tx, i = y * W + tx; x < xe; x++, i++) K[i]++; continue; }
+        const E = k * TB * TB;
+        if (!ek[k]) { ek[k] = 1; for (let y = ty, z = E; y < ye; y++) for (let x = tx, i = y * W + tx; x < xe; x++, i++, z++) EG[z] = Math.exp(Gr[i] * TE[k]); }
+        for (let y = ty, z = 0; y < ye; y++) for (let x = tx, i = y * W + tx; x < xe; x++, i++, z++) {
+          const xs = x - TU[z] * tau, ys = y - TV[z] * tau;
+          if (!(xs >= 0 && ys >= 0 && xs <= W - 1 && ys <= H - 1)) continue;
+          const xi = xs | 0, yi = ys | 0, w = (yi >> QB) * QW + (xi >> QB), e = EG[E + z] * fm;
+          if (MX[w] * e < 0.199999) continue;
+          if (MN[w] * e > 0.200001) { K[i]++; continue; }
+          const cx = xi > W - 2 ? W - 2 : xi, cy = yi > H - 2 ? H - 2 : yi, gx = xs - cx, gy = ys - cy, c = cy * W + cx;
+          const val = (R[c] * (1 - gx) + R[c + 1] * gx) * (1 - gy) + (R[c + W] * (1 - gx) + R[c + W + 1] * gx) * gy;
+          if (val > 0 && val * EG[E + z] * fm >= 0.2) K[i]++;
+        }
       }
     }
   }
@@ -484,24 +600,6 @@ export function mvPick(sk, cls) {
   for (const m of MV.slice(1)) { const e = t[m.k]; if (e && e.n >= 20 && e.s > bs) { bs = e.s; best = m; } }
   return best;
 }
-/* ein Bild weiterschieben (wie snExtrapolate, nur ein Vorlauf), für die Bewertung der Feinheiten */
-function snOne(R, has, f, tau) {
-  const { U, V, Gr } = fineFields(f), O = new Uint8Array(WH), T0 = 1200, te = T0 * (1 - Math.exp(-tau / T0)), sm = tau / 1200;
-  const samp = (x, y) => { if (x < 0 || y < 0 || x > W - 1 || y > H - 1) return -1; const x0 = Math.min(W - 2, x | 0), y0 = Math.min(H - 2, y | 0), fx = x - x0, fy = y - y0, o = y0 * W + x0; return (R[o] * (1 - fx) + R[o + 1] * fx) * (1 - fy) + (R[o + W] * (1 - fx) + R[o + W + 1] * fx) * fy; };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, sx = x - U[i] * tau, sy = y - V[i] * tau;
-    let v = samp(sx, sy);
-    if (v < 0) continue;
-    if (sm >= 0.5) { let s = v, n = 1; for (const [a, b] of [[sm, 0], [-sm, 0], [0, sm], [0, -sm]]) { const q = samp(sx + a, sy + b); if (q >= 0) { s += q; n++; } } v = s / n; }
-    const hk = Math.round(sy) * W + Math.round(sx);
-    if (!has[hk]) continue;
-    if (v > 0) v *= Math.exp(Gr[i] * te);
-    O[i] = v >= 0.2 ? code(v) : 1;
-  }
-  return O;
-}
-
-/* ein Durchgang: neues Messbild beim Europa-Radar? Dann rechnen und ablegen */
 export async function snRun(env, h) {
   const kv = env.GM;
   if (!kv) return;
@@ -561,7 +659,8 @@ export async function snRun(env, h) {
      nicht sinnvoll: in kleineren Blöcken steckt zu wenig Regen, um die Zugrichtung zu erkennen (Test vom 8.12.2026:
      35 km war schon schlechter als 52 km, bei Schnee). */
   const cls = ix.st && ix.st.ltg > 0 ? "c" : "s", pick = mvPick(JSON.parse((await kv.get("sk:v")) || "null"), cls), MVB = {};
-  for (const m of MV) { try { MVB[m.k] = snMotion(a.R, b.R, dt, m.BS, m.ST); } catch (e) {} }
+  const pre = snCoarse(a.R, b.R);
+  for (const m of MV) { try { MVB[m.k] = snMotion(a.R, b.R, dt, m.BS, m.ST, pre); } catch (e) {} }
   let blocks = MVB[pick.k] || snMotion(a.R, b.R, dt);
   st.mv = pick.k; st.cls = cls;
   try { await kv.put("sn:mvv:" + t0, JSON.stringify({ c: cls, v: Object.fromEntries(Object.entries(MVB).map(([k, B]) => [k, B.map((q) => [q.x, q.y, +q.u.toFixed(6), +q.v.toFixed(6), +q.g.toExponential(3)])])) }), { expirationTtl: 3 * 3600 }); } catch (e) {}
@@ -729,11 +828,12 @@ export async function skRun(env, ref, d, ncBytes) {
         if (!u) continue;
         const R0 = new Float32Array(WH), V0 = u.V[0];
         for (let i = 0; i < WH; i++) R0[i] = V0[i] >= 2 ? DEC[V0[i]] : 0;
+        const WB0 = wetBlocks(R0, 4);
         const tab = (sk.mv[mvv.c] = sk.mv[mvv.c] || {});
         for (const m of MV) {
           const B = mvv.v[m.k];
           if (!B) continue;
-          const F = snOne(R0, u.has, snField(B.map((q) => ({ x: q[0], y: q[1], u: q[2], v: q[3], g: q[4] })), m.SIG), ref - t0);
+          const F = snShift(R0, u.has, snField(B.map((q) => ({ x: q[0], y: q[1], u: q[2], v: q[3], g: q[4] })), m.SIG), ref - t0, 0.2, WB0);
           const f1 = fss(F, T, has, THR), f2 = fss(F, T, has, THR1);
           if (f1 == null) continue;
           const x = f2 == null ? f1 : (f1 + f2) / 2, e = tab[m.k] || (tab[m.k] = { s: 0.5, n: 0 }), a = Math.max(0.02, 1 / (e.n + 1));
