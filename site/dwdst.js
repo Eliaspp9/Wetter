@@ -70,9 +70,9 @@ export async function dwdRows(h, st, start, end) {
   }
   return out;
 }
-/* Temperatur jetzt an den n nächsten Stationen, die gerade melden: [{id, n, la, lo, h, d, T, t}] */
-export async function dwdNow(h, kv, la, lo, n) {
-  const L = (await dwdFresh(h, kv, la, lo)).filter((x) => x.d <= 50).slice(0, n);
+/* Temperatur jetzt an den n nächsten Stationen bis max km, die gerade melden: [{id, n, la, lo, h, d, T, t}] */
+export async function dwdNow(h, kv, la, lo, n, max) {
+  const L = (await dwdFresh(h, kv, la, lo)).filter((x) => x.d < max).slice(0, n);
   const A = await Promise.all(L.map(async (x) => {
     try {
       const r = await h.tfetch(BS + "current_weather?dwd_station_id=" + x.id, 8000), w = r.ok ? (await r.json()).weather : null;

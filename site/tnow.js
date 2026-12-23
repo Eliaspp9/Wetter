@@ -37,10 +37,11 @@ async function compute(la, lo, kv, h) {
     if (d > 50) continue;
     st.push({ id, n, la: sla, lo: slo, T, t, src, h: sh, d });
   }
-  /* Deutschland: die DWD-Stationen dazu (sie sind nicht in der Sammlung; bis 23.12.2026 zählten dort nur Flughäfen, in Berlin
-     z. B. ein einziger, 18 km weg) */
-  if (inDE(la, lo) && st.filter((x) => x.d <= 25).length < 6) {
-    try { for (const x of await dwdNow(h, kv, la, lo, 7)) if (now / 1000 - x.t <= 45 * 60 && !st.some((y) => km(x.la, x.lo, y.la, y.lo) < 1.5 && now / 1000 - y.t <= 1800)) st.push(Object.assign({ src: "DWD" }, x)); } catch (e) { console.warn("Temperatur jetzt, DWD", e && e.message); }
+  st.sort((a, b) => a.d - b.d);
+  /* Deutschland: die DWD-Stationen dazu, die zu den 8 nächsten gehören (sie sind nicht in der Sammlung; bis 23.12.2026 zählten
+     dort nur Flughäfen, in Berlin z. B. ein einziger, 18 km weg) */
+  if (inDE(la, lo)) {
+    try { for (const x of await dwdNow(h, kv, la, lo, 7, st.length >= 8 ? st[7].d : 50)) if (now / 1000 - x.t <= 45 * 60 && !st.some((y) => km(x.la, x.lo, y.la, y.lo) < 1.5 && now / 1000 - y.t <= 1800)) st.push(Object.assign({ src: "DWD" }, x)); } catch (e) { console.warn("Temperatur jetzt, DWD", e && e.message); }
   }
   st.sort((a, b) => a.d - b.d);
   const S = [];
@@ -74,8 +75,9 @@ async function compute(la, lo, kv, h) {
     try { r = await h.tfetch("https://api.open-meteo.com/v1/forecast?latitude=" + pts.map((p) => p.la.toFixed(4)).join(",") + "&longitude=" + pts.map((p) => p.lo.toFixed(4)).join(",") + "&elevation=" + pts.map((p) => (p.h == null ? "nan" : Math.round(p.h))).join(",") + "&minutely_15=temperature_2m&past_minutely_15=4&forecast_minutely_15=4&timezone=GMT", 15000); } catch (e) { r = null; }
     if (r && r.ok) {
       const jj = await r.json(), A = Array.isArray(jj) ? jj : [jj];
-      const v = A.map((x) => {
-        const m = x && x.minutely_15;
+      /* an den Stationen der Wert zur Zeit der Messung (bis 45 Minuten alt), am Ort der von jetzt */
+      const v = A.map((x, i) => {
+        const m = x && x.minutely_15, now = i ? st[i - 1].t * 1000 : Date.now();
         if (!m) return null;
         const ts = m.time.map((t) => Date.parse(t + ":00Z")), d = m.temperature_2m;
         let k = 0;
@@ -91,15 +93,21 @@ async function compute(la, lo, kv, h) {
      dazu nur ein Teil dessen, was INCA bzw. das Modell am Ort anders sieht als an den Stationen (z. B. kalte Senke).
      Nahe Station (unter 5 km): 30 % davon, je weiter die nächste Station, desto mehr (ab 35 km ganz).
      Grund: Am 3.12.2026 früh zeigte INCA am Ort −9,6 °C, die Stationen rundherum aber −6 bis −8 °C. */
-  let sw = 0, sT = 0, sI = 0, n = 0, dmin = 99;
+  let sw = 0, sT = 0, sI = 0, sD = 0, n = 0, dmin = 99;
   st.forEach((x, i) => {
     if (bs[i] == null) return;
     const dh = he != null ? Math.abs(x.h - he) : 0, w = 1 / Math.pow(x.d + 5, 2) * Math.exp(-Math.pow(dh / 250, 2));
     const lap = he != null ? Math.max(-1.5, Math.min(1.5, 0.0065 * (x.h - he))) : 0;
-    sw += w; sT += w * (x.T + lap); sI += w * bs[i]; n++; dmin = Math.min(dmin, x.d);
+    sw += w; sT += w * (x.T + lap); sI += w * bs[i]; sD += w * (x.T - bs[i]); n++; dmin = Math.min(dmin, x.d);
   });
   let T = base, bias = 0;
-  if (sw) {
+  if (sw && src === "Open-Meteo") {
+    /* außerhalb Österreichs (kein INCA): das Modell am Ort plus das, was es an den Stationen gerade danebenliegt; sind sie weit weg,
+       nur ein Teil davon. Das Mittel der Stationen (unten) passt dort schlechter, sie liegen oft weit auseinander. Geprüft am
+       23.12.2026, jede Station aus den anderen berechnet: 167 Orte in der Schweiz, Slowenien, Dänemark, Schweden, Finnland und
+       Polen über 3 Tage 0,54 statt 0,70 °C daneben, Deutschland (92 Stationen) 0,25 statt 0,49, USA 0,74 statt 0,92 */
+    bias = Math.max(-6, Math.min(6, sD / (sw + 1 / 900))); T = base + bias;
+  } else if (sw) {
     const Tst = sT / sw, A = Math.max(-4, Math.min(4, base - sI / sw)), f = 0.3 + 0.7 * Math.max(0, Math.min(1, (dmin - 5) / 30));
     T = Tst + f * A; bias = T - base;
   }

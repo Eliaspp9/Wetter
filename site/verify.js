@@ -14,8 +14,8 @@
       7 Orten in Oberösterreich, deren eigene Station nicht verwendet wurde (nächste andere 10 bis 31 km weg): die Vorhersage an
       diese eine Station anzugleichen machte sie schlechter als gar nicht (1 bis 2 Stunden voraus 0,70 statt 0,62 °C daneben).
       Mit der Temperatur aus allen Stationen rundherum (site/tnow.js, dieselbe wie oben in der App) wird es besser: 0,52 °C.
-      Also: Station am Ort und frisch → ihr Wert, sonst der aus tnow.js (q: Anteil, zu dem angeglichen wird). Eigener typischer
-      Fehler und Wind nur im Anteil c.
+      Also: Station am Ort und frisch → ihr Wert, sonst der aus tnow.js; fehlt der, die Station weiter weg nur im Anteil q.
+      Eigener typischer Fehler und Wind nur im Anteil c.
       Seit 23.12.2026 zieht die App davon nur die Hälfte ab und nur bis 30 Stunden voraus: die neue Mischung passt sich selbst
       schon an die letzten 2 Tage an (geprüft an 30 Stationen, 3 Wochen: ganz abgezogen wird es am nächsten Tag schlechter,
       1,40 statt 1,30 °C; halb am besten). Dazu ae: wie weit die eigene Vorhersage je Vorlauf wirklich danebenlag (°C, mit der
@@ -111,9 +111,6 @@ async function stationSeries(h, kv, la, lo, el) {
 }
 
 const pk = (la, lo) => la.toFixed(2) + ":" + lo.toFixed(2);
-/* wie viel der Angleichung gilt, wenn die Temperatur aus n Stationen rundherum kommt (aus einer allein nur ein Teil: was das
-   Modell dort gerade danebenliegt, gilt am Ort nur zur Hälfte) */
-const qOf = (n) => (n >= 3 ? 1 : n === 2 ? 0.7 : 0.5);
 
 export async function bfNow(la, lo, h, kv) {
   const ck = "now:" + pk(la, lo);
@@ -137,9 +134,9 @@ export async function bfNow(la, lo, h, kv) {
       const ae = BK.map(() => 0);
       for (const s of V) s.T.forEach((v, i) => { const u = s.h0 + i * 3600, o = S.pts.get(u); if (v == null || o == null || u > now) return; const b = bucket(i); if (b < 0) return; ae[b] += Math.abs(v - o - (i < 30 ? bp[b * 2 + part(u)] / 2 : 0)); });
       out = { ok: 1, ae: ae.map((x, b) => (sn[b] >= 12 ? Math.round((x / sn[b]) * 100) / 100 : null)), st: { n: S.st.n, d: Math.round(S.st.d * 10) / 10, h: S.st.h, src: S.st.src }, el, T: Math.round(S.last.T * 10) / 10, t: S.last.t, b: bias, nb: sn, bk: BK, bp, tz, c: Math.round(c * 100) / 100 };
-      const old = now - S.last.t > 2700, o = c < 0.5 || old ? await around() : null;
-      if (o && (o.n >= 3 || old)) { out.T = Math.round(o.T * 10) / 10; out.t = o.at; out.tn = o.n; out.q = qOf(o.n); }
-      else out.q = c < 0.5 ? Math.round(c * 100) / 100 : 1;
+      const o = c < 0.5 || now - S.last.t > 2700 ? await around() : null;
+      if (o) { out.T = Math.round(o.T * 10) / 10; out.t = o.at; out.tn = o.n; }
+      out.q = o || c >= 0.5 ? 1 : Math.round(c * 100) / 100;
       /* Luftfeuchte und Wind an derselben Station (für die Jetzt-Korrektur in der App), wenn gemessen */
       if (S.last.RH != null && S.last.RH > 0 && S.last.RH <= 100) out.RH = Math.round(S.last.RH);
       if (S.last.W != null && S.last.W >= 0 && S.last.W < 200) out.W = Math.round(S.last.W * 10) / 10;
@@ -147,7 +144,7 @@ export async function bfNow(la, lo, h, kv) {
     } else {
       /* keine Station in ähnlicher Höhe: wenigstens die Temperatur aus den Stationen rundherum */
       const o = await around();
-      if (o) out = { ok: 1, st: null, el, T: Math.round(o.T * 10) / 10, t: o.at, tn: o.n, b: [0, 0, 0, 0], nb: [0, 0, 0, 0], bk: BK, bp: [0, 0, 0, 0, 0, 0, 0, 0], ae: [null, null, null, null], c: 0, q: qOf(o.n) };
+      if (o) out = { ok: 1, st: null, el, T: Math.round(o.T * 10) / 10, t: o.at, tn: o.n, b: [0, 0, 0, 0], nb: [0, 0, 0, 0], bk: BK, bp: [0, 0, 0, 0, 0, 0, 0, 0], ae: [null, null, null, null], c: 0, q: 1 };
     }
   }
   const txt = JSON.stringify(out);
