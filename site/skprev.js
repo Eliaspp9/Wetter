@@ -132,14 +132,15 @@ async function fromDE(h, C, start, end) {
 export async function skPrev(h, kv, la, lo, el, models) {
   const ck = "skp5:" + la.toFixed(2) + ":" + lo.toFixed(2);
   if (kv) { const c = await kv.get(ck); if (c) { const o = JSON.parse(c); return o && o.m ? o : null; } }
-  let out = null;
+  let out = null, fail = false;
   try {
     const S = await stations(h, kv, la, lo, el);
     const M = models.filter((m) => m !== "geosphere_1km" && m !== "best_match");
     if (S.length && M.length) {
       const r = await h.tfetch("https://previous-runs-api.open-meteo.com/v1/forecast?latitude=" + S.map((o) => o.la.toFixed(4)).join(",") + "&longitude=" + S.map((o) => o.lo.toFixed(4)).join(",") + "&elevation=" + S.map((o) => Math.round(o.h)).join(",") +
         "&hourly=temperature_2m_previous_day1,sunshine_duration_previous_day1,wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1&past_days=" + DAYS + "&forecast_days=1&timezone=auto&models=" + M.join(","), 30000);
-      if (r.ok) {
+      if (!r.ok) throw new Error("previous-runs " + r.status);
+      {
         let A = await r.json();
         if (!Array.isArray(A)) A = [A];
         /* Entfernung je Station, 100 m Höhenunterschied zählen wie 2,5 km. Mehrere Stationen: Gewicht nach der Entfernung (die
@@ -223,7 +224,8 @@ export async function skPrev(h, kv, la, lo, el, models) {
         if (Object.keys(res).length >= 2 || sf != null || Object.keys(wm).length >= 2 || Object.keys(rh).length >= 2) out = { m: res, st: S.map((o) => o.n), sf, ts, w: wm, g: gm, r: rh, d: Math.round(dmin * 10) / 10 };
       }
     }
-  } catch (e) { console.error("skPrev", e && e.message); }
-  if (kv) await kv.put(ck, JSON.stringify(out || { none: 1 }), { expirationTtl: out ? 12 * 3600 : 3 * 3600 });
+  } catch (e) { fail = true; console.error("skPrev", e && e.message); }
+  /* Abfrage gescheitert (nicht: keine Station in der Nähe): nach 10 Minuten wieder versuchen */
+  if (kv) await kv.put(ck, JSON.stringify(out || { none: 1 }), { expirationTtl: out ? 12 * 3600 : fail ? 600 : 3 * 3600 });
   return out;
 }
