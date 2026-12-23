@@ -153,7 +153,7 @@ export async function skPrev(h, kv, la, lo, el, models) {
         const now = Date.now() / 1000, acc = {}, sun = {}, wnd = {}, gst = {}, rain = {};
         const col = (H, n, m) => H[M.length === 1 ? n : n + "_" + m];
         S.forEach((o, si) => {
-          const H = A[si] && A[si].hourly, off = (A[si] && +A[si].utc_offset_seconds) || 0;
+          const H = A[si] && A[si].hourly, off = Math.trunc(((A[si] && +A[si].utc_offset_seconds) || 0) / 3600) * 3600; /* halbe Stunden (z. B. Indien): siehe ki.js */
           if (!H || !H.time) return;
           H.time.forEach((t, i) => {
             const u = Date.parse(t + "Z") / 1000 - off, ob = o.ob.get(u);

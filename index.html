@@ -1775,12 +1775,15 @@ function honest(j){
    Geprüft am 6.12.2026 an den gemerkten Vorhersagen für Nöstlbach und Ried gegen je 6 Stationen in der Nähe: die nächsten
    5 Stunden im Mittel 0,76 statt 0,91 °C (Nöstlbach) bzw. 0,61 statt 0,68 °C (Ried) daneben, 6 bis 17 Stunden 1,03 statt
    1,09 bzw. 0,86 statt 0,91 °C (früher klang er schon nach etwa 3 Stunden zur Hälfte ab und endete nach 12 Stunden). */
+/* Zeitzonen mit halben Stunden (Indien, Iran, Nepal …): Open-Meteo gibt die Werte der vollen Stunde (UTC) aus und rundet den
+   Unterschied zur Null hin. hOff: Unterschied (s), mit dem time[i] den wirklichen Zeitpunkt des Werts ergibt */
+const hOff=j=>Math.trunc((+j.utc_offset_seconds||0)/3600)*3600;
 function vfI0(j){const H=j.hourly,c=j.current;if(!H||!H.time||!c||!c.time)return -1;return H.time.indexOf(String(c.time).slice(0,13)+":00")}
 function vfSend(j){
  if(!BF_ON)return;const H=j.hourly,i0=vfI0(j);if(i0<0||!H.temperature_2m)return;
  const k="wetter-vf|"+(+place.lat).toFixed(2)+","+(+place.lon).toFixed(2);
  try{if(Date.now()-(+localStorage.getItem(k)||0)<3*3600000)return}catch(e){}
- const h0=Math.round((Date.parse(H.time[i0]+":00Z")-(+j.utc_offset_seconds||0)*1000)/1000),T=H.temperature_2m.slice(i0,i0+48).map(v=>v==null?"":v);
+ const h0=Math.round(Date.parse(H.time[i0]+":00Z")/1000-hOff(j)),T=H.temperature_2m.slice(i0,i0+48).map(v=>v==null?"":v);
  if(!isFinite(h0)||T.length<12)return;
  fetch(location.origin+"/bf/vf?la="+(+place.lat).toFixed(3)+"&lo="+(+place.lon).toFixed(3)+"&h0="+h0+"&T="+T.join(","),{credentials:"same-origin"}).then(r=>r.ok&&r.json()).then(o=>{if(o&&o.ok)try{localStorage.setItem(k,String(Date.now()))}catch(e){}}).catch(()=>{});
 }
@@ -1796,7 +1799,7 @@ function nowFix(j,nw){
  const age=Date.now()/1000-(+nw.t||0);
  /* Vorhersage zur Zeit der Messung (nicht „jetzt“): so darf die Messung auch bis 3 Stunden alt sein (der DWD liefert über
     Bright Sky oft erst nach gut 1,5 Stunden) */
- const tI0=Date.parse(H.time[i0]+":00Z")/1000-(+j.utc_offset_seconds||0),atO=(A,t)=>{if(!A)return null;const x=i0+((t||+nw.t||0)-tI0)/3600,a=Math.floor(x),f=x-a;if(a<0||A[a]==null)return null;return A[a]+((A[a+1]!=null?A[a+1]:A[a])-A[a])*f};
+ const tI0=Date.parse(H.time[i0]+":00Z")/1000-hOff(j),atO=(A,t)=>{if(!A)return null;const x=i0+((t||+nw.t||0)-tI0)/3600,a=Math.floor(x),f=x-a;if(a<0||A[a]==null)return null;return A[a]+((A[a+1]!=null?A[a+1]:A[a])-A[a])*f};
  if(nw.T!=null&&age>=0&&age<=10800&&T[i0]!=null&&atO(T)!=null){
   const f0=atO(T);
   /* q: Anteil, wenn die Messung nur von einer Station weiter weg kommt */
@@ -1896,7 +1899,7 @@ async function bfGet(ep,ms,ttl,m){
 const PPZ=-1.1,ppWet=j=>j&&j.ppEns?33:60,ppFit=(v,z)=>{const p=Math.max(.01,Math.min(.99,v/100));return Math.round(100/(1+(1-p)/p*Math.exp(-z)))};
 function bfProb(j,pp,ki){
  const H=j&&j.hourly,D=j&&j.daily;if(!H||!H.time||!pp||!Array.isArray(pp.p))return;
- const off=+j.utc_offset_seconds||0,P=H.precipitation_probability||(H.precipitation_probability=H.time.map(()=>null)),got={};
+ const off=hOff(j),P=H.precipitation_probability||(H.precipitation_probability=H.time.map(()=>null)),got={};
  const z=ki&&ki.rh!=null?Math.max(-4,Math.min(3,+ki.rh)):PPZ,by=new Map(((ki&&ki.days)||[]).map(x=>[x.d,x.pw]));
  let n=0;
  H.time.forEach((t,i)=>{const k=Math.round((Date.parse(t+":00Z")/1000-off-pp.t0)/3600),v=pp.p[k];if(k>=0&&v!=null){const c=P[i]=ppFit(v,z),d=t.slice(0,10),o=got[d]||(got[d]={n:0,r:0,c:0});n++;o.n++;o.r=Math.max(o.r,v);o.c=Math.max(o.c,c)}});

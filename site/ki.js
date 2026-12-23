@@ -165,9 +165,12 @@ export async function kiLearn(h, kv, st, quick) {
     get(vT.concat(vP, vS), D, 40000),
     quick ? null : get(vT.concat(vS), E, 110000).catch(() => get(vT.concat(vS), E, 110000)).catch((e) => { console.warn("KI lernen, Ensembles", e && e.message); return null; }),
     kv ? kv.get(w3Key(st)).then((x) => JSON.parse(x || "null")).catch(() => null) : null]);
-  const H = J.hourly || {}, T = H.time || [], off = +J.utc_offset_seconds || 0, now = Date.now() / 1000;
+  /* Indien, Iran, Nepal, Neufundland und andere haben Zeitzonen mit halben Stunden. Open-Meteo gibt dort die Werte der vollen Stunde
+     (UTC) aus und rundet den Unterschied zur Null hin (nachgeprüft am 23.12.2026: 5,5 h wie 5, −3,5 wie −3). Ohne das passte dort
+     keine Messung zu einer Vorhersage, und es wurde nichts gelernt. */
+  const H = J.hourly || {}, T = H.time || [], off = Math.trunc((+J.utc_offset_seconds || 0) / 3600) * 3600, now = Date.now() / 1000;
   const U = T.map((t) => Date.parse(t + "Z") / 1000 - off), day = T.map((t) => t.slice(0, 10)), hh = T.map((t) => +t.slice(11, 13));
-  const today = new Date((now + off) * 1000).toISOString().slice(0, 10);
+  const today = new Date((now + (+J.utc_offset_seconds || 0)) * 1000).toISOString().slice(0, 10);
   /* Messung: Temperatur zur vollen Stunde; Höchst- und Tiefstwert, Regen und Sonne je Ortstag (vollständig: mindestens 90 %) */
   const OT = new Map(), OD = new Map(), OH = new Map();
   for (const p of ob.pts) {
