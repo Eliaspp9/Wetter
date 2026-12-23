@@ -96,6 +96,15 @@ async function ensDaily(h, la, lo) {
   }
   return E;
 }
+/* Diese eine Abfrage zählt bei Open-Meteo wie 73 (siehe site/omk.js). Neue Läufe gibt es alle 6 bis 12 Stunden: je Ort 8 Stunden
+   merken (gebraucht für die Spanne ± ab übermorgen und die Regenwahrscheinlichkeit ab Tag 8, beides nach Datum abgelesen) */
+async function ensMem(h, kv, la, lo) {
+  const k = "kie:" + la.toFixed(2) + ":" + lo.toFixed(2);
+  if (kv) { const c = await kv.get(k); if (c) return JSON.parse(c); }
+  const E = await ensDaily(h, la, lo);
+  if (kv && Object.keys(E).length >= 3) await kv.put(k, JSON.stringify(E), { expirationTtl: 8 * 3600 });
+  return E;
+}
 const OM = "https://api.open-meteo.com/v1/forecast", OE = "https://ensemble-api.open-meteo.com/v1/ensemble", PR = "https://previous-runs-api.open-meteo.com/v1/forecast";
 const km = (a, b, c, d) => { const r = Math.PI / 180; return 6371 * Math.hypot((d - b) * r * Math.cos(((a + c) / 2) * r), (c - a) * r); };
 const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
@@ -409,7 +418,7 @@ export async function bfKI(la, lo, h, kv, neu) {
   const eu = isEU(la, lo), D = pickM(DET, eu), E = pickM(ENM, eu).filter((x) => x[0] !== WN3 || (L && L.S[WN3])), nm = {};
   for (const x of D.concat(E)) nm[x[0]] = x[1];
   const at = "latitude=" + la + "&longitude=" + lo + "&forecast_days=16&timezone=auto";
-  const memP = ensDaily(h, la, lo).catch((e) => { console.error("Ensembles", e && e.message); return null; });
+  const memP = ensMem(h, kv, la, lo).catch((e) => { console.error("Ensembles", e && e.message); return null; });
   const enP = h.tfetch(OE + "?" + at + "&hourly=temperature_2m,sunshine_duration&models=" + E.map((x) => x[0]).join(","), 25000).then((r) => { if (!r.ok) throw new Error("" + r.status); return r.json(); }).catch((e) => { console.error("Ensemble-Mittel", e && e.message); return null; });
   const r = await h.tfetch(OM + "?" + at + "&hourly=temperature_2m,precipitation,snowfall,sunshine_duration&daily=weather_code,daylight_duration&models=" + D.map((x) => x[0]).join(","), 25000);
   if (!r.ok) throw new Error("forecast " + r.status);

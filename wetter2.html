@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-JLpDZf1gLJkPQJk2Y1euC2/ET4FrBT8xQqxGJk2lMIk=' 'sha256-9EvPGKA6DmRJRfzuPVY/GnFZHwLYLrHUW/F8RGDRY18=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-31WPW2Sox80AcgQZGK0jE/lOg3N/zLVehxa93X+lpMs=' 'sha256-PBzCJB3xP2sGzJTSpW0lPvmYlWE8dWN1K9G5iZH4us4=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -58,7 +58,7 @@ if(window.__redir)location.replace(location.pathname.replace(/wetter2\.html$/i,"
      },go=function(){
       if(pre[e[0]]!==it||it.p)return;          /* die App hat inzwischen selbst gefragt */
       it.t=Date.now();
-      if(B&&!e[1]&&!e[2])it.p=B.then(function(mp){var x=mp&&mp[e[0]];if(x&&x.s===200&&typeof x.b==="string")return new Response(x.b,{status:200,headers:{"Content-Type":x.ct||"application/json"}});return one()});
+      if(B&&!e[1]&&!e[2])it.p=B.then(function(mp){var x=mp&&mp[e[0]];if(x&&x.s===200&&typeof x.b==="string")return new Response(x.b,{status:200,headers:{"Content-Type":x.ct||"application/json","X-Alter":String(x.a||0)}});return one()});
       else it.p=one();
       it.p.catch(function(){});
      };
@@ -1394,11 +1394,13 @@ function tfetch(u,o,ms){
  setTimeout(()=>c.abort(),ms||25000);
  return net(u,Object.assign({},o||{},{signal:c.signal}));
 }
-/* JSON holen, mit Zeitlimit bis die ganze Antwort gelesen ist */
+/* JSON holen, mit Zeitlimit bis die ganze Antwort gelesen ist. OMA: wie alt die Antwort des eigenen Servers ist (Sekunden, nur
+   Open-Meteo): die große Vorhersage gibt er sofort aus dem Speicher und holt im Hintergrund schon die neue (siehe loadWeather) */
+const OMA=new Map();
 async function getJ(u,ms){
  const c=typeof AbortController!=="undefined"?new AbortController():null;let to=0;
  const lim=new Promise((_,no)=>{to=setTimeout(()=>{try{if(c)c.abort()}catch(e){}const e=new Error("Zeitüberschreitung");e.name="AbortError";no(e)},ms||25000)});
- try{return await Promise.race([net(u,c?{signal:c.signal}:undefined).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),lim])}
+ try{return await Promise.race([net(u,c?{signal:c.signal}:undefined).then(r=>{if(!r.ok)throw new Error(r.status);const a=+r.headers.get("X-Alter")||0;if(a>0)OMA.set(u,a);else OMA.delete(u);return r.json()}),lim])}
  finally{clearTimeout(to)}
 }
 /* wie getJ, aber die Antwort wird gemerkt (ttl in ms), auch über einen Neustart der App: für Daten, die sich selten
@@ -1559,7 +1561,7 @@ let map,marker,mode="rv",frames=[],layers=[],idx=0,timer=null,host="",pastCount=
 
 /* ============ Wetter laden und anzeigen ============ */
 /* auto=true: automatische Aktualisierung am selben Ort. Schnelle Daten alle 5 Minuten, aufwendige (Modelle, Trend, Rückblick, Luft, Niederschlagsart) alle 30 Minuten. */
-let wSeq=0,lastSlow=0,omNext=0;
+let wSeq=0,lastSlow=0,omNext=0,omRe=0;
 const SLOW_MS=1800000,DUE={};
 /* true, wenn seit dem letzten Mal genug Zeit vergangen ist (und merkt sich den nächsten Zeitpunkt) */
 function due(k,ms){const n=Date.now();if(n<(DUE[k]||0))return false;DUE[k]=n+ms;return true}
@@ -2022,7 +2024,7 @@ async function loadWeather(auto){
   const hr="temperature_2m,precipitation_probability,weather_code,precipitation,wind_speed_10m,wind_gusts_10m,snowfall,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,sunshine_duration,relative_humidity_2m,apparent_temperature";
   const dl="weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset,sunshine_duration,daylight_duration";
   const full="&current="+cur+",is_day,cloud_cover,wind_gusts_10m&hourly="+hr+",is_day&daily="+dl+",uv_index_max";
-  let j;
+  let j,alt=0;
   /* Heute und morgen das genaueste Modell vor Ort (Tabelle LOK, je Land), danach ECMWF IFS (9 km). Was beide nicht rechnen
      (UV-Index), kommt aus dem Standardmodell von Open-Meteo. Klappt das nicht, nur ECMWF, dann nur Open-Meteo. */
   /* erst das Land des Orts klären (höchstens 3 Sekunden), sonst käme beim ersten Laden nur ECMWF */
@@ -2040,8 +2042,8 @@ async function loadWeather(auto){
   const gsP=usedCC==="AT"||gs1In()?gs1Get().catch(()=>null):Promise.resolve(null);
   let sk=null,pp=null;
   try{
-   const raw=await getJ(base+full+"&models="+(ruc?[RUC]:[]).concat(lok,GLB,["ecmwf_ifs","best_match"]).join(","));
-   wDl=Date.now()+1000;
+   const u0=base+full+"&models="+(ruc?[RUC]:[]).concat(lok,GLB,["ecmwf_ifs","best_match"]).join(","),raw=await getJ(u0);
+   wDl=Date.now()+1000;alt=OMA.get(u0)||0;
    let gs=null;
    [sk,pp,gs]=await Promise.all([bfW(bfSK),bfW(bfPP),bfW(gsP)]);
    if(!sk){bfLate(bfSK);sk=bfOld("sk",skM,2*86400000)}
@@ -2073,8 +2075,12 @@ async function loadWeather(auto){
   if(my!==wSeq)return;
   if(auto)showErr("");
   wFail=0;
-  renderAll(j,Date.now());omNext=omSlot(j);window.__mark("vorhersage");
-  try{lsSetP("wetter-last",{k:lsKP(),t:Date.now(),j})}catch(x){}
+  /* war die Antwort aus dem Speicher des Servers schon älter als 20 Minuten (höchstens 2,5 Stunden): sie steht sofort da, mit ihrer
+     Uhrzeit; die neue holt der Server gerade, in 5 Sekunden still nachladen (höchstens alle 10 Minuten, sonst wie immer) */
+  const at=Date.now()-(alt>1200?alt*1000:0);
+  renderAll(j,at);omNext=omSlot(j);window.__mark("vorhersage");
+  try{lsSetP("wetter-last",{k:lsKP(),t:at,j})}catch(x){}
+  if(at<Date.now()-1200000&&Date.now()-omRe>600000){omRe=Date.now();setTimeout(()=>{if(my===wSeq){omNext=0;loadWeather(true)}},5000)}
  }catch(e){
   console.error(e);
   /* Fehler unsichtbar an den eigenen Server melden (nur Text und Stelle im Code, keine persönlichen Daten), zur Fehlersuche */

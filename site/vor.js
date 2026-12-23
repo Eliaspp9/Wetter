@@ -6,8 +6,9 @@
    Metadaten je Eintrag: at gerechnet um, u zuletzt gebraucht, q nur vorläufig (noch nicht fertig gelernt), f letzter
    gescheiterter Versuch, p was gerechnet wird. Alles löscht sich 3 Tage nach dem letzten Schreiben von selbst. */
 const TTL = 3 * 86400, sek = () => Math.round(Date.now() / 1000);
-/* höchstens so alt (Sekunden), bis neu gerechnet wird */
-const NEU = { "ki6:": 2.5 * 3600, "sk1:": 4 * 3600 };
+/* höchstens so alt (Sekunden), bis neu gerechnet wird: die zwei zuletzt angesehenen Orte, der dritte und vierte. Jede Rechnung
+   verbraucht Abfragen bei Open-Meteo (KI etwa 11, dazu alle 8 Stunden die Ensembles mit 73; Güte 36 bis 54), siehe site/omk.js */
+const NEU = { "ki6:": [3 * 3600, 5 * 3600], "sk1:": [4 * 3600, 8 * 3600] };
 
 /* gemerkte Antwort, höchstens max Sekunden alt (vorläufige: 15 Minuten); „zuletzt gebraucht“ höchstens alle 3 Stunden */
 export async function brGet(kv, key, max) {
@@ -27,8 +28,8 @@ export async function brTick(kv, R) {
   for (const pre of Object.keys(R)) {
     const L = (await kv.list({ prefix: pre })).keys.filter((k) => k.metadata && k.metadata.p && now - k.metadata.u < 2 * 86400);
     L.sort((a, b) => b.metadata.u - a.metadata.u);
-    for (const k of L.slice(0, 4)) {
-      const m = k.metadata, r = (now - m.at) / (m.q ? 600 : NEU[pre]);
+    for (const [i, k] of L.slice(0, 4).entries()) {
+      const m = k.metadata, r = (now - m.at) / (m.q ? 600 : NEU[pre][i < 2 ? 0 : 1]);
       if (r >= 1 && now - (m.f || 0) > 1800) W.push({ key: k.name, pre, m, r });
     }
   }

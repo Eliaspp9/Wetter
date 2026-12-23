@@ -9,6 +9,7 @@
    Ergebnis je Ort 5 Minuten gemerkt (KV tn:<Ort>). Orte, die in den letzten 12 Stunden gefragt wurden, rechnet der Cron
    alle 5 Minuten neu, damit die App die Temperatur sofort bekommt. */
 import { dwdNow, inDE } from "./dwdst.js";
+import { omNote } from "./omk.js";
 const km = (a, b, c, d) => Math.hypot((c - a) * 111.2, (d - b) * 111.2 * Math.cos((a * Math.PI) / 180));
 const pk = (la, lo) => la.toFixed(2) + ":" + lo.toFixed(2);
 const inAT = (la, lo) => la >= 46.3 && la <= 49.1 && lo >= 9.5 && lo <= 17.2;
@@ -137,7 +138,7 @@ export async function bfTn(la, lo, kv, h) {
 
 /* Cron: gefragte Orte im Voraus rechnen */
 export async function tnPrewarm(env) {
-  const kv = env.GM, h = { tfetch: (u, ms) => fetch(u, { signal: AbortSignal.timeout(ms || 15000) }) };
+  const kv = env.GM, h = { tfetch: async (u, ms) => omNote(u, await fetch(u, { signal: AbortSignal.timeout(ms || 15000) })) };
   const P = JSON.parse((await kv.get("tn:places")) || "{}"), now = Date.now() / 1000;
   let n = 0;
   for (const v of Object.values(P)) {

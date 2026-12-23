@@ -10,6 +10,7 @@ import { opRender, pngEncode } from "./opera.js";
 import { dwdTouches, dwdMerge } from "./dwdtile.js";
 import { bfKI, kiTick } from "./ki.js";
 import { brGet, brPut, brTick } from "./vor.js";
+import { omW, OM_BIG, omNote, omOk } from "./omk.js";
 import { bfSnow } from "./snow.js";
 import { plServe, plEnsure } from "./places.js";
 import { bfNow, bfVf, elev } from "./verify.js";
@@ -100,7 +101,7 @@ const isoM = (t) => new Date(t * 1000).toISOString().slice(0, 16);
 async function tfetch(u, ms, hd, ns) {
   /* hd: zusätzliche Kopfzeilen (z. B. Range), ns: nicht zwischenspeichern (sonst merkt sich Cloudflare z. B. ein „noch nicht
      da“ einige Minuten lang) */
-  return fetch(u, Object.assign({ signal: AbortSignal.timeout(ms) }, hd ? { headers: hd } : {}, ns ? { cache: "no-store" } : {}));
+  return omNote(u, await fetch(u, Object.assign({ signal: AbortSignal.timeout(ms) }, hd ? { headers: hd } : {}, ns ? { cache: "no-store" } : {})));
 }
 function gmWanted(ref, now) {
   const end = Math.min(ref + 60 * 3600, now + 48 * 3600), out = [];
@@ -463,8 +464,8 @@ async function preServe(req, env, ctx) {
       if (U.protocol !== "https:") return;
       const om = /^((?:api|air-quality-api|previous-runs-api|ensemble-api)\.open-meteo\.com)(\/.*)$/.exec(U.host + U.pathname);
       if (om) {
-        const r = await omServe(new Request(new URL(req.url).origin + "/om/" + om[1] + om[2] + U.search, { headers: req.headers }), env, new URL(new URL(req.url).origin + "/om/" + om[1] + om[2] + U.search));
-        if (r.ok) out[u] = { s: 200, b: await r.text(), ct: r.headers.get("Content-Type") || "application/json" };
+        const r = await omServe(new Request(new URL(req.url).origin + "/om/" + om[1] + om[2] + U.search, { headers: req.headers }), env, new URL(new URL(req.url).origin + "/om/" + om[1] + om[2] + U.search), ctx);
+        if (r.ok) out[u] = { s: 200, b: await r.text(), ct: r.headers.get("Content-Type") || "application/json", a: +(r.headers.get("X-Alter") || 0) };
         return;
       }
       if (!PC_HOSTS.test(U.hostname) || PC_NO.test(u) || !env.GM) return;
@@ -1115,7 +1116,10 @@ const OM_HOSTS = new Set(["api.open-meteo.com", "air-quality-api.open-meteo.com"
      ohne Abfrage bei Open-Meteo. Spart Abfragen (Open-Meteo erlaubt nur eine bestimmte Zahl am Tag) und ist schneller.
    - antwortet Open-Meteo nicht oder ist das Limit erreicht: der letzte Stand (bis 1 Tag alt) statt „Keine Verbindung“.
    - Vorrechnen: was in den letzten 6 Stunden gebraucht wurde (om:hot), holt der Server alle 5 Minuten rechtzeitig neu,
-     so ist beim Öffnen der App schon alles da. */
+     so ist beim Öffnen der App schon alles da.
+   - Große Abfragen (seit 24.12.2026, siehe site/omk.js): nur für die zwei zuletzt benutzten Orte, jede Stunde, ab 4 Stunden
+     ohne Benutzung alle 2. Beim Öffnen kommt der letzte Stand sofort (bis 2,5 Stunden alt), im Hintergrund holt der Server
+     gleich den neuen, und die App lädt ihn ein paar Sekunden später nach (Kopfzeile X-Alter). */
 const omTtl = (host, path) => (host.startsWith("geocoding") ? 86400 : path.endsWith("meta.json") ? 300 : host.startsWith("previous") ? 3600 : host.startsWith("api.") ? 900 : 1800);
 /* viele Orte in einer Abfrage (Temperaturen auf der Radarkarte): zählt bei Open-Meteo je Ort, darum nicht vorrechnen und
    eine Stunde merken */
@@ -1141,22 +1145,34 @@ async function omHot(env, h, u, ttl) {
 }
 async function omPrewarm(env) {
   if (!env.GM) return;
+  if (!(await omOk(env.GM))) return;
   const hot = JSON.parse((await env.GM.get("om:hot")) || "{}"), now = Date.now() / 1000, t0 = Date.now();
   let n = 0;
   /* die Haupt-Vorhersage der zwei zuletzt benutzten Orte 14 Stunden lang (über Nacht: morgens beim Öffnen sofort frisch),
      alles andere 6 Stunden */
-  const main = Object.entries(hot).filter(([, e]) => /forecast_days=7&current=/.test(e.u)).sort((a, b) => b[1].used - a[1].used).slice(0, 2).map(([h]) => h);
+  const isM = (e) => /forecast_days=7&current=/.test(e.u) || omW(e.u) >= OM_BIG, main = Object.entries(hot).filter(([, e]) => isM(e)).sort((a, b) => b[1].used - a[1].used).slice(0, 2).map(([h]) => h);
   for (const [h, e] of Object.entries(hot)) {
-    if (now - e.used > (main.includes(h) ? 14 : 6) * 3600 || n >= 30 || Date.now() - t0 > 4 * 60000) continue;
+    const big = omW(e.u) >= OM_BIG, idle = now - e.used;
+    if (idle > (main.includes(h) ? 14 : 6) * 3600 || (big && !main.includes(h)) || n >= 30 || Date.now() - t0 > 4 * 60000) continue;
     const old = await env.GM.getWithMetadata("om:" + h, { type: "stream" });
     try { if (old.value) await old.value.cancel(); } catch (x) {}
     const at = old.metadata && old.metadata.at || 0;
-    if (now - at < e.ttl - 150) continue;
+    if (now - at < (big ? (idle < 4 * 3600 ? 3600 : 7200) : e.ttl) - 150) continue;
     n++;
     try { const x = await omFetch(env, e.u, h, e.ttl); if (x.r && x.r.status === 429) break; } catch (x) {}
   }
 }
-async function omServe(req, env, url) {
+/* dieselbe Abfrage im Hintergrund nicht zweimal kurz hintereinander (nur die Zeit merken: Ergebnisse einer Anfrage darf bei
+   Cloudflare keine andere Anfrage abwarten) */
+const omBg = new Map();
+async function omLater(env, u, h, ttl) {
+  const now = Date.now();
+  if (now - (omBg.get(h) || 0) < 20000) return;
+  if (omBg.size > 40) omBg.clear();
+  omBg.set(h, now);
+  try { await omFetch(env, u, h, ttl); } catch (e) {}
+}
+async function omServe(req, env, url, ctx) {
   if (!(await valid(env, getCookie(req, COOKIE)))) return bfJson({ error: "Nicht angemeldet" }, 401);
   const m = /^\/om\/([a-z.-]+)(\/[A-Za-z0-9_\/.-]*)$/.exec(url.pathname);
   if (!m || !OM_HOSTS.has(m[1]) || req.method !== "GET") return bfJson({ error: "Ungültig" }, 400);
@@ -1167,6 +1183,7 @@ async function omServe(req, env, url) {
   const age = old && old.value && old.metadata ? now - old.metadata.at : Infinity;
   await omHot(env, h, u, ttl);
   if (age < ttl) return out(old.value, old.metadata.ct, age);
+  if (ctx && age < 2.5 * 3600 && !omMany(u) && omW(u) >= OM_BIG) { ctx.waitUntil(omLater(env, u, h, ttl)); return out(old.value, old.metadata.ct, age); }
   try {
     const x = await omFetch(env, u, h, ttl);
     if (x.body) return out(x.body, x.ct, 0);
@@ -1308,7 +1325,7 @@ export default {
       if (url.pathname === "/tp/mv") { if (!(await valid(env, getCookie(req, COOKIE)))) return new Response("{}", { status: 401 }); return new Response((env.GM && (await env.GM.get("tp:mv"))) || "{}", { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }); }
       if (url.pathname === "/tp") return await tpServe(req, env, url);
       if (url.pathname.startsWith("/op/")) return await opServe(req, env, url);
-      if (url.pathname.startsWith("/om/")) return secure(await omServe(req, env, url));
+      if (url.pathname.startsWith("/om/")) return secure(await omServe(req, env, url, ctx));
       if (url.pathname.startsWith("/bf/")) return secure(await bfServe(req, env, url, ctx));
       if (url.pathname === "/gm" || url.pathname.startsWith("/gm/") || url.pathname === "/gr" || url.pathname.startsWith("/gr/")) return secure(await gmServe(req, env, url));
       if (req.method !== "GET" && req.method !== "HEAD") return secure(new Response("Nicht erlaubt", { status: 405, headers: { Allow: "GET, HEAD" } }));
@@ -1337,12 +1354,12 @@ export default {
     /* Temperatur jetzt für die zuletzt gefragten Orte vorab rechnen (siehe site/tnow.js), 2 Minuten nach den Stationen */
     if (mi % 5 === 4) ctx.waitUntil(tnPrewarm(env).catch((e) => console.error("tnPrewarm", e && e.message)));
     /* KI-Vorhersage: für die benutzten Orte im Voraus lernen, Google WeatherNext 3 einmal am Tag merken (siehe site/ki.js) */
-    if (mi % 5 === 3) ctx.waitUntil(kiTick(env, { tfetch }).catch((e) => console.warn("kiTick", e && e.message)));
+    if (mi % 5 === 3 && env.GM) ctx.waitUntil(omOk(env.GM).then((ok) => (ok ? kiTick(env, { tfetch }) : null)).catch((e) => console.warn("kiTick", e && e.message)));
     if (mi % 10 === 7) ctx.waitUntil(xstRun(env).catch((e) => console.error("xstRun", e && e.message)));
     /* Ortsnamen für die Karte einmalig aufbereiten (siehe site/places.js) */
     if (mi % 5 === 0) ctx.waitUntil(plEnsure(env).catch((e) => console.error("plEnsure", e && e.message)));
     /* Güte der Modelle und KI-Vorhersage für die zuletzt angesehenen Orte vorrechnen (siehe site/vor.js) */
-    if (mi % 5 === 0 && env.GM) ctx.waitUntil(brTick(env.GM, { "ki6:": (p, m) => bfKI(p.la, p.lo, { tfetch }, env.GM, m), "sk1:": (p, m) => bfSK(p, env, m) }).catch((e) => console.error("brTick", e && e.message)));
+    if (mi % 5 === 0 && env.GM) ctx.waitUntil(omOk(env.GM).then((ok) => (ok ? brTick(env.GM, { "ki6:": (p, m) => bfKI(p.la, p.lo, { tfetch }, env.GM, m), "sk1:": (p, m) => bfSK(p, env, m) }) : null)).catch((e) => console.error("brTick", e && e.message)));
     /* eigene Kurzvorhersage (Europa-Radar, Regenmesser, Blitze), sobald ein neues Messbild da ist: seit 12.12.2026 jede Minute
        nachsehen (das Europa-Radar direkt von OPERA hat alle 5 Minuten ein neues Bild, etwa 4 Minuten nach seiner Zeit) */
     ctx.waitUntil(snRun(env, { tfetch, pngRGBA }).catch((e) => console.error("snRun", e && e.message)));
