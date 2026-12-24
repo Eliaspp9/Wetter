@@ -232,7 +232,7 @@ function sonneFit(S, A, M, W, now, q) {
     B = B || x.B;
     sunRows(R, x, U, o.so, o.la, o.lo, si, W[si], now - DAYS * 86400, now);
   });
-  const u = R.n ? sunFit(R, q ? 5 : 2) : null;
+  const u = R.n ? sunFit(R, q ? 5 : 0.7) : null;
   return u ? Object.assign(u, { m: B, q: q ? 1 : 0 }) : null;
 }
 export async function skPrev(h, kv, la, lo, el, models) {

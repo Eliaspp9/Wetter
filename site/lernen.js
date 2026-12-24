@@ -34,7 +34,8 @@ export const tage = (T) => { const by = new Map(); T.forEach((t, i) => { const d
    Sonnenstand und Tageszeit. Gelernt mit Ridge-Regression, ausgehend vom einfachen Mittel aller Modelle; eine Kreuzprobe über die
    letzten Wochen entscheidet, wie viel das Gelernte zählt (a: 0 bis 1).
    Ergebnis für morgen, Tagessumme (Sommer / Herbst / Winter): Österreich 1,5 / 1,3 / 1,1 statt 2,1 / 1,8 / 1,3 Stunden daneben, das
-   Tagessymbol stimmt an 64 bis 66 % der Tage statt an 51 bis 59 %. Nur an 65 bis 120 km entfernten Stationen gelernt ist es
+   Tagessymbol stimmt an 64 bis 66 % der Tage statt an 51 bis 59 %. Im Hochnebel (8 Stationen im Donauraum, Dezember) war die alte
+   Rechnung schon gut, dort ist der Gewinn klein: 0,94 statt 0,98 Stunden, Symbol an 75 statt 68 % der Tage richtig. Nur an 65 bis 120 km entfernten Stationen gelernt ist es
    fast genauso gut (1,6 / 1,4 / 1,2). Ohne Messstation lernt es am Satelliten (Open-Meteo, Sonnenscheindauer): weltweit 1,19 / 1,08 /
    1,03 statt 1,37 / 1,24 / 1,16, am meisten in Nordeuropa (Oslo 1,3 statt 2,6). Feste Werte aus Österreich gelten woanders nicht
    (geprüft: 3,3 Stunden daneben), darum lernt jeder Ort selbst.
@@ -65,7 +66,7 @@ export function sunVal(u, f, o) {
   return u.a * c01(v) + (1 - u.a) * s;
 }
 /* R: {n Zeilen, f: Merkmale, y: gemessen (0 bis 1), d: Tag (fortlaufende Zahl), g: Gruppe (Station), w: Gewicht}; l2: Vorsicht
-   (2 an Messstationen, 5 am Satelliten). Ergebnis {b, a, n: Tage} oder null */
+   (0,7 an Messstationen, 5 am Satelliten). Ergebnis {b, a, n: Tage} oder null */
 export function sunFit(R, l2) {
   const k = SUNK, F = 4, H = [], G = [], D = new Set();
   for (let q = 0; q < F; q++) { H.push(new Float64Array(k * k)); G.push(new Float64Array(k)); }
@@ -126,7 +127,10 @@ export const sunNeu = () => ({ n: 0, f: [], y: [], d: [], g: [], w: [] });
    Tage der letzten 4 Wochen gleich, und 40 % des Fehlers der letzten 2 Tage kamen dazu, auch wenn das Wetter gerade wechselte.
    Jetzt: 1. Tage mit ähnlichen Wolken und ähnlicher Spanne wie der gesuchte zählen mehr, 2. der Fehler der letzten 2 Tage zählt
    umso weniger, je mehr sich die Temperatur ändert, 3. was von den besten 5 zusammen übrig bleibt, wird nach Wolken, Spanne und
-   Tageszeit ausgebessert (Ridge-Regression). */
+   Tageszeit ausgebessert (Ridge-Regression).
+   Ergebnis für morgen: an 26 Messstationen in Österreich 1,13 / 0,93 / 1,02 statt 1,18 / 0,98 / 1,07 °C daneben (5 %; bei Wetterwechsel 5 bis
+   11 %), an 45 Flughäfen weltweit 0,89 / 0,88 / 0,86 statt 0,92 / 0,90 / 0,89. An Orten ohne eigene Station (22 Orte in Österreich, gelernt nur
+   aus den Stationen rundherum, 20.11. bis 23.12.2026) ist der Gewinn klein: 1,20 statt 1,22, bei Wetterwechsel 1,15 statt 1,19. */
 const TK = 11;
 function tempF(f, o, c, r, ch, h, dT) {
   const a = (c - 60) / 30, b = (r - 8) / 4, q = (h * Math.PI) / 12, C = Math.cos(q), S = Math.sin(q);
@@ -208,7 +212,13 @@ export function tempFit(T, M, C, hh, D, now, Z) {
   });
 }
 
-/* ---------- Regenstunden ---------- */
+/* ---------- Regenstunden ----------
+   Bis 24.12.2026: nass, wenn mindestens die Hälfte des Gewichts dafür sprach, jede Stunde für sich. Jetzt zählen die Nachbarstunden mit
+   (die Modelle verschieben denselben Regen gern um eine Stunde), und jeder Ort lernt, ab welchem Anteil es wirklich regnet. Geprüft über
+   179 Tage (Sommer / Herbst / Winter): 45 Flughäfen weltweit: Beginn 3,9 / 3,1 / 2,8 statt 3,9 / 3,4 / 3,0 Stunden daneben, Ende 4,1 / 3,5 / 3,2
+   statt 4,3 / 3,8 / 3,4, Trefferwert der Regenstunden 3 bis 8 % höher; 26 Stationen in Österreich: Beginn 4,5 / 2,1 / 2,0 statt 4,6 / 2,2 / 2,1,
+   Ende 3,2 / 2,1 / 2,1 statt 3,5 / 2,2 / 2,1. Gemeinsam gelernte Gewichte aller Modelle (auch mit Menge und Nachbarstunden je Modell) und eine
+   eigene Nass-Grenze je Modell brachten nicht mehr. */
 export const RF = 10;
 /* Stimmenanteil über 5 Stunden geglättet (selbst 1, Nachbarn je 0,5, übernächste je 0,25); P: Anteil je Stunde oder null */
 export function rainSmooth(P) {

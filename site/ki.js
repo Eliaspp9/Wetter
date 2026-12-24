@@ -284,7 +284,7 @@ export async function kiLearn(h, kv, st, quick) {
       const x = sunSer(H, { s: "sunshine_duration_previous_day" + L, c: "cloud_cover_previous_day" + L, t: "temperature_2m_previous_day" + L }, D, null, U.filter((u) => u <= now).length), R = sunNeu();
       if (!x) continue;
       sunRows(R, x, U, so, st.la, st.lo, 0, 1, now - LW * 86400, now);
-      const u = R.n ? sunFit(R, noSun ? 5 : 2) : null;
+      const u = R.n ? sunFit(R, noSun ? 5 : 0.7) : null;
       if (u) su[L] = { b: u.b, a: u.a, m: x.B };
     } catch (e) { console.warn("KI Sonne", L, e && e.message); }
   }
