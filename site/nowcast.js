@@ -924,23 +924,22 @@ export async function ptServe(env, la, lo) {
   if (x < 0 || y < 0 || x >= W || y >= H) return { ok: 0 };
   const [sx, gx, sk, gb] = await Promise.all([kv.get("sn:idx"), kv.get("gr:idx"), kv.get("sk:v"), kv.get("nc:gb")]).then((a) => a.map((v) => JSON.parse(v || "null")));
   const now = Date.now() / 1000;
-  const sn = sx && now - sx.t0 < 40 * 60 ? await getPk(kv, "gr:p:sn:" + sx.t0, "sn") : null;
+  /* alle Pakete gleichzeitig holen (bis 24.12.2026 nacheinander: beim Öffnen im Mittel 0,6 Sekunden, manchmal 1,5) */
+  const nil = () => null, sF = sx && now - sx.t0 < 40 * 60, [sn, sp0, gs, tt, gc] = await Promise.all([
+    sF ? getPk(kv, "gr:p:sn:" + sx.t0, "sn") : null, sF ? getPk(kv, "gr:p:snp:" + sx.t0, "sp").catch(nil) : null, gx && gx.ref ? getPk(kv, "gr:p:rr:" + gx.ref, "gs") : null,
+    gx && gx.t2 ? getPk(kv, "gr:p:t:" + gx.t2, "t").catch(nil) : null, gx && gx.ref ? gcGet(kv, gx.ref).catch(nil) : null]);
   /* Wahrscheinlichkeit aus den 20 Varianten (wenn vorhanden): Mittel in einem kleinen Kreis um den Ort */
-  let sp = null;
-  try { sp = sn ? await getPk(kv, "gr:p:snp:" + sx.t0, "sp") : null; } catch (e) {}
+  const sp = sn ? sp0 : null;
   const pAround = (Pk, km) => { const r = Math.max(1, km / 1.08), ri = Math.ceil(r); let s2 = 0, n = 0; for (let j = -ri; j <= ri; j++) for (let i = -ri; i <= ri; i++) { if (i * i + j * j > r * r) continue; const xx = x + i, yy = y + j; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const k = yy * W + xx; if (!sp.has[k]) continue; s2 += Pk[k]; n++; } return n ? s2 / n / 100 : null; };
-  const gs = gx && gx.ref ? await getPk(kv, "gr:p:rr:" + gx.ref, "gs") : null;
   if (!sn && !gs) return { ok: 0 };
   const tab = {};
   if (sk) { for (const s of ["sn", "gs"]) { tab[s] = {}; for (const [L, e] of Object.entries(sk[s] || {})) if (e[1] >= 4) tab[s][L] = e[0]; } const mw = mwPub(sk); if (mw) tab.mw = mw; }
   const out = { ok: 1, t: [], p: [], r: [], t0: sn ? sx.t0 : null, ref: gs ? gx.ref : null, ens: sp ? 20 : 0 };
   /* Schnee oder Regen am Ort: Temperatur von GeoSphere (INCA, höchstens 1 °C = Schnee) */
-  try { const tt = gx && gx.t2 ? await getPk(kv, "gr:p:t:" + gx.t2, "t") : null; if (tt && tt.S) out.s = tt.S[y * W + x] ? 1 : 0; } catch (e) {}
+  if (tt && tt.S) out.s = tt.S[y * W + x] ? 1 : 0;
   const rad = (lead) => 1.5 + 0.12 * Math.max(0, lead) / 60;
   /* an den Regenmessern angeglichen (gcRun); ohne frischen Faktor wie bisher mit gbFactor */
-  let gc = null;
-  try { gc = gs ? await gcGet(kv, gx.ref) : null; } catch (e) {}
-  const gcL = gc ? bil(gc.F, x / gc.C, y / gc.C) / gc.Q : 0;
+  const gcL = gs && gc ? bil(gc.F, x / gc.C, y / gc.C) / gc.Q : 0;
   const gsAt = (t) => {
     if (!gs) return null;
     let k = -1;

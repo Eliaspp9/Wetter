@@ -249,8 +249,9 @@ export async function skPrev(h, kv, la, lo, el, models) {
       const am = amOrt(h, kv, la, lo, el, M).catch((e) => { console.warn("skPrev Umkreis", e && e.message); return null; });
       /* misst keine der Stationen Sonnenschein (mindestens 10 Tage): Satellit am Ort der nächsten */
       const noSun = S.reduce((a, o) => a + (o.so ? o.so.size : 0), 0) < 240, satP = noSun ? satSun(h, N0.la, N0.lo, DAYS).catch((e) => { console.warn("skPrev Satellit", e && e.message); return null; }) : null;
-      const zP = N0.ob.size ? zielTage(h, N0.la, N0.lo, N0.h, M) : Promise.reject(new Error("keine Station"));
-      zP.catch(() => {});
+      /* Zieltage an der nächsten Station; in Österreich nur, wenn es aus den Stationen rundherum (amOrt) nicht klappt */
+      const zF = () => zielTage(h, N0.la, N0.lo, N0.h, M), inA = la >= 46.3 && la <= 49.1 && lo >= 9.4 && lo <= 17.2, zP = N0.ob.size && !inA ? zF() : null;
+      if (zP) zP.catch(() => {});
       const r = await h.tfetch("https://previous-runs-api.open-meteo.com/v1/forecast?latitude=" + S.map((o) => o.la.toFixed(4)).join(",") + "&longitude=" + S.map((o) => o.lo.toFixed(4)).join(",") + "&elevation=" + S.map((o) => (o.h == null ? "nan" : Math.round(o.h))).join(",") +
         "&hourly=temperature_2m_previous_day1,sunshine_duration_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1&past_days=" + days + "&forecast_days=1&timezone=auto&models=" + M.join(","), 30000);
       if (!r.ok) throw new Error("previous-runs " + r.status);
@@ -325,7 +326,7 @@ export async function skPrev(h, kv, la, lo, el, models) {
         /* sonst: Tage mit ähnlichem Wetter an der nächsten Station */
         else if (N0.ob.size) try {
           const H = A[near[0]].hourly, off = Math.trunc((+A[near[0]].utc_offset_seconds || 0) / 3600) * 3600;
-          td = tagTemp(H, M, H.time, H.time.map((t) => Date.parse(t + "Z") / 1000 - off), N0.ob, now, await zP, nT);
+          td = tagTemp(H, M, H.time, H.time.map((t) => Date.parse(t + "Z") / 1000 - off), N0.ob, now, await (zP || zF()), nT);
         } catch (e) { console.warn("skPrev ähnliche Tage", e && e.message); }
         /* Sonnenschein je Stunde */
         let su = null;

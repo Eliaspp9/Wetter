@@ -37,9 +37,9 @@ import { satSun } from "./skprev.js";
    Google WeatherNext 3 (seit September 2026) hat noch kein Archiv älterer Vorhersagen: der Server merkt sich seine Vorhersage
    einmal am Tag je Station (KV w3:) und nimmt es dazu, sobald es dort 8 Tage geprüft ist.
    Sonnenschein seit 25.12.2026 je Stunde aus allen Modellen, an der Messung gelernt (site/lernen.js), bis Tag 7; ohne Messung am
-   Satelliten, also weltweit. Geprüft an 26 Stationen in Österreich, 207 Tage (Sommer / Herbst / Winter), Tagessumme: 3 Tage vorher
-   1,7 / 1,7 / 1,4 statt 2,3 / 2,1 / 1,6 Stunden daneben, 5 Tage vorher 2,2 / 2,3 / 1,8 statt 2,7 / 2,5 / 1,9. Das Tagessymbol stimmt 3 Tage
-   vorher an 58 bis 60 % der Tage statt an 43 bis 52 %.
+   Satelliten, also fast weltweit. Geprüft an 26 Stationen in Österreich, 207 Tage (Sommer / Herbst / Winter), Tagessumme gegen „die 3
+   besten mit Faktor“: 3 Tage vorher 1,8 / 1,7 / 1,4 statt 2,3 / 2,0 / 1,6 Stunden daneben, 5 Tage vorher 2,2 / 2,3 / 1,8 statt 2,6 / 2,4 /
+   1,9. Das Tagessymbol stimmt 3 Tage vorher an 55 bis 58 % der Tage statt an 42 bis 52 %.
    Ohne Messstation in der Nähe: alle weltweiten Modelle, mit ihrem üblichen Fehler auf der ganzen Welt (PRI; an der jeweils
    anderen Hälfte der 42 Flughäfen geprüft: Tag 2: 1,06 statt 1,17, Tag 4: 1,22 statt 1,36, Tag 7: 1,66 statt 1,83). */
 /* [Kennung bei Open-Meteo, Name, 1: nur Europa, 2: nur außerhalb] */
@@ -308,7 +308,7 @@ export async function kiLearn(h, kv, st, quick) {
     }
   }
   const rz = dayX.length >= 24 ? r2(shiftOf(dayX, 0, 0.7, 0.33)) : 0, rh = hourX.length >= 500 ? r2(shiftOf(hourX, RH0, 0.4, 0.05)) : RH0;
-  return { at: Math.round(now), q: quick || !JE ? 1 : 0, rz, rh, su: Object.keys(su).length ? su : null, st: { src: st.src, id: st.id, name: (await nmP) || st.name, la: st.la, lo: st.lo, h: st.h, k: st.k }, S, nd: [...OD.values()].filter((o) => o.n >= full || (ob.per === 1 && o.n >= 10)).length };
+  return { at: Math.round(now), v: KLV, q: quick || !JE ? 1 : 0, rz, rh, su: Object.keys(su).length ? su : null, st: { src: st.src, id: st.id, name: (await nmP) || st.name, la: st.la, lo: st.lo, h: st.h, k: st.k }, S, nd: [...OD.values()].filter((o) => o.n >= full || (ob.per === 1 && o.n >= 10)).length };
 }
 /* ============ Regenwahrscheinlichkeit (neu am 24.12.2026) ============
    Geprüft an 90 Tagen (25.9. bis 22.12.2026), 30 Stationen in Österreich und 41 Flughäfen weltweit, gelernt immer nur aus den
@@ -586,6 +586,6 @@ export async function bfKI(la, lo, h, kv, neu) {
     S: sunL.length ? { t: sunL[0][0], v: sunL.filter((x, i) => Date.parse(x[0] + "Z") - Date.parse(sunL[0][0] + "Z") === i * 3600000).map((x) => x[1]) } : null,
     m: [...used].filter((m) => !isE.has(m)).map((m) => nm[m]), e: [...used].filter((m) => isE.has(m)).map((m) => nm[m]),
     rh: r2(RH0 + (L && L.rh != null ? (L.rh - RH0) * sh : 0)), st: st ? { name: L.st.name, d: r1(am ? st.km : st.d), k: am ? st.k : undefined } : null, nd: L ? L.nd : 0, q: fail || (L && L.q === 1) ? 1 : 0 });
-  if (kv) await brPut(kv, key, out, { p: { la, lo }, q: fail || (L && L.q === 1) ? 1 : 0, v: BRV["ki6:"] }, neu);
+  if (kv) await brPut(kv, key, out, { p: { la, lo }, q: fail || (L && L.q === 1) ? 1 : 0, v: !L || L.v === KLV ? BRV["ki6:"] : 1 }, neu);
   return out;
 }
