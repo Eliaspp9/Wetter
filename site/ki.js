@@ -189,7 +189,7 @@ export async function kiLearn(h, kv, st, quick) {
   const vT = LD.map((d) => "temperature_2m_previous_day" + d), vP = LD.map((d) => "precipitation_previous_day" + d), vS = SL.map((d) => "sunshine_duration_previous_day" + d), vC = SL.map((d) => "cloud_cover_previous_day" + d);
   /* misst die Station keinen Sonnenschein (jeder Flughafen, manche andere): am Satelliten lernen */
   const noSun = ob.pts.filter((p) => p.S != null).length < 240 * ob.per;
-  const satP = noSun ? satSun(h, st.la, st.lo, LW).catch((e) => { console.warn("KI Satellit", e && e.message); return null; }) : null;
+  const satP = noSun ? satSun(h, st.la, st.lo, LW, quick ? 6000 : 25000, kv).catch((e) => { console.warn("KI Satellit", e && e.message); return null; }) : null;
   const [J, JE, W3] = await Promise.all([
     get(vT.concat(vP, vS, vC), D, 40000),
     quick ? null : get(vT.concat(vS), E, 110000).catch(() => get(vT.concat(vS), E, 110000)).catch((e) => { console.warn("KI lernen, Ensembles", e && e.message); return null; }),

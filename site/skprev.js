@@ -206,12 +206,17 @@ function tagTemp(H, M, T, U, ob, now, ziel, sh) {
   return Object.keys(out).length ? out : null;
 }
 /* Sonnenscheindauer am Satelliten je Stunde (Sekunden, Ende der Stunde): Open-Meteo Satellite Radiation, rund 20 Minuten bis 2 Stunden
-   alt. Geprüft an 26 Stationen in Österreich: Tagessumme 0,7 bis 1,7 Stunden neben der Messung, meist etwas zu viel */
-export async function satSun(h, la, lo, days, ms) {
+   alt. Geprüft an 26 Stationen in Österreich: Tagessumme 0,7 bis 1,7 Stunden neben der Messung, meist etwas zu viel.
+   Der Dienst antwortet meist sofort, manchmal aber erst nach 20 Sekunden (gesehen am 24.12.2026). Darum: ms begrenzt das Warten, und
+   ganze Wochen werden je Ort 12 Stunden gemerkt (KV sat:) */
+export async function satSun(h, la, lo, days, ms, kv) {
+  const ck = "sat:" + la.toFixed(2) + ":" + lo.toFixed(2) + ":" + days, c = kv ? JSON.parse((await kv.get(ck)) || "null") : null;
+  if (c) return new Map(c.v.map((v, i) => [c.t0 + i * 3600, v]).filter((x) => x[1] != null));
   const r = await h.tfetch("https://satellite-api.open-meteo.com/v1/archive?latitude=" + la.toFixed(4) + "&longitude=" + lo.toFixed(4) + "&hourly=sunshine_duration&models=satellite_radiation_seamless&past_days=" + days + "&forecast_days=1&timezone=GMT&timeformat=unixtime", ms || 20000);
   if (!r.ok) throw new Error("satellite " + r.status);
   const H = (await r.json()).hourly || {}, now = Date.now() / 1000, out = new Map();
-  (H.time || []).forEach((t, i) => { const v = H.sunshine_duration && H.sunshine_duration[i]; if (v != null && t <= now) out.set(t, v); });
+  (H.time || []).forEach((t, i) => { const v = H.sunshine_duration && H.sunshine_duration[i]; if (v != null && t <= now) out.set(t, Math.round(v)); });
+  if (kv && out.size) { const t0 = H.time[0], n = H.time.length; await kv.put(ck, JSON.stringify({ t0, v: Array.from({ length: n }, (_, i) => (out.has(t0 + i * 3600) ? out.get(t0 + i * 3600) : null)) }), { expirationTtl: 12 * 3600 }); }
   return out;
 }
 /* Sonnenschein (siehe sunFit): {b, a, n, m: {Modell: 1 Sonnenschein + 2 Wolken + 4 Temperatur}, q: 1 am Satelliten gelernt} */
@@ -233,7 +238,8 @@ function sonneFit(S, A, M, W, now, q) {
 export async function skPrev(h, kv, la, lo, el, models) {
   const ck = "skp7:" + la.toFixed(2) + ":" + lo.toFixed(2);
   if (kv) { const c = await kv.get(ck); if (c) { const o = JSON.parse(c); return o && o.m ? o : null; } }
-  let out = null, fail = false;
+  /* ohne: der Satellit hat nicht geantwortet (dann bald wieder versuchen) */
+  let out = null, fail = false, ohne = false;
   try {
     const S = await stations(h, kv, la, lo, el);
     const M = models.filter((m) => m !== "geosphere_1km" && m !== "best_match");
@@ -248,7 +254,7 @@ export async function skPrev(h, kv, la, lo, el, models) {
       const near = S.map((_, i) => i).sort((p, q) => dd[p] - dd[q]), N0 = S[near[0]], days = N0.dn || DAYS;
       const am = amOrt(h, kv, la, lo, el, M).catch((e) => { console.warn("skPrev Umkreis", e && e.message); return null; });
       /* misst keine der Stationen Sonnenschein (mindestens 10 Tage): Satellit am Ort der nächsten */
-      const noSun = S.reduce((a, o) => a + (o.so ? o.so.size : 0), 0) < 240, satP = noSun ? satSun(h, N0.la, N0.lo, DAYS).catch((e) => { console.warn("skPrev Satellit", e && e.message); return null; }) : null;
+      const noSun = S.reduce((a, o) => a + (o.so ? o.so.size : 0), 0) < 240, satP = noSun ? satSun(h, N0.la, N0.lo, DAYS, h.lang ? 25000 : 6000, kv).catch((e) => { console.warn("skPrev Satellit", e && e.message); ohne = true; return null; }) : null;
       /* Zieltage an der nächsten Station; in Österreich nur, wenn es aus den Stationen rundherum (amOrt) nicht klappt */
       const zF = () => zielTage(h, N0.la, N0.lo, N0.h, M), inA = la >= 46.3 && la <= 49.1 && lo >= 9.4 && lo <= 17.2, zP = N0.ob.size && !inA ? zF() : null;
       if (zP) zP.catch(() => {});
@@ -344,6 +350,6 @@ export async function skPrev(h, kv, la, lo, el, models) {
     }
   } catch (e) { fail = true; console.error("skPrev", e && e.message); }
   /* Abfrage gescheitert (nicht: keine Station in der Nähe): nach 10 Minuten wieder versuchen */
-  if (kv) await kv.put(ck, JSON.stringify(out || { none: 1 }), { expirationTtl: out ? 12 * 3600 : fail ? 600 : 3 * 3600 });
+  if (kv) await kv.put(ck, JSON.stringify(out || { none: 1 }), { expirationTtl: out ? (ohne ? 3600 : 12 * 3600) : fail ? 600 : 3 * 3600 });
   return out;
 }

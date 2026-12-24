@@ -903,20 +903,20 @@ async function dwdObs(env, la, lo, el) {
 async function bfSK(p, env, neu) {
   const kv = env.GM, key = "sk1:" + p.x.toFixed(2) + ":" + p.y.toFixed(2) + ":" + (await sha(p.m.join(",") + "|" + p.g)).slice(0, 10);
   if (kv && !neu) { const c = await brGet(kv, key, 12 * 3600); if (c) return new Response(c, { headers: BF_HDR }); }
-  const r = await bfSK1(Math.round(p.x * 20) / 20, Math.round(p.y * 20) / 20, p.m, !!p.g, env, p.x, p.y), t = await r.text();
+  const r = await bfSK1(Math.round(p.x * 20) / 20, Math.round(p.y * 20) / 20, p.m, !!p.g, env, p.x, p.y, !!neu), t = await r.text();
   if (r.status !== 200) { if (neu) throw new Error(t.slice(0, 80)); return new Response(t, { status: r.status, headers: BF_HDR }); }
   /* ohne eine einzige Messung (Abfragen gescheitert oder keine Station weit und breit): nur kurz merken */
   if (kv) await brPut(kv, key, t, { p, q: JSON.parse(t).n === 0 ? 1 : 0, v: BRV["sk1:"] }, neu);
   return new Response(t, { headers: BF_HDR });
 }
-async function bfSK1(la, lo, models, g, env, laX, loX) {
+async function bfSK1(la, lo, models, g, env, laX, loX, lang) {
   const SK_KV = env && env.GM;
   /* Höhe des Orts (für die Auswahl von Stationen in ähnlicher Höhe) und die zusätzlichen Stationen gleich mit anfragen */
   const elP = tfetch("https://api.open-meteo.com/v1/elevation?latitude=" + la.toFixed(4) + "&longitude=" + lo.toFixed(4), 8000).then((x) => (x.ok ? x.json() : null)).then((x) => (x && Array.isArray(x.elevation) ? +x.elevation[0] : null)).catch(() => null);
   const xP = elP.then((el) => Promise.all([tawesObs(env, la, lo, el).catch(() => []), dwdObs(env, la, lo, el).catch(() => [])])).then((a) => a[0].concat(a[1]));
   /* Temperatur: Vorhersage vom Vortag der letzten 4 Wochen gegen die Messung, je Modell und Tageszeit (siehe site/skprev.js);
      für den genauen Ort (0,01°), weil zählt, wie nah und wie hoch die Station liegt */
-  const tpP = elev({ tfetch }, SK_KV, laX, loX).catch(() => null).then((el) => skPrev({ tfetch }, SK_KV, laX, loX, el, models)).catch(() => null);
+  const tpP = elev({ tfetch }, SK_KV, laX, loX).catch(() => null).then((el) => skPrev({ tfetch, lang }, SK_KV, laX, loX, el, models)).catch(() => null);
   /* Flughäfen bis 100 km (weltweit); näher und in ähnlicher Höhe zuerst */
   const dla = 0.95, dlo = Math.min(4, 1.4 / Math.max(0.2, Math.cos((la * Math.PI) / 180)));
   const bb = [la - dla, lo - dlo, la + dla, lo + dlo].map((x) => x.toFixed(2)).join(",");
