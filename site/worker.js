@@ -944,7 +944,7 @@ async function bfSK1(la, lo, models, g, env, laX, loX) {
   const MS = [...st.values()].filter((o) => o.ob.length >= 20 && o.h != null).sort((x, y) => sc(x) - sc(y)), MN = MS.filter((o) => o.d <= 60);
   const S = XS.concat((MN.length >= 2 ? MN : MS).slice(0, XS.length ? 2 : 4));
   /* keine Messung der letzten 2 Tage zu bekommen: wenigstens das über 4 Wochen Gelernte mitgeben, wenn es das gibt */
-  if (!S.length) { const tp = await tpP; return bfJson(Object.assign({ n: 0, st: (tp && tp.st) || [] }, tp ? Object.assign({ t: {}, w: {}, r: {}, c: {}, e: {}, b: {}, ri: 0, pe: {} }, tpOut(tp)) : {})); }
+  if (!S.length) { const tp = await tpP; return bfJson(Object.assign({ v: BRV["sk1:"], n: 0, st: (tp && tp.st) || [] }, tp ? Object.assign({ t: {}, w: {}, r: {}, c: {}, e: {}, b: {}, ri: 0, pe: {} }, tpOut(tp)) : {})); }
   /* in Österreich zusätzlich der Ort selbst (letzter Punkt), für den Vergleich mit dem gemessenen Niederschlag von INCA */
   const PL = g ? [{ la, lo, h: null }] : [], P2 = S.concat(PL);
   const incaP = g ? tfetch("https://dataset.api.hub.geosphere.at/v1/timeseries/historical/inca-v1-1h-1km?parameters=RR&lat_lon=" + la.toFixed(4) + "," + lo.toFixed(4) +
@@ -1025,7 +1025,7 @@ async function bfSK1(la, lo, models, g, env, laX, loX) {
     if (pn >= 12) { pr[GS1] = Math.round((1 - pE / pn) * 1000) / 1000; pe[GS1] = Math.round((pae / pn) * 100) / 100; }
     all.push(GS1);
   }
-  const out = { t: {}, w: {}, r: {}, c: {}, e: {}, b: {}, n: 0, st: S.map((o) => o.id), ri: Object.keys(pr).length ? 1 : 0, pe };
+  const out = { v: BRV["sk1:"], t: {}, w: {}, r: {}, c: {}, e: {}, b: {}, n: 0, st: S.map((o) => o.id), ri: Object.keys(pr).length ? 1 : 0, pe };
   /* Werte der letzten 2 Tage je Modell */
   const cur = {};
   for (const m of all) {

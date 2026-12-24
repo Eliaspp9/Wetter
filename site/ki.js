@@ -580,12 +580,13 @@ export async function bfKI(la, lo, h, kv, neu) {
     }
     days.push(row);
   });
+  const ver = !L || L.v === KLV ? BRV["ki6:"] : 1;
   const out = JSON.stringify({
-    at: Math.round(Date.now() / 1000), days, T: curve.length ? { t: curve[0][0], v: curve.map((x) => x[1]) } : null,
+    v: ver, at: Math.round(Date.now() / 1000), days, T: curve.length ? { t: curve[0][0], v: curve.map((x) => x[1]) } : null,
     /* Sonnenschein je Stunde in % (Ende der Stunde); Tage ohne Werte dazwischen gibt es nicht, sonst endet die Reihe dort */
     S: sunL.length ? { t: sunL[0][0], v: sunL.filter((x, i) => Date.parse(x[0] + "Z") - Date.parse(sunL[0][0] + "Z") === i * 3600000).map((x) => x[1]) } : null,
     m: [...used].filter((m) => !isE.has(m)).map((m) => nm[m]), e: [...used].filter((m) => isE.has(m)).map((m) => nm[m]),
     rh: r2(RH0 + (L && L.rh != null ? (L.rh - RH0) * sh : 0)), st: st ? { name: L.st.name, d: r1(am ? st.km : st.d), k: am ? st.k : undefined } : null, nd: L ? L.nd : 0, q: fail || (L && L.q === 1) ? 1 : 0 });
-  if (kv) await brPut(kv, key, out, { p: { la, lo }, q: fail || (L && L.q === 1) ? 1 : 0, v: !L || L.v === KLV ? BRV["ki6:"] : 1 }, neu);
+  if (kv) await brPut(kv, key, out, { p: { la, lo }, q: fail || (L && L.q === 1) ? 1 : 0, v: ver }, neu);
   return out;
 }
