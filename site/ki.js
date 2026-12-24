@@ -1,8 +1,10 @@
 import { iemHist, metarHist } from "./metar.js";
 import { elev } from "./verify.js";
 import { dwdNear, dwdRows, inDE } from "./dwdst.js";
-import { brGet, brPut } from "./vor.js";
+import { brGet, brPut, BRV } from "./vor.js";
 import { umkreis, umkreisT, umkreisH, umkreisD } from "./umkreis.js";
+import { SUNK, sunH, sunF, sunVal, sunSer, sunRows, sunNeu, sunFit } from "./lernen.js";
+import { satSun } from "./skprev.js";
 /* ============ KI-Vorhersage: alle Wettermodelle und Ensembles, selbstlernend zusammengesetzt (morgen bis Tag 16, weltweit) ============
    Neu gemacht am 23.12.2026. Für einen Ort:
    1. Vorhersage von 13 Einzelmodellen (die weltweiten, die 2-km-Modelle für Mitteleuropa, die KI-Modelle AIFS und AICON) und
@@ -34,6 +36,10 @@ import { umkreis, umkreisT, umkreisH, umkreisD } from "./umkreis.js";
    HGEFS), andere Gewichte, Vorwissen über die Modelle von anderen Orten.
    Google WeatherNext 3 (seit September 2026) hat noch kein Archiv älterer Vorhersagen: der Server merkt sich seine Vorhersage
    einmal am Tag je Station (KV w3:) und nimmt es dazu, sobald es dort 8 Tage geprüft ist.
+   Sonnenschein seit 25.12.2026 je Stunde aus allen Modellen, an der Messung gelernt (site/lernen.js), bis Tag 7; ohne Messung am
+   Satelliten, also weltweit. Geprüft an 26 Stationen in Österreich, 207 Tage (Sommer / Herbst / Winter), Tagessumme: 3 Tage vorher
+   1,7 / 1,7 / 1,4 statt 2,3 / 2,1 / 1,6 Stunden daneben, 5 Tage vorher 2,2 / 2,3 / 1,8 statt 2,7 / 2,5 / 1,9. Das Tagessymbol stimmt 3 Tage
+   vorher an 58 bis 60 % der Tage statt an 43 bis 52 %.
    Ohne Messstation in der Nähe: alle weltweiten Modelle, mit ihrem üblichen Fehler auf der ganzen Welt (PRI; an der jeweils
    anderen Hälfte der 42 Flughäfen geprüft: Tag 2: 1,06 statt 1,17, Tag 4: 1,22 statt 1,36, Tag 7: 1,66 statt 1,83). */
 /* [Kennung bei Open-Meteo, Name, 1: nur Europa, 2: nur außerhalb] */
@@ -180,9 +186,12 @@ export async function kiLearn(h, kv, st, quick) {
   const D = pickM(DET, eu).map((x) => x[0]), E = pickM(ENM, eu).map((x) => x[0]).filter((m) => m !== WN3);
   const base = PR + "?latitude=" + (+st.la).toFixed(4) + "&longitude=" + (+st.lo).toFixed(4) + (st.h != null ? "&elevation=" + Math.round(st.h) : "") + "&past_days=" + LW + "&forecast_days=1&timezone=auto";
   const get = async (vars, models, ms) => { const r = await h.tfetch(base + "&hourly=" + vars.join(",") + "&models=" + models.join(","), ms); if (!r.ok) throw new Error("previous-runs " + r.status); return r.json(); };
-  const vT = LD.map((d) => "temperature_2m_previous_day" + d), vP = LD.map((d) => "precipitation_previous_day" + d), vS = SL.map((d) => "sunshine_duration_previous_day" + d);
+  const vT = LD.map((d) => "temperature_2m_previous_day" + d), vP = LD.map((d) => "precipitation_previous_day" + d), vS = SL.map((d) => "sunshine_duration_previous_day" + d), vC = SL.map((d) => "cloud_cover_previous_day" + d);
+  /* misst die Station keinen Sonnenschein (jeder Flughafen, manche andere): am Satelliten lernen */
+  const noSun = ob.pts.filter((p) => p.S != null).length < 240 * ob.per;
+  const satP = noSun ? satSun(h, st.la, st.lo, LW).catch((e) => { console.warn("KI Satellit", e && e.message); return null; }) : null;
   const [J, JE, W3] = await Promise.all([
-    get(vT.concat(vP, vS), D, 40000),
+    get(vT.concat(vP, vS, vC), D, 40000),
     quick ? null : get(vT.concat(vS), E, 110000).catch(() => get(vT.concat(vS), E, 110000)).catch((e) => { console.warn("KI lernen, Ensembles", e && e.message); return null; }),
     kv ? kv.get(w3Key(st)).then((x) => JSON.parse(x || "null")).catch(() => null) : null]);
   /* Indien, Iran, Nepal, Neufundland und andere haben Zeitzonen mit halben Stunden. Open-Meteo gibt dort die Werte der vollen Stunde
@@ -194,6 +203,10 @@ export async function kiLearn(h, kv, st, quick) {
   /* Messung: Temperatur zur vollen Stunde; Höchst- und Tiefstwert, Regen und Sonne je Ortstag (vollständig: mindestens 90 %) */
   const OT = new Map(), OD = new Map(), OH = new Map();
   const day1 = (t) => new Date((t + off - (ob.per === 6 ? 300 : 1800)) * 1000).toISOString().slice(0, 10);
+  /* Sonnenschein je Stunde (Sekunden, Ende der Stunde) */
+  const OS = new Map(), sn = new Map();
+  if (!noSun) for (const p of ob.pts) if (p.S != null) { const hr = Math.ceil(p.t / 3600) * 3600; OS.set(hr, (OS.get(hr) || 0) + +p.S); sn.set(hr, (sn.get(hr) || 0) + 1); }
+  for (const [hr, c] of sn) if (c < ob.per * 0.8) OS.delete(hr);
   const get2 = (d) => { let o = OD.get(d); if (!o) OD.set(d, (o = { hi: -99, lo: 99, n: 0, rr: 0, nr: 0, nw: 0, nn: 0, so: 0, ns: 0 })); return o; };
   if (ob.Q) {
     for (const [t, T] of umkreisH(ob.Q)) OT.set(t, T);
@@ -264,6 +277,17 @@ export async function kiLearn(h, kv, st, quick) {
     if (R.some(Boolean)) S[WN3] = { d: R, u: [null, null, null, null] };
   }
   if (!Object.keys(S).length) return null;
+  /* Sonnenschein je Stunde, für 1, 2, 4 und 6 Tage vorher: {b, a, m} je Vorlauf (siehe sunFit) */
+  const so = noSun ? await satP : OS, su = {};
+  if (so && so.size) for (const L of SL) {
+    try {
+      const x = sunSer(H, { s: "sunshine_duration_previous_day" + L, c: "cloud_cover_previous_day" + L, t: "temperature_2m_previous_day" + L }, D, null, U.filter((u) => u <= now).length), R = sunNeu();
+      if (!x) continue;
+      sunRows(R, x, U, so, st.la, st.lo, 0, 1, now - LW * 86400, now);
+      const u = R.n ? sunFit(R, noSun ? 5 : 2) : null;
+      if (u) su[L] = { b: u.b, a: u.a, m: x.B };
+    } catch (e) { console.warn("KI Sonne", L, e && e.message); }
+  }
   /* Regenwahrscheinlichkeit: wie stark die Modelle hier zu oft oder zu selten Regen sagen (siehe „Regenwahrscheinlichkeit“ unten) */
   const PW = D.map((m) => [1, 2, 3].map((d) => H["precipitation_previous_day" + d + "_" + m] || null)), dayX = [], hourX = [];
   for (const L of [0, 1, 2]) {
@@ -284,7 +308,7 @@ export async function kiLearn(h, kv, st, quick) {
     }
   }
   const rz = dayX.length >= 24 ? r2(shiftOf(dayX, 0, 0.7, 0.33)) : 0, rh = hourX.length >= 500 ? r2(shiftOf(hourX, RH0, 0.4, 0.05)) : RH0;
-  return { at: Math.round(now), q: quick || !JE ? 1 : 0, rz, rh, st: { src: st.src, id: st.id, name: (await nmP) || st.name, la: st.la, lo: st.lo, h: st.h, k: st.k }, S, nd: [...OD.values()].filter((o) => o.n >= full || (ob.per === 1 && o.n >= 10)).length };
+  return { at: Math.round(now), q: quick || !JE ? 1 : 0, rz, rh, su: Object.keys(su).length ? su : null, st: { src: st.src, id: st.id, name: (await nmP) || st.name, la: st.la, lo: st.lo, h: st.h, k: st.k }, S, nd: [...OD.values()].filter((o) => o.n >= full || (ob.per === 1 && o.n >= 10)).length };
 }
 /* ============ Regenwahrscheinlichkeit (neu am 24.12.2026) ============
    Geprüft an 90 Tagen (25.9. bis 22.12.2026), 30 Stationen in Österreich und 41 Flughäfen weltweit, gelernt immer nur aus den
@@ -319,7 +343,7 @@ function shiftOf(X, z0, tau, w) {
 const w3Key = (st) => "w3:" + (+st.la).toFixed(3) + ":" + (+st.lo).toFixed(3);
 /* Gelerntes je Messstation (kl6:<Quelle>:<Kennung>), 8 Tage. v: Fassung; hat sich das Lernen geändert, lernt der Minuten-Lauf
    neu, bis dahin gilt das bisher Gelernte weiter */
-const KLV = 2;
+const KLV = 3;
 const klPut = (kv, k, L) => kv.put("kl6:" + k, JSON.stringify(L), { expirationTtl: L.none ? 3 * 3600 : 8 * 86400, metadata: { at: L.at || Math.round(Date.now() / 1000), q: L.q || 0, none: L.none ? 1 : 0, v: KLV } });
 
 /* Verzeichnis der benutzten Stationen (für den Minuten-Lauf) */
@@ -420,7 +444,7 @@ export async function bfKI(la, lo, h, kv, neu) {
   const at = "latitude=" + la + "&longitude=" + lo + "&forecast_days=16&timezone=auto";
   const memP = ensMem(h, kv, la, lo).catch((e) => { console.error("Ensembles", e && e.message); return null; });
   const enP = h.tfetch(OE + "?" + at + "&hourly=temperature_2m,sunshine_duration&models=" + E.map((x) => x[0]).join(","), 25000).then((r) => { if (!r.ok) throw new Error("" + r.status); return r.json(); }).catch((e) => { console.error("Ensemble-Mittel", e && e.message); return null; });
-  const r = await h.tfetch(OM + "?" + at + "&hourly=temperature_2m,precipitation,snowfall,sunshine_duration&daily=weather_code,daylight_duration&models=" + D.map((x) => x[0]).join(","), 25000);
+  const r = await h.tfetch(OM + "?" + at + "&hourly=temperature_2m,precipitation,snowfall,sunshine_duration,cloud_cover&daily=weather_code,daylight_duration&models=" + D.map((x) => x[0]).join(","), 25000);
   if (!r.ok) throw new Error("forecast " + r.status);
   const F = await r.json(), H = F.hourly || {}, HE = ((await enP) || {}).hourly || {}, DD = F.daily || {}, EN = (await memP) || {}, T = H.time || [];
   const same = HE.time && HE.time[0] === T[0];
@@ -430,6 +454,24 @@ export async function bfKI(la, lo, h, kv, neu) {
   const ids = D.map((x) => x[0]).concat(same ? E.map((x) => x[0]) : []), isE = new Set(E.map((x) => x[0])), detI = D.map((x) => x[0]);
   const days = [], used = new Set(), curve = [];
   const ensDay = (e, f, date) => { const i = e.time.indexOf(date); if (i < 0) return []; return e[f].map((a) => a[i]).filter((v) => v != null); };
+  /* Sonnenschein je Stunde bis Tag 7 (siehe site/lernen.js): was für 1, 2, 4 und 6 Tage vorher gelernt wurde, dazwischen gemittelt.
+     Tag k → [Anteil Sonne je Stunde des Tages (null: Werte fehlen)] oder null */
+  const off = Math.trunc((+F.utc_offset_seconds || 0) / 3600) * 3600, SV = {}, sunL = [], SN = { s: "sunshine_duration", c: "cloud_cover", t: "temperature_2m" };
+  const sunDay = (k, date, ix) => {
+    if (!L || !L.su || k > 7) return null;
+    const lead = Math.max(1, Math.min(6, k)), P = [];
+    for (const [q, w] of lead === 3 ? [[2, 0.5], [4, 0.5]] : lead === 5 ? [[4, 0.5], [6, 0.5]] : [[lead, 1]]) {
+      const u = L.su[q];
+      if (!u) return null;
+      if (!(q in SV)) SV[q] = sunSer(H, SN, detI, u.m, 0);
+      const x = SV[q], g = x && x.G.get(date);
+      if (!g) return null;
+      const f = new Float64Array(SUNK);
+      P.push([w, ix.map((i) => { const t = Date.parse(T[i] + "Z") / 1000 - off, el = sunH(la, lo, t); if (!(x.s[i] >= 0)) return null; if (el < 0.03) return 0; return sunF(f, 0, x.s[i] / 3600, x.c[i] / 100, g.c / 100, g.r, el, t, lo) ? sunVal(u, f, 0) : null; })]);
+    }
+    const o = ix.map((_, j) => (P.some((p) => p[1][j] == null) ? null : P.reduce((a, p) => a + p[0] * p[1][j], 0)));
+    return o.every((v) => v != null) ? o : null;
+  };
   const med = (A) => { const a = A.slice().sort((x, y) => x - y); return a.length ? a[a.length >> 1] : null; };
   (DD.time || [...by.keys()]).forEach((date, k) => {
     const ix = by.get(date) || [];
@@ -519,7 +561,9 @@ export async function bfKI(la, lo, h, kv, neu) {
       if (u) SU.push([x * u[0], u[1]]); else if (!isE.has(m)) SU.push([x, 99]);
     }
     let dl = null; for (const q of ["daylight_duration"].concat(detI.map((m) => "daylight_duration_" + m))) if (DD[q] && DD[q][k] != null) { dl = +DD[q][k]; break; }
-    if (SU.length) {
+    const sd2 = sunDay(k, date, ix);
+    if (sd2) { row.sd = Math.round(3600 * sd2.reduce((a, v) => a + v, 0)); if (dl > 0) row.sd = Math.min(row.sd, Math.round(dl)); ix.forEach((i, j) => sunL.push([T[i], Math.round(100 * sd2[j])])); }
+    else if (SU.length) {
       SU.sort((a, b) => a[1] - b[1]);
       const good = SU.filter((x) => x[1] < 99), take = far && good.length ? good : good.length ? good.slice(0, 3) : SU;
       let v = take.reduce((a, x) => a + x[0], 0) / take.length;
@@ -538,8 +582,10 @@ export async function bfKI(la, lo, h, kv, neu) {
   });
   const out = JSON.stringify({
     at: Math.round(Date.now() / 1000), days, T: curve.length ? { t: curve[0][0], v: curve.map((x) => x[1]) } : null,
+    /* Sonnenschein je Stunde in % (Ende der Stunde); Tage ohne Werte dazwischen gibt es nicht, sonst endet die Reihe dort */
+    S: sunL.length ? { t: sunL[0][0], v: sunL.filter((x, i) => Date.parse(x[0] + "Z") - Date.parse(sunL[0][0] + "Z") === i * 3600000).map((x) => x[1]) } : null,
     m: [...used].filter((m) => !isE.has(m)).map((m) => nm[m]), e: [...used].filter((m) => isE.has(m)).map((m) => nm[m]),
     rh: r2(RH0 + (L && L.rh != null ? (L.rh - RH0) * sh : 0)), st: st ? { name: L.st.name, d: r1(am ? st.km : st.d), k: am ? st.k : undefined } : null, nd: L ? L.nd : 0, q: fail || (L && L.q === 1) ? 1 : 0 });
-  if (kv) await brPut(kv, key, out, { p: { la, lo }, q: fail || (L && L.q === 1) ? 1 : 0 }, neu);
+  if (kv) await brPut(kv, key, out, { p: { la, lo }, q: fail || (L && L.q === 1) ? 1 : 0, v: BRV["ki6:"] }, neu);
   return out;
 }

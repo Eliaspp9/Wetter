@@ -1,6 +1,7 @@
 import { metarArea, metarHist, iemHist } from "./metar.js";
 import { dwdNear, dwdRows } from "./dwdst.js";
 import { umkreis, umkreisT, umkreisH } from "./umkreis.js";
+import { colOf, hat, mitte, tage, sunSer, sunRows, sunNeu, sunFit, dayOf, tempFit, rainFit } from "./lernen.js";
 /* ============ Welche Modelle treffen hier am besten – mit der Vorhersage vom Vortag ============
    Die Vorhersage vom Vortag jedes Modells (Open-Meteo „Previous Runs“, …_previous_day1) gegen die Messung an den Stationen in
    der Nähe, seit 23.12.2026 über die letzten 4 Wochen (vorher 10 Tage):
@@ -9,8 +10,15 @@ import { umkreis, umkreisT, umkreisH } from "./umkreis.js";
      Hochnebel), und der Fehler, der danach übrig bleibt. Die App nimmt morgen die 5 Modelle mit dem kleinsten übrigen Fehler,
      zieht ihren typischen Fehler ab und gewichtet sie nach 1 / Fehler².
    - Wind und Böen: Faktor Messung zu Vorhersage und Fehler danach (die App nimmt die 6 besten).
-   - Sonnenstunden: Faktor und Fehler der Tagessumme danach, letzte 3 Wochen (die App nimmt die 3 besten).
+   - Sonnenstunden: Faktor und Fehler der Tagessumme danach, letzte 3 Wochen (die App nimmt die 3 besten; seit 25.12.2026 nur noch,
+     wenn „su“ fehlt).
    - Regen: Trefferquote nass/trocken je Stunde.
+   Seit 25.12.2026 dazu (Rechnungen und Prüfung in site/lernen.js):
+   - su: Sonnenschein je Stunde aus allen Modellen, an der Messung gelernt. Misst keine Station in der Nähe Sonnenschein, am
+     Satelliten (Open-Meteo Satellite Radiation, weltweit; für Ostasien und Australien kommen seit Ende November 2026 keine Werte,
+     dort bleibt das einfache Mittel).
+   - td: Temperatur für heute, morgen und übermorgen: ähnliche Tage zählen mehr, bei Wetterwechsel zählen die letzten 2 Tage weniger.
+   - rt: ab welchem Anteil der Modelle es in einer Stunde regnet.
    Geprüft am 23.12.2026 an 30 Stationen in Österreich, 91 Tage (Ende September bis Dezember), jeweils nur mit den Tagen davor
    gelernt. Fehler der Temperatur für morgen im Mittel: 1,11 °C; vorher 1,22 °C (2 beste, 10 Tage), in der App durch einen
    Rechenfehler sogar 1,37 °C (der typische Fehler wurde zweimal abgezogen, siehe _pre in index.html). Wind 2,47 statt
@@ -23,8 +31,9 @@ import { umkreis, umkreisT, umkreisH } from "./umkreis.js";
    0,92 statt 1,20 °C daneben.
    Stationen: Österreich GeoSphere TAWES (die 3 besten bis 35 km, höchstens 250 m Höhenunterschied), Deutschland DWD über
    Bright Sky (die nächste bis 40 km), sonst überall auf der Welt der beste Flughafen bis 40 km (METAR, 7 Tage; siehe
-   metarStations). Gemerkt 12 Stunden je Ort (KV skp6:). */
-const DAYS = 28, SUND = 21;
+   metarStations). Gemerkt 12 Stunden je Ort (KV skp7:). */
+/* DAYW: an Flughäfen (nur eine Station, also billig) 6 Wochen: Temperatur weltweit damit 2,8 statt 2,1 % genauer als vorher */
+const DAYS = 28, DAYW = 42, SUND = 21;
 const isoM = (t) => new Date(t * 1000).toISOString().slice(0, 16);
 
 async function stations(h, kv, la, lo, el) {
@@ -51,10 +60,10 @@ async function metarStations(h, la, lo, el) {
   if (!C.length) return [];
   /* die besten zwei gleichzeitig holen, den ersten mit genug Tagen nehmen */
   try {
-    const I = await iemHist(h.tfetch, C.slice(0, 2).map((o) => o.id), DAYS + 1);
+    const I = await iemHist(h.tfetch, C.slice(0, 2).map((o) => o.id), DAYW + 1);
     for (const o of C.slice(0, 2)) {
       const x = I.get(o.id);
-      if (x && x.T.size >= 200) return [{ n: "Flughafen " + o.n, la: o.la, lo: o.lo, h: o.h, d: o.d, ob: x.T, so: new Map(), ww: x.W, wx: new Map(), rr: x.P || new Map([...x.N].map(([t, w]) => [t, w ? 0.2 : 0])) }];
+      if (x && x.T.size >= 200) return [{ n: "Flughafen " + o.n, la: o.la, lo: o.lo, h: o.h, d: o.d, dn: DAYW, ob: x.T, so: new Map(), ww: x.W, wx: new Map(), rr: x.P || new Map([...x.N].map(([t, w]) => [t, w ? 0.2 : 0])) }];
     }
   } catch (e) { console.warn("Archiv der Flughäfen", e && e.message); }
   const L = await metarHist(h.tfetch, C.slice(0, 2).map((o) => o.id), 168, 20000);
@@ -136,15 +145,17 @@ async function fromDE(h, C, start, end) {
 async function amOrt(h, kv, la, lo, el, M) {
   const C = await umkreis(h, kv, la, lo, el);
   if (!C) return null;
-  const end = Math.floor(Date.now() / 3600000) * 3600, now = Date.now() / 1000, P = umkreisH(await umkreisT(h, C, end - (DAYS + 1) * 86400, end));
+  const end = Math.floor(Date.now() / 3600000) * 3600, now = Date.now() / 1000, zP = zielTage(h, la, lo, el, M);
+  zP.catch(() => {});
+  const P = umkreisH(await umkreisT(h, C, end - (DAYS + 1) * 86400, end));
   if (P.size < 300) return null;
   const r = await h.tfetch("https://previous-runs-api.open-meteo.com/v1/forecast?latitude=" + la.toFixed(4) + "&longitude=" + lo.toFixed(4) + "&elevation=" + Math.round(el) +
-    "&hourly=temperature_2m_previous_day1&past_days=" + DAYS + "&forecast_days=1&timezone=auto&models=" + M.join(","), 30000);
+    "&hourly=temperature_2m_previous_day1,cloud_cover_previous_day1&past_days=" + DAYS + "&forecast_days=1&timezone=auto&models=" + M.join(","), 30000);
   if (!r.ok) throw new Error("previous-runs " + r.status);
   const A = await r.json(), H = A.hourly || {}, T = H.time || [], off = Math.trunc((+A.utc_offset_seconds || 0) / 3600) * 3600;
   const U = T.map((t) => Date.parse(t + "Z") / 1000 - off), hh = T.map((t) => +t.slice(11, 13)), sh = 0.6 + 0.2 * Math.max(0, Math.min(1, 1 - (C[0].d - 1) / 7)), res = {};
   for (const m of M) {
-    const a = H[M.length === 1 ? "temperature_2m_previous_day1" : "temperature_2m_previous_day1_" + m];
+    const a = H["temperature_2m_previous_day1" + (M.length === 1 ? "" : "_" + m)];
     if (!a) continue;
     const s = new Array(24).fill(0), c = new Array(24).fill(0), E = [];
     for (let i = 0; i < T.length; i++) { const o = U[i] <= now ? P.get(U[i]) : null; if (o == null || a[i] == null) continue; const x = a[i] - o; s[hh[i]] += x; c[hh[i]]++; E.push([hh[i], x, U[i]]); }
@@ -155,34 +166,109 @@ async function amOrt(h, kv, la, lo, el, M) {
     const R = rn >= 12 ? (0.4 * r) / rn : 0;
     res[m] = { b: b.map((x) => Math.round(sh * Math.max(-6, Math.min(6, x + R)) * 100) / 100), e: Math.round(Math.sqrt(e2 / E.length) * 100) / 100, n: E.length };
   }
-  return Object.keys(res).length >= 2 ? { m: res, n: C.length, st: C[0].n } : null;
+  if (Object.keys(res).length < 2) return null;
+  let td = null;
+  try { td = tagTemp(H, M, T, U, P, now, await zP, sh); } catch (e) { console.warn("skPrev ähnliche Tage", e && e.message); }
+  return { m: res, n: C.length, st: C[0].n, td };
+}
+/* Vorhersage für heute, morgen und übermorgen (und die 2 Tage davor): Temperatur und Wolken aller Modelle, um Tage mit ähnlichem
+   Wetter zu finden. Funktion (Modelle mit Temperatur, mit Wolken) → Zieltage für tempFit */
+async function zielTage(h, la, lo, el, M) {
+  const r = await h.tfetch("https://api.open-meteo.com/v1/forecast?latitude=" + la.toFixed(4) + "&longitude=" + lo.toFixed(4) + "&elevation=" + (el == null ? "nan" : Math.round(el)) +
+    "&hourly=temperature_2m,cloud_cover&past_days=2&forecast_days=3&timezone=auto&models=" + M.join(","), 25000);
+  if (!r.ok) throw new Error("forecast " + r.status);
+  const H = (await r.json()).hourly || {}, T = H.time || [];
+  return (MT, MC) => {
+    const X = MT.map((m) => colOf(H, "temperature_2m", m, M)).filter(Boolean), C = mitte(MC.map((m) => colOf(H, "cloud_cover", m, M)).filter(Boolean), T.length), by = tage(T), D = [...by.keys()].sort(), G = D.map((d) => dayOf(X, C, by.get(d)));
+    return D.slice(2).map((d, q) => { const c = new Array(24).fill(NaN); for (const i of by.get(d)) c[+T[i].slice(11, 13)] = C[i]; return { d, m: G[q + 2].m, r: G[q + 2].r, c: G[q + 2].c, v: (G[q + 1].m + G[q].m) / 2, C: c }; });
+  };
+}
+/* Temperatur je Zieltag (siehe tempFit): {Datum: {m: {Modell: [24 typische Fehler, Fehler danach]}, g: [24]}}; ob: Messung (Zeit → °C),
+   sh: Anteil, zu dem das Gelernte am Ort gilt */
+function tagTemp(H, M, T, U, ob, now, ziel, sh) {
+  let N = 0;
+  while (N < U.length && U[N] <= now) N++;
+  const MT = hat(H, "temperature_2m_previous_day1", M, N), MC = hat(H, "cloud_cover_previous_day1", M, N);
+  if (MT.length < 2 || !MC.length) return null;
+  const Z = ziel(MT, MC), X = {}, C = mitte(MC.map((m) => colOf(H, "cloud_cover_previous_day1", m, M)), T.length);
+  for (const m of MT) X[m] = colOf(H, "temperature_2m_previous_day1", m, M);
+  const O = U.map((u) => { const v = u <= now ? ob.get(u) : null; return v == null ? NaN : v; });
+  let last = N - 1;
+  while (last >= 0 && O[last] !== O[last]) last--;
+  if (last < 72 || !Z.length) return null;
+  const R = tempFit(O, X, C, T.map((t) => +t.slice(11, 13)), [...tage(T).values()], last, Z), out = {}, r2 = (v) => Math.round(sh * v * 100) / 100;
+  R.forEach((x, i) => {
+    if (Object.keys(x.m).length < 2) return;
+    const m = {};
+    for (const k of Object.keys(x.m)) m[k] = [x.m[k][0].map(r2), x.m[k][1]];
+    out[Z[i].d] = { m, g: x.g.map(r2) };
+  });
+  return Object.keys(out).length ? out : null;
+}
+/* Sonnenscheindauer am Satelliten je Stunde (Sekunden, Ende der Stunde): Open-Meteo Satellite Radiation, rund 20 Minuten bis 2 Stunden
+   alt. Geprüft an 26 Stationen in Österreich: Tagessumme 0,7 bis 1,7 Stunden neben der Messung, meist etwas zu viel */
+export async function satSun(h, la, lo, days, ms) {
+  const r = await h.tfetch("https://satellite-api.open-meteo.com/v1/archive?latitude=" + la.toFixed(4) + "&longitude=" + lo.toFixed(4) + "&hourly=sunshine_duration&models=satellite_radiation_seamless&past_days=" + days + "&forecast_days=1&timezone=GMT&timeformat=unixtime", ms || 20000);
+  if (!r.ok) throw new Error("satellite " + r.status);
+  const H = (await r.json()).hourly || {}, now = Date.now() / 1000, out = new Map();
+  (H.time || []).forEach((t, i) => { const v = H.sunshine_duration && H.sunshine_duration[i]; if (v != null && t <= now) out.set(t, v); });
+  return out;
+}
+/* Sonnenschein (siehe sunFit): {b, a, n, m: {Modell: 1 Sonnenschein + 2 Wolken + 4 Temperatur}, q: 1 am Satelliten gelernt} */
+const SUNV = { s: "sunshine_duration_previous_day1", c: "cloud_cover_previous_day1", t: "temperature_2m_previous_day1" };
+function sonneFit(S, A, M, W, now, q) {
+  const R = sunNeu();
+  let B = null;
+  S.forEach((o, si) => {
+    const H = A[si] && A[si].hourly, T = H && H.time;
+    if (!T || !o.so || !o.so.size) return;
+    const off = Math.trunc((+A[si].utc_offset_seconds || 0) / 3600) * 3600, U = T.map((t) => Date.parse(t + "Z") / 1000 - off), x = sunSer(H, SUNV, M, B, U.filter((u) => u <= now).length);
+    if (!x) return;
+    B = B || x.B;
+    sunRows(R, x, U, o.so, o.la, o.lo, si, W[si], now - DAYS * 86400, now);
+  });
+  const u = R.n ? sunFit(R, q ? 5 : 2) : null;
+  return u ? Object.assign(u, { m: B, q: q ? 1 : 0 }) : null;
 }
 export async function skPrev(h, kv, la, lo, el, models) {
-  const ck = "skp6:" + la.toFixed(2) + ":" + lo.toFixed(2);
+  const ck = "skp7:" + la.toFixed(2) + ":" + lo.toFixed(2);
   if (kv) { const c = await kv.get(ck); if (c) { const o = JSON.parse(c); return o && o.m ? o : null; } }
   let out = null, fail = false;
   try {
     const S = await stations(h, kv, la, lo, el);
     const M = models.filter((m) => m !== "geosphere_1km" && m !== "best_match");
-    if (S.length && M.length) {
-      const r = await h.tfetch("https://previous-runs-api.open-meteo.com/v1/forecast?latitude=" + S.map((o) => o.la.toFixed(4)).join(",") + "&longitude=" + S.map((o) => o.lo.toFixed(4)).join(",") + "&elevation=" + S.map((o) => Math.round(o.h)).join(",") +
-        "&hourly=temperature_2m_previous_day1,sunshine_duration_previous_day1,wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1&past_days=" + DAYS + "&forecast_days=1&timezone=auto&models=" + M.join(","), 30000);
+    /* keine Station weit und breit: wenigstens den Sonnenschein am Satelliten lernen */
+    if (!S.length) S.push({ n: "", la, lo, h: el, d: 0, ob: new Map(), so: new Map(), ww: new Map(), wx: new Map(), rr: new Map() });
+    if (M.length) {
+      /* Entfernung je Station, 100 m Höhenunterschied zählen wie 2,5 km. Mehrere Stationen: Gewicht nach der Entfernung (die
+         nächste 1); der typische Fehler der Temperatur kommt nur von der nächsten (gemittelt aus dreien war er 3 % schlechter,
+         wenn eine davon am Ort steht, und 9 %, wenn keine am Ort steht). Anteil, zu dem das Gelernte am Ort gilt: bis 1 km
+         ganz, ab 8 km Temperatur zu 60 %, Wind und Böen zu 15 % */
+      const dd = S.map((o) => (o.d || 0) + (el == null || o.h == null ? 0 : Math.abs(o.h - el) / 40)), dmin = Math.min(...dd), w0 = dd.map((x) => 1 / (1 + (x / 4) ** 2)), W = w0.map((x) => x / Math.max(...w0));
+      const near = S.map((_, i) => i).sort((p, q) => dd[p] - dd[q]), N0 = S[near[0]], days = N0.dn || DAYS;
+      const am = amOrt(h, kv, la, lo, el, M).catch((e) => { console.warn("skPrev Umkreis", e && e.message); return null; });
+      /* misst keine der Stationen Sonnenschein (mindestens 10 Tage): Satellit am Ort der nächsten */
+      const noSun = S.reduce((a, o) => a + (o.so ? o.so.size : 0), 0) < 240, satP = noSun ? satSun(h, N0.la, N0.lo, DAYS).catch((e) => { console.warn("skPrev Satellit", e && e.message); return null; }) : null;
+      const zP = N0.ob.size ? zielTage(h, N0.la, N0.lo, N0.h, M) : Promise.reject(new Error("keine Station"));
+      zP.catch(() => {});
+      const r = await h.tfetch("https://previous-runs-api.open-meteo.com/v1/forecast?latitude=" + S.map((o) => o.la.toFixed(4)).join(",") + "&longitude=" + S.map((o) => o.lo.toFixed(4)).join(",") + "&elevation=" + S.map((o) => (o.h == null ? "nan" : Math.round(o.h))).join(",") +
+        "&hourly=temperature_2m_previous_day1,sunshine_duration_previous_day1,cloud_cover_previous_day1,wind_speed_10m_previous_day1,wind_gusts_10m_previous_day1,precipitation_previous_day1&past_days=" + days + "&forecast_days=1&timezone=auto&models=" + M.join(","), 30000);
       if (!r.ok) throw new Error("previous-runs " + r.status);
       {
         let A = await r.json();
         if (!Array.isArray(A)) A = [A];
-        /* Entfernung je Station, 100 m Höhenunterschied zählen wie 2,5 km. Mehrere Stationen: Gewicht nach der Entfernung (die
-           nächste 1); der typische Fehler der Temperatur kommt nur von der nächsten (gemittelt aus dreien war er 3 % schlechter,
-           wenn eine davon am Ort steht, und 9 %, wenn keine am Ort steht). Anteil, zu dem das Gelernte am Ort gilt: bis 1 km
-           ganz, ab 8 km Temperatur zu 60 %, Wind und Böen zu 15 % */
-        const dd = S.map((o) => (o.d || 0) + (el == null || o.h == null ? 0 : Math.abs(o.h - el) / 40)), dmin = Math.min(...dd), w0 = dd.map((x) => 1 / (1 + (x / 4) ** 2)), W = w0.map((x) => x / Math.max(...w0));
-        const near = S.map((_, i) => i).sort((p, q) => dd[p] - dd[q]);
         const nah = (min) => Math.max(min, Math.min(1, 1 - ((dmin - 1) * (1 - min)) / 7)), nT = nah(0.6), nW = nah(0.15);
-        const now = Date.now() / 1000, acc = {}, sun = {}, wnd = {}, gst = {}, rain = {};
-        const col = (H, n, m) => H[M.length === 1 ? n : n + "_" + m];
+        const now = Date.now() / 1000, acc = {}, sun = {}, wnd = {}, gst = {}, RS = [];
+        const col = (H, n, m) => colOf(H, n, m, M);
         S.forEach((o, si) => {
           const H = A[si] && A[si].hourly, off = Math.trunc(((A[si] && +A[si].utc_offset_seconds) || 0) / 3600) * 3600; /* halbe Stunden (z. B. Indien): siehe ki.js */
           if (!H || !H.time) return;
+          /* Regen ja/nein je Stunde (ab 0,1 mm), siehe rainFit in site/lernen.js */
+          if (o.rr && o.rr.size) {
+            const y = H.time.map((t) => { const u = Date.parse(t + "Z") / 1000 - off, v = u <= now ? o.rr.get(u) : null; return v == null ? null : v >= 0.1 ? 1 : 0; }), X = {};
+            for (const m of M) { const a = col(H, "precipitation_previous_day1", m); if (a) X[m] = a; }
+            RS.push({ w: W[si], y, X });
+          }
           H.time.forEach((t, i) => {
             const u = Date.parse(t + "Z") / 1000 - off, ob = o.ob.get(u);
             if (ob == null || u > now) return;
@@ -195,14 +281,7 @@ export async function skPrev(h, kv, la, lo, el, models) {
               z[0] += v; z[1] += so; z[2]++; q.set(k, z);
             }
             /* Wind und Böen: Summe Vorhersage gegen Summe Messung (Verhältnis) und Fehler je Modell */
-            const wo = o.ww && o.ww.get(u), xo = o.wx && o.wx.get(u), ro = o.rr && o.rr.get(u);
-            /* Regen ja/nein je Stunde (ab 0,1 mm): Trefferquote je Modell */
-            if (ro != null) for (const m of M) {
-              const a = col(H, "precipitation_previous_day1", m);
-              if (!a || a[i] == null) continue;
-              const q = (rain[m] = rain[m] || { hit: 0, w: 0, n: 0 });
-              q.n++; q.w += W[si]; if ((a[i] >= 0.1) === (ro >= 0.1)) q.hit += W[si];
-            }
+            const wo = o.ww && o.ww.get(u), xo = o.wx && o.wx.get(u);
             for (const m of M) {
               const a = col(H, "wind_speed_10m_previous_day1", m), b = col(H, "wind_gusts_10m_previous_day1", m);
               if (wo != null && a && a[i] != null) { const q = (wnd[m] = wnd[m] || { f: 0, o: 0, w: 0, n: 0, E: [] }), w = W[si]; q.f += w * a[i]; q.o += w * wo; q.w += w; q.n++; q.E.push([a[i], wo, w]); }
@@ -240,18 +319,26 @@ export async function skPrev(h, kv, la, lo, el, models) {
           ts[m] = { f: Math.round(f * 100) / 100, e: Math.round(sum((z) => Math.abs(z[0] * f - z[1])) / sum(() => 1) / 36) / 100 };
         }
         /* Österreich: die Temperatur aus allen Stationen rundherum; klappt das nicht, bleibt die der nächsten Station */
-        try { const o = await amOrt(h, kv, la, lo, el, M); if (o) { for (const m of Object.keys(res)) delete res[m]; Object.assign(res, o.m); } } catch (e) { console.warn("skPrev Umkreis", e && e.message); }
+        const o = await am;
+        let td = o && o.td;
+        if (o) { for (const m of Object.keys(res)) delete res[m]; Object.assign(res, o.m); }
+        /* sonst: Tage mit ähnlichem Wetter an der nächsten Station */
+        else if (N0.ob.size) try {
+          const H = A[near[0]].hourly, off = Math.trunc((+A[near[0]].utc_offset_seconds || 0) / 3600) * 3600;
+          td = tagTemp(H, M, H.time, H.time.map((t) => Date.parse(t + "Z") / 1000 - off), N0.ob, now, await zP, nT);
+        } catch (e) { console.warn("skPrev ähnliche Tage", e && e.message); }
+        /* Sonnenschein je Stunde */
+        let su = null;
+        try { if (noSun) N0.so = (await satP) || new Map(); su = sonneFit(noSun ? S.map((x, i) => (i === near[0] ? x : { so: null })) : S, A, M, W, now, noSun); } catch (e) { console.warn("skPrev Sonne", e && e.message); }
         const F = Object.values(ts).map((x) => x.f).sort((x, y) => x - y);
         const sf = F.length ? Math.round((F.length % 2 ? F[F.length >> 1] : (F[F.length / 2 - 1] + F[F.length / 2]) / 2) * 100) / 100 : null;
         /* Wind und Böen: Faktor (Messung + n) / (Vorhersage + n), 0,3 bis 2, und der mittlere Fehler danach (km/h) */
         const fac = (q) => Math.max(0.3, Math.min(2, (q.o + q.w) / (q.f + q.w)));
         const fit = (A, min) => { const o = {}; for (const [m, q] of Object.entries(A)) if (q.n >= min) { const f = fac(q); o[m] = { f: Math.round(Math.pow(f, nW) * 100) / 100, e: Math.round((q.E.reduce((x, [v, ob, w]) => x + w * Math.abs(v * f - ob), 0) / q.w) * 100) / 100 }; } return o; };
         const wm = fit(wnd, 72), gm = fit(gst, 48);
-        /* Niederschlag: Trefferquote je Stunde mit der Vorhersage vom Vortag (geprüft am 7.12.2026 an 19 Stationen über 75 Tage:
-           Regenstunden-Trefferwert 0,502 statt 0,481, Regenmenge 0,65 statt 0,70 mm je Tag daneben, zusammen mit der 50-%-Regel) */
-        const rh = {};
-        for (const [m, q] of Object.entries(rain)) if (q.n >= 120) rh[m] = Math.round((q.hit / q.w) * 10000) / 10000;
-        if (Object.keys(res).length >= 2 || sf != null || Object.keys(wm).length >= 2 || Object.keys(rh).length >= 2) out = { m: res, st: S.map((o) => o.n), sf, ts, w: wm, g: gm, r: rh, d: Math.round(dmin * 10) / 10 };
+        /* Niederschlag: Trefferquote je Modell und ab welchem Anteil es regnet (siehe rainFit in site/lernen.js) */
+        const rf = RS.length ? rainFit(RS) : { r: {}, t: null }, rh = rf.r;
+        if (Object.keys(res).length >= 2 || sf != null || su || Object.keys(wm).length >= 2 || Object.keys(rh).length >= 2) out = { m: res, st: S.map((o) => o.n).filter(Boolean), sf, ts, w: wm, g: gm, r: rh, rt: rf.t, td: td || null, su, d: Math.round(dmin * 10) / 10 };
       }
     }
   } catch (e) { fail = true; console.error("skPrev", e && e.message); }

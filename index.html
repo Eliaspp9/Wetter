@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-31WPW2Sox80AcgQZGK0jE/lOg3N/zLVehxa93X+lpMs=' 'sha256-PBzCJB3xP2sGzJTSpW0lPvmYlWE8dWN1K9G5iZH4us4=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-31WPW2Sox80AcgQZGK0jE/lOg3N/zLVehxa93X+lpMs=' 'sha256-UHqgRacQXXtOKTkuUkkITAUPI0mJ6dolKudLH1ZAP6k=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -1609,13 +1609,39 @@ const rucOn=()=>{const c=ccNow();return c?RUCL.has(c):lokModels()===LOK.AT};
 /* sk (vom eigenen Server, /bf/sk): wie gut jedes Modell hier zuletzt lag. Temperatur und Wind werden dann aus allen Modellen
    gemischt, gewichtet nach ihrem Fehler; Regen, Wolken und Wetterlage kommen aus dem Modell mit der besten Trefferquote.
    Modelle ohne Prüfung (keine Daten der letzten Tage) zählen wie das beste geprüfte. */
+/* Sonnenschein je Stunde aus allen Modellen, an der Messung gelernt (sk.su, siehe site/lernen.js; dort steht auch die Prüfung). Die
+   Merkmale müssen genau dieselben sein wie dort (sunH, sunF, sunVal). */
+function sunHoch(la,lo,t){const x=new Date((t-1800)*1000),n=(x-Date.UTC(x.getUTCFullYear(),0,0))/864e5,r=Math.PI/180,de=-23.44*Math.cos(2*Math.PI*(n+10)/365.25)*r,h=(x.getUTCHours()+x.getUTCMinutes()/60+lo/15-12)*15*r;return Math.sin(la*r)*Math.sin(de)+Math.cos(la*r)*Math.cos(de)*Math.cos(h)}
+function sunWert(u,s,c,cd,r,el,t,lo){
+ if(!(el>=.03)||!(s>=0)||!(c>=0)||!(cd>=0)||!(r>=0))return null;
+ const c1=v=>v<0?0:v>1?1:v,h=(((t/3600+lo/15)%24+24)%24-12.5)/4,k=1-c,e=Math.min(1,el*2.5),f=[1,s,k,1-cd,r/10,h,h*h,e,s*r/10,k*k,s*k,s*e,k*e];
+ if(!(u.a>0))return c1(s);let v=s;for(let x=0;x<13;x++)v+=u.b[x]*f[x];return u.a*c1(v)+(1-u.a)*c1(s);
+}
+/* hv: {Wert: {Modell: Reihe}}, tm(Modell): Temperatur, wie sie vom Modell kommt, T: Ortszeiten, off: Unterschied zu UTC (s), cut: bis zu diesem Tag.
+   Ergebnis je Stunde: Anteil Sonne 0 bis 1 oder null */
+function sunHours(u,hv,tm,T,off,cut,la,lo){
+ const L=(k,g)=>Object.keys(u.m).filter(m=>u.m[m]&k).map(g).filter(Boolean),S=L(1,m=>(hv.sunshine_duration||{})[m]),C=L(2,m=>(hv.cloud_cover||{})[m]),K=L(4,tm);
+ if(S.length<2||C.length<2||K.length<2)return null;
+ const mi=(X,i)=>{let a=0,n=0;for(const x of X)if(x[i]!=null){a+=x[i];n++}return n?a/n:NaN},by={},o=new Array(T.length).fill(null);
+ T.forEach((t,i)=>{if(t<cut){const d=t.slice(0,10);(by[d]||(by[d]=[])).push(i)}});
+ for(const d in by){const ix=by[d];let sr=0,nr=0,sc=0,nc=0;
+  for(const x of K){let hi=-99,lw=99,n=0;for(const i of ix){const v=x[i];if(v==null)continue;n++;if(v>hi)hi=v;if(v<lw)lw=v}if(n>=23){sr+=hi-lw;nr++}}
+  const c=ix.map(i=>mi(C,i));for(const v of c)if(v===v){sc+=v;nc++}
+  if(!nr||nc<20)continue;
+  ix.forEach((i,q)=>{const s=mi(S,i);if(!(s>=0))return;const t=Date.parse(T[i]+":00Z")/1000-off,el=sunHoch(la,lo,t);o[i]=el<.03?0:sunWert(u,s/3600,c[q]/100,sc/nc/100,sr/nr,el,t,lo)})}
+ return o;
+}
+const sunCode=f=>f>=.75?0:f>=.5?1:f>=.2?2:3;
 function omChain(j,lok,ruc,sk,glb){
  glb=glb||[];const GS=new Set(glb);
  const late=["ecmwf_ifs","best_match"],code=m=>m==="ecmwf_ifs"?"E":m==="best_match"?"B":m===RUC?"R":GS.has(m)?"G":"L";
  /* Regen: Trefferquote mit der Vorhersage vom Vortag der letzten 10 Tage (sk.r1, siehe site/skprev.js), sonst wie bisher mit
     den frischen Läufen der letzten 2 Tage (sk.r). Mit r1 gibt es Regen in einer Stunde erst, wenn mindestens die Hälfte des
     Gewichts dafür spricht (geprüft am 7.12.2026 an 19 Stationen über 75 Tage: so am genauesten). */
- const R1=sk&&sk.r1&&Object.keys(sk.r1).length>=2?sk.r1:null,rk=R1||(sk&&sk.r&&Object.keys(sk.r).length>=2?sk.r:null),rmax=rk?Math.max(...Object.values(rk)):0,RTH=R1?.5:.35;
+ const R1=sk&&sk.r1&&Object.keys(sk.r1).length>=2?sk.r1:null,rk=R1||(sk&&sk.r&&Object.keys(sk.r).length>=2?sk.r:null),rmax=rk?Math.max(...Object.values(rk)):0,RTH=R1?.5:.35,
+  /* seit 25.12.2026: Schwelle am Ort gelernt (sk.rt), Stimmen über die Nachbarstunden geglättet (siehe rainFit in site/lernen.js). Geprüft an
+     71 Orten weltweit über 207 Tage: Regenbeginn und -ende rund 5 % genauer, 5 % mehr Regenstunden getroffen */
+  RT=R1&&sk.rt>0?+sk.rt:0,RK=RT?10:25;
  const rsort=L=>rk?L.map((m,i)=>({m,i,v:rk[m]!=null?rk[m]:rmax})).sort((a,b)=>b.v-a.v||a.i-b.i).map(x=>x.m):L;
  let all=lok.concat(glb,late),withR=ruc?[RUC].concat(all):all;
  const RG=new Set(["precipitation","weather_code","snowfall","precipitation_probability"]);
@@ -1631,10 +1657,10 @@ function omChain(j,lok,ruc,sk,glb){
     zählt etwa ein Drittel so viel. Niederschlag gibt es in einer Stunde nur, wenn mindestens gut ein Drittel des Gewichts
     dafür spricht (sonst würde das Mischen jede Stunde ein bisschen nass machen). */
  const MX=glb.length>0,MXN=new Set(["precipitation","snowfall","cloud_cover","cloud_cover_low","cloud_cover_mid","cloud_cover_high","sunshine_duration"]);
- const mixG=(n,L,i,s)=>{const cg=CG.has(n),K=cg?ck:rk,km=cg?cmax:rmax,f=cg?15:25;let sw=0,sv=0,sp=0,best=null,bw=-1;
+ const mixG=(n,L,i,s)=>{const cg=CG.has(n),K=cg?ck:rk,km=cg?cmax:rmax,f=cg?15:RK;let sw=0,sv=0,sp=0,best=null,bw=-1;
   for(const m of L){if(m==="best_match")continue;const a=hv[n][m],v=a&&a[i];if(v==null)continue;const w=K&&K[m]!=null?Math.exp((K[m]-km)*f):1;sw+=w;sv+=w*v;if(v>=.1)sp+=w;if(w>bw){bw=w;best=m}}
   if(!sw)return undefined;s[i]=code(best);
-  if(n==="precipitation"){if(sp/sw<RTH)return 0;return Math.max(.1,Math.round(sv/sw*100)/100)}
+  if(n==="precipitation"){if(PA?!(PA[i]>=RT-1e-9):sp/sw<RTH)return 0;return Math.max(.1,Math.round(sv/sw*100)/100)}
   if(n==="snowfall")return Math.round(sv/sw*100)/100;
   return n==="sunshine_duration"?Math.round(sv/sw):Math.round(sv/sw)};
  const BW={temperature_2m:sk&&sk.t,wind_speed_10m:sk&&sk.w,wind_gusts_10m:sk&&sk.w};
@@ -1646,11 +1672,18 @@ function omChain(j,lok,ruc,sk,glb){
     23.12.2026: 1,37 °C daneben, im Schnitt zu kalt). */
  const T0=j._t0||{},t0At=(m,i)=>{const a=T0[m]||(hv.temperature_2m&&hv.temperature_2m[m]);return a?a[i]:null};delete j._t0;
  const TP=sk&&sk.tp&&Object.keys(sk.tp).length>=2?sk.tp:null,TPM=!!TP,tpU={},tpC={};
- const tpMix=(L,i,t,s)=>{const hh=+String(t).slice(11,13);
-  const C=L.filter(m=>m!=="best_match"&&TP[m]&&TP[m].e>0&&hv.temperature_2m[m]&&hv.temperature_2m[m][i]!=null).sort((a,b)=>TP[a].e-TP[b].e).slice(0,5);
+ /* TD: seit 25.12.2026 je Tag eigene typische Fehler (sk.td: {Datum: {m: {Modell: [24 Fehler, Fehler danach]}, g: [24]}}): Tage mit ähnlichen
+    Wolken und ähnlicher Spanne zählen mehr, bei Wetterwechsel die letzten 2 Tage weniger; g bessert aus, was danach übrig bleibt
+    (site/lernen.js). Geprüft an 26 Stationen in Österreich und 45 Flughäfen weltweit über 160 Tage: 5 % bzw. 2 % genauer, bei
+    Wetterwechsel 5 bis 11 % bzw. bis 10 % */
+ const TD=sk&&sk.td||null;let tdN=0;
+ const tpMix=(L,i,t,s)=>{const hh=+String(t).slice(11,13),q=TD&&TD[String(t).slice(0,10)],Q=q&&q.m&&Object.keys(q.m).length>=2?q:null;
+  const er=m=>Q?Q.m[m]&&+Q.m[m][1]:TP[m]&&+TP[m].e,bi=m=>{const B=(Q?Q.m[m][0]:TP[m].b)||[];return+B[B.length===24?hh:Math.floor(hh/3)]||0};
+  const C=L.filter(m=>m!=="best_match"&&er(m)>0&&hv.temperature_2m[m]&&hv.temperature_2m[m][i]!=null).sort((a,b)=>er(a)-er(b)).slice(0,5);
   if(!C.length)return undefined;let sw=0,sv=0;
-  for(const m of C){const B=TP[m].b||[],w=1/(TP[m].e*TP[m].e),b=+B[B.length===24?hh:Math.floor(hh/3)]||0;sw+=w;sv+=w*(t0At(m,i)-b);mu.add(m);tpC[m]=(tpC[m]||0)+w}
-  s[i]=code(C[0]);tpU[i]=C[0];return Math.round(sv/sw*10)/10};
+  for(const m of C){const w=1/(er(m)*er(m));sw+=w;sv+=w*(t0At(m,i)-bi(m));mu.add(m);tpC[m]=(tpC[m]||0)+w}
+  if(Q)tdN++;
+  s[i]=code(C[0]);tpU[i]=C[0];return Math.round((sv/sw+(Q&&Array.isArray(Q.g)&&+Q.g[hh]||0))*10)/10};
  /* Wind (ab 12 Stunden) und Böen heute und morgen: die 6 Modelle, die hier mit der Vorhersage vom Vortag zuletzt am besten
     lagen, je um ihr Verhältnis Messung zu Vorhersage angeglichen (sk.tw, sk.tg); Sonnenschein: die 3 besten, je mit eigenem
     Faktor (sk.ts). Geprüft am 23.12.2026 an 22 Stationen: Wind 2,47 statt 2,74 km/h (2 beste), Böen 4,6 statt 5,8 km/h (alle
@@ -1667,10 +1700,16 @@ function omChain(j,lok,ruc,sk,glb){
  const H=j.hourly||{},D=j.daily||{},T=H.time||[],cut=(D.time&&D.time[2])||"9999",src={};let nL=0,nR=0,nG=0,wdf=0;const lu={},mu=new Set();
  const c0=j.current&&j.current.time?T.indexOf(String(j.current.time).slice(0,13)+":00"):-1,rcut=ruc&&c0>=0?(T[c0+12]||"9999"):"";
  const [hv,hr]=split(H),oh=hr;
+ /* Anteil des Gewichts mit Regen je Stunde, geglättet: selbst 1, Nachbarn je 0,5, übernächste je 0,25 */
+ const PA=RT&&MX&&hv.precipitation?(()=>{const P=T.map((t,i)=>{if(t>=cut)return null;let sw=0,sp=0;for(const m of(t<rcut?withRR:allR)){if(m==="best_match")continue;const a=hv.precipitation[m],v=a&&a[i];if(v==null)continue;const w=rk[m]!=null?Math.exp((rk[m]-rmax)*RK):1;sw+=w;if(v>=.1)sp+=w}return sw?sp/sw:null});
+  return P.map((p,i)=>{if(p==null)return null;let s=p,w=1;for(const[d,k]of[[1,.5],[2,.25]])for(const q of[i-d,i+d])if(P[q]!=null){s+=k*P[q];w+=k}return s/w})})():null;
+ /* Sonnenschein je Stunde (siehe sunHours) */
+ const SU=sk&&sk.su&&Array.isArray(sk.su.b)&&sk.su.b.length===13&&sk.su.m?sk.su:null,SP=SU?sunHours(SU,hv,m=>T0[m]||(hv.temperature_2m&&hv.temperature_2m[m]),T,hOff(j),cut,+place.lat,+place.lon):null;
  Object.keys(hv).forEach(n=>{const s=src[n]=new Array(T.length).fill(null);
   const W=BW[n]&&Object.keys(BW[n]).length>=2?BW[n]:null,rg=RG.has(n);
   const cg=CG.has(n);
   oh[n]=T.map((t,i)=>{const L=t<rcut?(cg?withRC:rg?withRR:withR):t<cut?(cg?allC:rg?allR:all):late;
+   if(SP&&n==="sunshine_duration"&&t<cut&&SP[i]!=null){s[i]="G";return Math.round(3600*SP[i])}
    if(TS&&n==="sunshine_duration"&&t<cut){const v=facMix(n,TS,3,L,i,s);if(v!==undefined)return Math.round(Math.max(0,Math.min(3600,v)))}
    if(MX&&t<cut&&MXN.has(n)){const v=mixG(n,L,i,s);if(v!==undefined)return v}
    if(TWM&&n==="wind_speed_10m"&&t<cut&&!(t<rcut)){const v=facMix(n,TW,6,L,i,s);if(v!==undefined)return Math.round(v*10)/10}
@@ -1709,7 +1748,10 @@ function omChain(j,lok,ruc,sk,glb){
  {const AT=hv.apparent_temperature,TT=hv.temperature_2m;
   if(AT&&TT&&oh.apparent_temperature&&oh.temperature_2m)T.forEach((t,i)=>{if(t>=cut||oh.temperature_2m[i]==null)return;
    for(const m of(t<rcut?withR:all)){if(m==="best_match")continue;const a=AT[m]&&AT[m][i],v=t0At(m,i);if(a==null)continue;if(v!=null)oh.apparent_temperature[i]=Math.round((a+oh.temperature_2m[i]-v)*10)/10;break}})}
- j.twU=TWM?1:0;j.tgU=TG?1:0;j.tsU=TS?1:0;if(wdf)j.wdf=wdf;
+ j.twU=TWM?1:0;j.tgU=TG?1:0;j.tsU=SP&&SP.some(v=>v>0)?2:TS?1:0;if(wdf)j.wdf=wdf;
+ if(tdN)j.tdU=1;
+ /* sun_sp: für das Symbol je Stunde (honest, abH): nur, wenn die Sonne hoch genug steht, sonst zählt jede Sonnenminute zu wenig */
+ if(j.tsU===2){const of=hOff(j);oh.sun_sp=SP.map((v,i)=>v!=null&&sunHoch(+place.lat,+place.lon,Date.parse(T[i]+":00Z")/1000-of)>=.15?Math.round(v*100)/100:null);j.suN=Object.values(SU.m).filter(x=>x&1).length;j.suQ=SU.q?1:0}
  return j;
 }
 /* Symbol und Sonnenstunden passend machen:
@@ -1747,11 +1789,14 @@ function gustFix(j,sk){
 function honest(j){
  const H=j.hourly,D=j.daily;if(!H||!H.time||!D||!D.time)return;
  const lo=H.cloud_cover_low,mi=H.cloud_cover_mid,hi=H.cloud_cover_high,wc=H.weather_code;
- if(wc&&lo&&mi)H.weather_code=wc.map((c,i)=>{if(c==null||c>3)return c;const l=lo[i],m=mi[i];if(l==null||m==null)return c;const e=Math.max(l,m,(hi&&hi[i]||0)*.5);return e<20?0:e<45?1:e<75?2:3});
- const C=j.current;if(C&&C.weather_code!=null&&C.weather_code<=3&&C.time){const ci=H.time.indexOf(String(C.time).slice(0,13)+":00");if(ci>=0&&H.weather_code[ci]!=null&&H.weather_code[ci]<=3)C.weather_code=H.weather_code[ci]}
+ /* tagsüber heißt „sonnig“ oder „bedeckt“: so viel scheint die Sonne wirklich (gelernt, siehe sunHours; um t: Mittel aus der Stunde davor
+    und danach). Geprüft an 26 Stationen in Österreich gegen die gemessene Sonne: grob falsch in 10 bis 13 % der Stunden statt in
+    16 bis 20 % nach den Wolken; an 44 Flughäfen weltweit in 11 bis 12 % */
+ const SP=H.sun_sp,sp=i=>{if(!SP)return null;const a=SP[i],b=SP[i+1];return a!=null&&b!=null?(a+b)/2:a!=null?a:b!=null?b:null};
+ if(wc&&(SP||lo&&mi))H.weather_code=wc.map((c,i)=>{if(c==null||c>3)return c;const q=sp(i);if(q!=null)return sunCode(q);const l=lo?lo[i]:null,m=mi?mi[i]:null;if(l==null||m==null)return c;const e=Math.max(l,m,(hi&&hi[i]||0)*.5);return e<20?0:e<45?1:e<75?2:3});
+ const C=j.current;if(C&&C.weather_code!=null&&C.weather_code<=3&&C.time){const ci=H.time.indexOf(String(C.time).slice(0,13)+":00");if(ci>=0&&H.weather_code[ci]!=null&&H.weather_code[ci]<=3)C.weather_code=SP&&SP[ci+1]!=null?sunCode(SP[ci+1]):H.weather_code[ci]}
  const W=H.weather_code,SD=H.sunshine_duration,by={};
  H.time.forEach((t,i)=>{const d=t.slice(0,10);(by[d]||(by[d]=[])).push(i)});
- const sunCode=f=>f>=.75?0:f>=.5?1:f>=.2?2:3;
  D.time.forEach((d,k)=>{
   const ix=by[d]||[];
   if(SD&&ix.length>=24&&D.sunshine_duration){const v=ix.map(i=>SD[i]);if(v.every(x=>x!=null))D.sunshine_duration[k]=v.reduce((a,b)=>a+b,0)}
@@ -1828,21 +1873,37 @@ function nowFix(j,nw){
   if(nw.RH!=null&&r0!=null){dr=Math.max(-60,Math.min(60,nw.RH-r0));if(Math.abs(dr)>=2){for(let k=0;k<=12&&i0+k<RHh.length;k++)if(RHh[i0+k]!=null)RHh[i0+k]=Math.max(1,Math.min(100,Math.round(RHh[i0+k]+dr*Math.pow(.5,k/6))));
    if(j.current)j.current.relative_humidity_2m=nw.RH}else dr=0}
  }
+ /* 4. Sonnenschein: was die letzte Stunde wirklich brachte (Station oder Satellit, nw.S), zieht die nächsten Stunden nach und klingt
+    schnell ab (zwei Stunden voraus noch 60 %, drei 37 %). So merkt die App, ob sich der Hochnebel hält oder früher aufreißt.
+    Geprüft: siehe site/verify.js */
+ let ds=0;
+ const SD=H.sunshine_duration,ts=+nw.ts||0,agS=Date.now()/1000-ts;
+ if(nw.S!=null&&+nw.sw>0&&SD&&j.tsU===2&&agS>=0&&agS<=10800){
+  const x=i0+(ts-tI0)/3600,a=Math.floor(x),f=x-a,la=+place.lat,lo=+place.lon,P=a>=0&&SD[a]!=null&&SD[a+1]!=null?(SD[a]*(1-f)+SD[a+1]*f)/3600:null;
+  if(P!=null&&sunHoch(la,lo,ts)>=.12&&Math.abs(nw.S-P)>=.1){ds=nw.S-P;const add={};
+   for(let i=a+1;i<=a+6&&i<SD.length;i++){if(SD[i]==null||i-x<=0||sunHoch(la,lo,tI0+(i-i0)*3600)<.03)continue;
+    const v=Math.round(3600*Math.max(0,Math.min(1,SD[i]/3600+ +nw.sw*ds*Math.exp(-.5*Math.max(0,i-x-1))))),t=H.time[i].slice(0,10);
+    add[t]=(add[t]||0)+v-SD[i];SD[i]=v;if(H.sun_sp&&H.sun_sp[i]!=null)H.sun_sp[i]=v/3600}
+   if(D&&D.time&&D.sunshine_duration)D.time.forEach((d,k)=>{if(!add[d]||D.sunshine_duration[k]==null)return;const dl=D.daylight_duration&&D.daylight_duration[k]||0;D.sunshine_duration[k]=Math.max(0,D.sunshine_duration[k]+add[d]);
+    if(dl>0&&D.weather_code&&D.weather_code[k]!=null&&D.weather_code[k]<=3)D.weather_code[k]=sunCode(D.sunshine_duration[k]/dl)});
+   if(H.sun_sp&&H.weather_code){for(let i=a;i<=a+6&&i<SD.length;i++){const c=H.weather_code[i],p=H.sun_sp[i],q=H.sun_sp[i+1];if(c==null||c>3||(p==null&&q==null))continue;H.weather_code[i]=sunCode(p!=null&&q!=null?(p+q)/2:p!=null?p:q)}
+    const C=j.current;if(C&&C.weather_code!=null&&C.weather_code<=3&&H.sun_sp[i0+1]!=null)C.weather_code=sunCode(H.sun_sp[i0+1])}}
+ }
  /* Höchst- und Tiefstwert von heute und morgen wieder aus den Stunden */
  if((nb||dl)&&D&&D.time)[0,1].forEach(d=>{const ix=[];H.time.forEach((t,i)=>{if(t.slice(0,10)===D.time[d])ix.push(i)});const v=ix.map(i=>T[i]).filter(x=>x!=null);
   if(v.length>=20){if(D.temperature_2m_max)D.temperature_2m_max[d]=Math.max(...v);if(D.temperature_2m_min)D.temperature_2m_min[d]=Math.min(...v)}});
  /* wie weit die eigene Vorhersage hier zuletzt danebenlag (bis 30 Stunden voraus), für den Anteil von Kachelmann (kcShare) */
  if(Array.isArray(nw.ae)&&Array.isArray(nw.nb)){let a=0,n=0;for(let b=0;b<3;b++)if(nw.ae[b]!=null){a+=nw.ae[b]*nw.nb[b];n+=nw.nb[b]}if(n>=48)j.ownErr=Math.round(a/n*100)/100}
- j.nowfix={dl:Math.round(dl*10)/10,nb,tn:nw.tn||0,st:nw.st&&nw.st.n,n:(nw.nb||[]).reduce((a,x)=>a+x,0),dw:Math.round(dw*10)/10,dr:Math.round(dr)};
+ j.nowfix={dl:Math.round(dl*10)/10,nb,tn:nw.tn||0,st:nw.st&&nw.st.n,n:(nw.nb||[]).reduce((a,x)=>a+x,0),dw:Math.round(dw*10)/10,dr:Math.round(dr),ds:Math.round(ds*100)/100,sq:nw.sw===.4?1:0};
 }
-const nowFixTxt=j=>{const f=j.nowfix;if(!f)return"";let t="";const at=[f.dl&&!f.tn?"Temperatur":"",f.dw?"Wind":"",f.dr?"Luftfeuchte":""].filter(Boolean).join(", "),A=[f.dl&&f.tn?"die Temperatur der nächsten Stunden an "+f.tn+" Messstation"+(f.tn===1?"":"en")+" in der Nähe":"",at&&f.st?(f.dl&&f.tn?at:"die nächsten Stunden ("+at+")")+" an die Messung in "+prettySt(f.st):""].filter(Boolean);if(A.length)t+=", "+A.join(", ")+" angeglichen";if(f.nb)t+=", typische Fehler der eigenen Vorhersage ausgebessert ("+f.n+" Vergleiche)";return t};
+const nowFixTxt=j=>{const f=j.nowfix;if(!f)return"";let t="";const at=[f.dl&&!f.tn?"Temperatur":"",f.dw?"Wind":"",f.dr?"Luftfeuchte":""].filter(Boolean).join(", "),A=[f.dl&&f.tn?"die Temperatur der nächsten Stunden an "+f.tn+" Messstation"+(f.tn===1?"":"en")+" in der Nähe":"",at&&f.st?(f.dl&&f.tn?at:"die nächsten Stunden ("+at+")")+" an die Messung in "+prettySt(f.st):""].filter(Boolean);if(A.length)t+=", "+A.join(", ")+" angeglichen";if(f.ds)t+=", Sonnenschein der nächsten Stunden an "+(f.sq?"den Satelliten":"die Messung")+" angeglichen";if(f.nb)t+=", typische Fehler der eigenen Vorhersage ausgebessert ("+f.n+" Vergleiche)";return t};
 const lokName=j=>j&&j.lok?LOKN[j.lok]||j.lok:"";
-const sunTxt=j=>j.tsU?"; Sonnenstunden heute und morgen von den 3 treffsichersten Modellen, an die gemessene Sonnenscheindauer in der Nähe angeglichen":j.sunf&&Math.abs(j.sunf-1)>=.05?"; Sonnenstunden an die gemessene Sonnenscheindauer in der Nähe angeglichen ("+(j.sunf<1?"zuletzt "+Math.round((1-j.sunf)*100)+" % weniger Sonne als vorhergesagt":"zuletzt mehr Sonne als vorhergesagt")+")":"";
+const sunTxt=j=>j.tsU===2?"; Sonnenschein heute und morgen aus "+j.suN+" Modellen, gelernt aus "+(j.suQ?"den Satellitenmessungen":"der gemessenen Sonnenscheindauer in der Nähe")+" der letzten 4 Wochen":j.tsU?"; Sonnenstunden heute und morgen von den 3 treffsichersten Modellen, an die gemessene Sonnenscheindauer in der Nähe angeglichen":j.sunf&&Math.abs(j.sunf-1)>=.05?"; Sonnenstunden an die gemessene Sonnenscheindauer in der Nähe angeglichen ("+(j.sunf<1?"zuletzt "+Math.round((1-j.sunf)*100)+" % weniger Sonne als vorhergesagt":"zuletzt mehr Sonne als vorhergesagt")+")":"";
 const windTxt=j=>(j.loks!==undefined&&j.twU?"; Wind"+(j.tgU?" und Böen":"")+" heute und morgen von den 6 treffsichersten Modellen, an die Messung angeglichen":"")+(!j.tgU&&j.gustf&&Math.abs(j.gustf-1)>=.05?"; Böen an die gemessenen Windspitzen in der Nähe angeglichen (zuletzt "+(j.gustf<1?Math.round((1-j.gustf)*100)+" % schwächer":Math.round((j.gustf-1)*100)+" % stärker")+" als vorhergesagt)":"");
 const lokText=j=>lokText0(j)+sunTxt(j)+windTxt(j);
 const lokText0=j=>j.tpM&&j.tpM.length?tpTxt(j)+(j.twU?"; Regen und Wolken":"; Regen, Wolken und Wind")+" wie bisher aus den Modellen nach Trefferquote, danach ECMWF IFS (über Open-Meteo)":j.mixN>=3?"heute und morgen "+j.mixN+" Wettermodelle gemischt"+(j.lok||j.ruc?" (die vor Ort und die weltweiten)":"")+", gewichtet nach ihrer Trefferquote hier, danach ECMWF IFS (über Open-Meteo)":(j.ruc?"die nächsten 12 Stunden DWD ICON-D2-RUC, ":"")+(j.lok?"heute und morgen "+lokName(j)+", ":"")+"danach ECMWF IFS (über Open-Meteo)";
 const tpName=m=>LOKN[m]||{ecmwf_ifs:"ECMWF IFS",best_match:"Open-Meteo",dwd_icon_d2_ruc_native:"DWD ICON-D2-RUC"}[m]||m;
-const tpTxt=j=>j.tpM&&j.tpM.length?"Temperatur heute und morgen aus den 5 Modellen, die hier mit der Vorhersage vom Vortag in den letzten 4 Wochen am besten lagen ("+j.tpM.slice(0,5).map(tpName).join(", ")+"), je Stunde um ihren typischen Fehler ausgebessert":"";
+const tpTxt=j=>j.tpM&&j.tpM.length?"Temperatur heute und morgen aus den 5 Modellen, die hier mit der Vorhersage vom Vortag in den letzten 4 Wochen am besten lagen ("+j.tpM.slice(0,5).map(tpName).join(", ")+"), je Stunde um ihren typischen Fehler"+(j.tdU?" bei ähnlichem Wetter":"")+" ausgebessert":"";
 const mixTxt=j=>j.tpM&&j.tpM.length?"heute und morgen die 5 treffsichersten Modelle ("+j.tpM.slice(0,5).map(tpName).join(", ")+"), nach Tageszeit ausgebessert":j.mixN>=3?"heute und morgen "+j.mixN+" Wettermodelle (vor Ort und weltweit, nach Trefferquote gewichtet)":"heute und morgen die Modelle vor Ort";
 function omPrefer(j,a,b){
  const sa="_"+a,sb="_"+b;
@@ -2149,10 +2210,10 @@ function tipFacts(j){
    endet). Temperatur, Wind und Wolken gelten genau für t. „15 Uhr“ meint in der App aber die Stunde AB 15 Uhr. Bis Build 162 stand
    der Regen in der Stundenleiste, in den Tipps und bei „Bis … Uhr bleibt es trocken“ darum eine Stunde zu spät, und „Jetzt“
    zeigte die vergangene Stunde. abH liefert je Stunde ab time[i]: P (mm), S (cm Schnee), Q (%), G (Böen), C (Wettercode, passt
-   immer zur Menge: nass nur mit Niederschlag, sonst der Himmel um t). */
+   immer zur Menge: nass nur mit Niederschlag, sonst der Himmel: tagsüber nach dem Sonnenschein dieser Stunde, siehe honest). */
 function abH(H){
  const T=H.time||[],nx=a=>a?T.map((_,i)=>i+1<a.length?a[i+1]:null):null,W=H.weather_code,A=nx(W),P=nx(H.precipitation),S=nx(H.snowfall),at=(a,i)=>a?a[i]:null;
- const sky=i=>{const c=W[i];if(c==null||c<51)return c;const l=at(H.cloud_cover_low,i),m=at(H.cloud_cover_mid,i);if(l==null||m==null)return A[i]!=null&&A[i]<51?A[i]:3;
+ const sky=i=>{const c=W[i];if(c==null||c>=45&&c<51)return c;const q=at(H.sun_sp,i+1);if(q!=null)return sunCode(q);if(c<51)return c;const l=at(H.cloud_cover_low,i),m=at(H.cloud_cover_mid,i);if(l==null||m==null)return A[i]!=null&&A[i]<51?A[i]:3;
   const e=Math.max(l,m,(at(H.cloud_cover_high,i)||0)*.5);return e<20?0:e<45?1:e<75?2:3};
  return{P,S,Q:nx(H.precipitation_probability),G:nx(H.wind_gusts_10m),C:W?T.map((_,i)=>{const p=at(P,i),c=A[i];
   if(p==null)return c!=null&&c>=51?c:sky(i);
@@ -2432,7 +2493,8 @@ function kiApply(j,ki){
  const D=j.daily,H=j.hourly;if(!D||!D.time||!ki||!Array.isArray(ki.days)||!ki.days.length)return;
  kiLast={k:PK(),ki};
  const from=j.src==="lok"?2:1,by=new Map(ki.days.map(x=>[x.d,x]));let n=0;
- const KT=ki.T&&Array.isArray(ki.T.v)&&ki.T.t?ki.T:null,kt0=KT?Date.parse(KT.t+":00Z"):0,kT=t=>{if(!KT)return null;const v=KT.v[Math.round((Date.parse(t+":00Z")-kt0)/3600000)];return v==null?null:v};
+ const KT=ki.T&&Array.isArray(ki.T.v)&&ki.T.t?ki.T:null,kt0=KT?Date.parse(KT.t+":00Z"):0,kT=t=>{if(!KT)return null;const v=KT.v[Math.round((Date.parse(t+":00Z")-kt0)/3600000)];return v==null?null:v},
+  KS=ki.S&&Array.isArray(ki.S.v)&&ki.S.t?ki.S:null,ks0=KS?Date.parse(KS.t+":00Z"):0,kS=t=>{const v=KS.v[Math.round((Date.parse(t+":00Z")-ks0)/3600000)];return v==null?null:v};
  D.time.forEach((d,i)=>{
   if(i<from)return;const q=by.get(d);if(!q||q.hi==null||q.lo==null)return;
   const lo0=D.temperature_2m_min[i],hi0=D.temperature_2m_max[i],p0=D.precipitation_sum?D.precipitation_sum[i]:null;
@@ -2455,6 +2517,9 @@ function kiApply(j,ki){
   if(q.p!=null&&D.precipitation_sum)D.precipitation_sum[i]=q.p;
   if(q.c!=null&&D.weather_code)D.weather_code[i]=q.c;
   if(q.sd!=null&&D.sunshine_duration)D.sunshine_duration[i]=q.sd;
+  /* Sonnenschein je Stunde bis Tag 7 (ki.S, in %) und das Symbol dazu */
+  if(KS&&H&&H.time)H.time.forEach((t,k)=>{if(t.slice(0,10)!==d)return;const v=kS(t);if(v==null)return;if(H.sunshine_duration)H.sunshine_duration[k]=v*36;
+   if(sunHoch(+place.lat,+place.lon,Date.parse(t+":00Z")/1000-hOff(j))>=.15){if(!H.sun_sp)H.sun_sp=new Array(H.time.length).fill(null);H.sun_sp[k]=v/100;if(H.weather_code&&H.weather_code[k]!=null&&H.weather_code[k]<=3)H.weather_code[k]=sunCode(v/100)}});
   if(q.pw!=null&&D.precipitation_probability_max)D.precipitation_probability_max[i]=q.pw;
   n++;
  });
@@ -6648,10 +6713,11 @@ function klApplyJ(j){
   /* wdf: der Wind ist schon mit dem Faktor vom Server angeglichen (omChain) */
   if(wdUse(wd.w)&&!j.wdf){const f=Math.exp(wd.w.l);if(R.W)H.wind_speed_10m=keep("wind_speed_10m",R.W,v=>Math.round(v*f*10)/10);if(j.current&&R.cW!=null&&(S._cur==="E"||S._cur==="B")&&!(j.nowfix&&j.nowfix.dw))j.current.wind_speed_10m=Math.round(R.cW*f*10)/10;j._ml.w=f}
   if(wdUse(wd.g)){const f=Math.exp(wd.g.l);if(R.G)H.wind_gusts_10m=keep("wind_gusts_10m",R.G,v=>Math.round(v*f*10)/10);if(j.current&&R.cG!=null&&(S._cur==="E"||S._cur==="B")&&!j.gustf)j.current.wind_gusts_10m=Math.round(R.cG*f*10)/10;j._ml.g=f}
-  /* Hochnebel: tagsüber in den nächsten 48 Stunden; wo es wahrscheinlich bedeckt bleibt, obwohl das Modell Sonne zeigt */
+  /* Hochnebel: tagsüber in den nächsten 48 Stunden; wo es wahrscheinlich bedeckt bleibt, obwohl das Modell Sonne zeigt. Nicht, wo der
+     Sonnenschein schon an der Messung gelernt ist (sun_sp, siehe sunHours): sonst zählte der Hochnebel doppelt */
   const fg=ml.fg;
   if(fgUse(fg)&&R.WC&&R.CC&&H.relative_humidity_2m){const hits=[];
-   H.time.forEach((t,i)=>{const ld=leadOf(t);if(ld<-1||ld>48||!isE("weather_code",i)||!isE("cloud_cover",i)||(H.is_day&&!H.is_day[i])||R.WC[i]==null||R.WC[i]>2||R.CC[i]==null||H.relative_humidity_2m[i]==null)return;
+   H.time.forEach((t,i)=>{const ld=leadOf(t);if(ld<-1||ld>48||!isE("weather_code",i)||!isE("cloud_cover",i)||(H.is_day&&!H.is_day[i])||(H.sun_sp&&H.sun_sp[i]!=null)||R.WC[i]==null||R.WC[i]>2||R.CC[i]==null||H.relative_humidity_2m[i]==null)return;
     const p=fgP(fg,fgX(R.CC[i],H.cloud_cover_low?H.cloud_cover_low[i]:null,H.relative_humidity_2m[i],R.W?R.W[i]:null,+t.slice(5,7)-1,+t.slice(11,13)));
     if(p>=.6){H.weather_code[i]=3;H.cloud_cover[i]=Math.max(R.CC[i],90);hits.push({i,t,p})}});
    /* Hochnebel: in diesen Stunden auch keine Sonnenscheindauer (je Stunde höchstens 1 Std. weniger, nie unter 0) */

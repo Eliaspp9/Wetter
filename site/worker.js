@@ -9,7 +9,7 @@ import { snRun, skRun, ptServe, gcFirst, gcTick, opImg } from "./nowcast.js";
 import { opRender, pngEncode } from "./opera.js";
 import { dwdTouches, dwdMerge } from "./dwdtile.js";
 import { bfKI, kiTick } from "./ki.js";
-import { brGet, brPut, brTick } from "./vor.js";
+import { brGet, brPut, brTick, BRV } from "./vor.js";
 import { omW, OM_BIG, omNote, omOk } from "./omk.js";
 import { bfSnow } from "./snow.js";
 import { plServe, plEnsure } from "./places.js";
@@ -906,7 +906,7 @@ async function bfSK(p, env, neu) {
   const r = await bfSK1(Math.round(p.x * 20) / 20, Math.round(p.y * 20) / 20, p.m, !!p.g, env, p.x, p.y), t = await r.text();
   if (r.status !== 200) { if (neu) throw new Error(t.slice(0, 80)); return new Response(t, { status: r.status, headers: BF_HDR }); }
   /* ohne eine einzige Messung (Abfragen gescheitert oder keine Station weit und breit): nur kurz merken */
-  if (kv) await brPut(kv, key, t, { p, q: JSON.parse(t).n === 0 ? 1 : 0 }, neu);
+  if (kv) await brPut(kv, key, t, { p, q: JSON.parse(t).n === 0 ? 1 : 0, v: BRV["sk1:"] }, neu);
   return new Response(t, { headers: BF_HDR });
 }
 async function bfSK1(la, lo, models, g, env, laX, loX) {
@@ -1081,7 +1081,10 @@ function tpOut(tp) {
   if (n(tp.w) >= 2) o.tw = tp.w;
   if (n(tp.g)) o.tg = tp.g;
   if (n(tp.ts) >= 2) o.ts = tp.ts;
-  if (n(tp.r) >= 2) o.r1 = tp.r;
+  if (n(tp.r) >= 2) { o.r1 = tp.r; if (tp.rt > 0) o.rt = tp.rt; }
+  /* seit 25.12.2026 (site/lernen.js): Sonnenschein je Stunde, Temperatur nach ähnlichen Tagen */
+  if (tp.su) o.su = tp.su;
+  if (n(tp.td)) o.td = tp.td;
   return o;
 }
 /* /bf/tip: Tipps für den Tag. Die App schickt die Fakten (aus ihren Vorhersagedaten nach festen Regeln bestimmt), ein kleines

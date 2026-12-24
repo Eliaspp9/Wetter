@@ -19,11 +19,18 @@
       Seit 23.12.2026 zieht die App davon nur die Hälfte ab und nur bis 30 Stunden voraus: die neue Mischung passt sich selbst
       schon an die letzten 2 Tage an (geprüft an 30 Stationen, 3 Wochen: ganz abgezogen wird es am nächsten Tag schlechter,
       1,40 statt 1,30 °C; halb am besten). Dazu ae: wie weit die eigene Vorhersage je Vorlauf wirklich danebenlag (°C, mit der
-      halben Ausbesserung) – danach richtet sich, wie viel Kachelmann in den nächsten 24 Stunden zählt. */
+      halben Ausbesserung) – danach richtet sich, wie viel Kachelmann in den nächsten 24 Stunden zählt.
+      Seit 25.12.2026 auch der Sonnenschein der letzten Stunde (S: Anteil 0 bis 1, ts: ihr Ende, sw: wie stark er zählt): von der Station,
+      wenn sie ihn misst, sonst vom Satelliten. Damit sieht die App, ob sich der Hochnebel hält oder die Sonne früher durchkommt als
+      gedacht. Geprüft an 26 Stationen, 175 Tage: Sonnenschein der nächsten Stunde 14 statt 20 % daneben, zwei Stunden voraus 17 statt
+      20 %, drei Stunden 18 statt 19 %, danach nichts mehr. Eine Station rund 85 km weg zählt noch halb so viel, der Satellit etwas
+      mehr als die Hälfte. */
 import { xstNear, xstSeries } from "./xst.js";
 import { metarArea, metarHist } from "./metar.js";
 import { bfTn } from "./tnow.js";
 import { dwdFresh, dwdRows, inDE } from "./dwdst.js";
+import { satSun } from "./skprev.js";
+import { sunH } from "./lernen.js";
 const km = (a, b, c, d) => Math.hypot((c - a) * 111, (d - b) * 111 * Math.cos((a * Math.PI) / 180));
 const isoM = (t) => new Date(t * 1000).toISOString().slice(0, 16);
 const BK = [6, 18, 30, 48];
@@ -47,9 +54,9 @@ async function stationSeries(h, kv, la, lo, el) {
   const fromDE = async () => {
     for (const s of DE.slice(0, 2)) {
       const pts = new Map();
-      let last = null;
-      for (const x of (await dwdRows(h, s, start, end)).sort((p, q) => p.t - q.t)) if (x.T != null) { const v = adj(x.T, s.h); pts.set(x.t, v); last = { t: x.t, T: v, RH: x.RH, W: x.W }; }
-      if (pts.size >= 12 && last && last.t > Date.now() / 1000 - 4 * 3600) return { st: { n: s.name, d: s.d, h: s.h, src: "DWD" }, pts, last };
+      let last = null, sun = null;
+      for (const x of (await dwdRows(h, s, start, end)).sort((p, q) => p.t - q.t)) if (x.T != null) { const v = adj(x.T, s.h); pts.set(x.t, v); last = { t: x.t, T: v, RH: x.RH, W: x.W }; if (x.S != null) sun = { t: x.t, S: Math.min(1, x.S / 3600) }; }
+      if (pts.size >= 12 && last && last.t > Date.now() / 1000 - 4 * 3600) return { st: { n: s.name, d: s.d, h: s.h, src: "DWD" }, pts, last, sun };
     }
     return null;
   };
@@ -73,12 +80,17 @@ async function stationSeries(h, kv, la, lo, el) {
       if (pts.size >= 12) return { st: { n: xb.n, d: xb.d, h: xb.h, src: xb.src }, pts, last: { t: xb.t, T: adj(xb.T, xb.h), RH: xb.RH != null ? xb.RH : null } };
     }
     if (b) {
-      const j = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL,RF,FF&station_ids=" + b.x[0] + "&start=" + isoM(start) + "&end=" + isoM(end), 25000)).json();
+      const j = await (await h.tfetch("https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min?parameters=TL,RF,FF,SO&station_ids=" + b.x[0] + "&start=" + isoM(start) + "&end=" + isoM(end), 25000)).json();
       const P = (j.features && j.features[0] && j.features[0].properties.parameters) || {}, TL = (P.TL && P.TL.data) || [], RF = (P.RF && P.RF.data) || [], FF = (P.FF && P.FF.data) || [], pts = new Map();
       let last = null;
       /* zur letzten Temperatur auch Luftfeuchte und Wind (Mittel der letzten 30 Minuten, km/h) */
       (j.timestamps || []).forEach((t, i) => { const u = Date.parse(t) / 1000; if (TL[i] == null) return; const v = adj(TL[i], b.x[4]); const ff = [i, i - 1, i - 2].map((k) => FF[k]).filter((x) => x != null); last = { t: u, T: v, RH: RF[i] != null ? RF[i] : null, W: ff.length ? (ff.reduce((a, x) => a + x, 0) / ff.length) * 3.6 : null }; if (u % 3600 === 0) pts.set(u, v); });
-      if (pts.size >= 12) return { st: { n: b.x[1], d: b.d, h: b.x[4], src: "GeoSphere" }, pts, last };
+      /* Sonnenschein der letzten 60 Minuten */
+      const SO = (P.SO && P.SO.data) || [];
+      let k = SO.length - 1, sun = null;
+      while (k >= 5 && SO[k] == null) k--;
+      if (k >= 5) { const Q = SO.slice(k - 5, k + 1); if (Q.every((v) => v != null)) sun = { t: Date.parse(j.timestamps[k]) / 1000, S: Math.min(1, Q.reduce((a, v) => a + v, 0) / 3600) }; }
+      if (pts.size >= 12) return { st: { n: b.x[1], d: b.d, h: b.x[4], src: "GeoSphere" }, pts, last, sun };
     }
   }
   /* außerhalb Österreichs: Zusatzstationen (Schweiz, Slowenien, Dänemark, Finnland), wenn eine passt und genug Stundenwerte da sind */
@@ -117,10 +129,13 @@ export async function bfNow(la, lo, h, kv) {
   if (kv) { const c = await kv.get(ck); if (c) return c; }
   const el = await elev(h, kv, la, lo);
   let out = { ok: 0 };
+  const nowS = Date.now() / 1000;
   /* Temperatur jetzt aus allen Stationen rundherum (höchstens 15 Minuten alt), wenn es welche gibt */
+  let sun = null, dist = 99;
   const around = async () => { try { const o = JSON.parse(await bfTn(la, lo, kv, h)); return o && o.ok && o.n && Date.now() / 1000 - o.at < 900 ? o : null; } catch (e) { return null; } };
   if (el != null) {
     const S = await stationSeries(h, kv, la, lo, el).catch((e) => { console.error("Messung", e && e.message); return null; });
+    if (S && S.sun) { sun = S.sun; dist = S.st.d; }
     if (S && S.last) {
       /* eigene Treffer-Kontrolle: gemerkte Vorhersagen gegen die Messung */
       const V = kv ? JSON.parse((await kv.get("vf3:" + pk(la, lo))) || "[]") : [], now = Date.now() / 1000;
@@ -145,6 +160,17 @@ export async function bfNow(la, lo, h, kv) {
       /* keine Station in ähnlicher Höhe: wenigstens die Temperatur aus den Stationen rundherum */
       const o = await around();
       if (o) out = { ok: 1, st: null, el, T: Math.round(o.T * 10) / 10, t: o.at, tn: o.n, b: [0, 0, 0, 0], nb: [0, 0, 0, 0], bk: BK, bp: [0, 0, 0, 0, 0, 0, 0, 0], ae: [null, null, null, null], c: 0, q: 1 };
+    }
+  }
+  /* nur, wenn die Sonne hoch genug steht (jetzt oder in der letzten Stunde) */
+  if (out.ok && sunH(la, lo, nowS + 1800) >= 0.12) {
+    /* die Station zählt am Ort 0,62, 30 km weiter noch 0,3; der Satellit 0,4 */
+    if (sun && nowS - sun.t < 7200 && dist < 30) { out.S = Math.round(sun.S * 100) / 100; out.ts = sun.t; out.sw = Math.round((0.62 - 0.32 * Math.min(1, dist / 30)) * 100) / 100; }
+    else {
+      const M = await satSun(h, la, lo, 1, 2500).catch((e) => { console.warn("Satellit jetzt", e && e.message); return null; });
+      let t = 0;
+      if (M) for (const k of M.keys()) if (k > t) t = k;
+      if (t && nowS - t < 7200) { out.S = Math.round(Math.min(1, M.get(t) / 3600) * 100) / 100; out.ts = t; out.sw = 0.4; }
     }
   }
   const txt = JSON.stringify(out);
