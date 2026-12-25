@@ -12,7 +12,7 @@
 // Für die KI (Übersetzen der Warnungen anderer Länder, Push-Texte in ganzen Sätzen), ab Version 1.6:
 //   Bindung AI      (Workers AI, Variablenname AI). Ohne sie läuft alles wie vorher, nur ohne KI.
 const enc = new TextEncoder();
-const VERSION = "1.0", BUILD = 11;
+const VERSION = "1.0", BUILD = 12;
 /* Abrufe mit Zeitlimit: ein hängender Dienst soll weder eine Anfrage noch den Zeitplan aufhalten.
    tf: Limit bis die Antwort beginnt (für durchgereichte Antworten); jf: Limit bis das JSON ganz gelesen ist. */
 async function tf(u, o, ms) {
@@ -752,26 +752,38 @@ const fromWord = (b) => ["Norden", "Nordosten", "Osten", "Südosten", "Süden", 
 /* ============ Vorhersage für die Hinweise Glätte, Bodenfrost, Sturm (Open-Meteo, bestes Modell am Ort, 18 Stunden) ============ */
 async function wxNext(lat, lon) {
   const j = await getJ("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&hourly=temperature_2m,precipitation,snowfall,weather_code,soil_temperature_0cm,wind_gusts_10m&forecast_hours=18&timezone=auto");
-  return j.hourly || {};
+  return Object.assign({ off: j.utc_offset_seconds }, j.hourly || {});
 }
+/* Achtung bei den Stunden: Regen, Schnee, Wetterzeichen und Böen gelten bei Open-Meteo für die Stunde davor (was von 14 bis 15 Uhr
+   fällt, steht bei 15 Uhr), Temperaturen für den Zeitpunkt selbst. Eintrag 0 ist die laufende volle Stunde, seine Summen sind
+   also schon vorbei. sofort = es betrifft die Stunde, in der wir gerade sind. */
+const stundeVon = (t) => +String(t).slice(11, 13);
 /* Glätte in der Nacht. Geprüft am Abend (18 bis 21 Uhr), einmal pro Tag, bis 9 Uhr früh. Glätte, wenn
    - gefrierender Regen oder Nieselregen vorhergesagt ist, oder
    - Schnee fällt und es höchstens 1 °C hat, oder
-   - es bis 0,5 °C abkühlt und in den 6 Stunden davor Regen gefallen ist (nasse Straßen frieren).
-   Ergebnis: { h: Stunde (Ortszeit), art } oder null. */
+   - es gerade erst geschneit hat und der Schnee liegen bleibt (höchstens 1 °C), oder
+   - es bis 0,5 °C abkühlt und in den 6 Stunden davor Regen gefallen ist (nasse Straßen frieren; Schnee zählt da nicht mit).
+   Gemeldet wird, was zuerst kommt; gefrierender Regen später in der Nacht steht zusätzlich dabei (dazu).
+   Ergebnis: { h: Stunde (Ortszeit), sofort, art, text, dazu } oder null. */
 function iceOf(H) {
   const T = H.temperature_2m || [], P = H.precipitation || [], S = H.snowfall || [], W = H.weather_code || [], tm = H.time || [];
+  const zahl = (t) => (Math.abs(t) < 1.5 ? "um 0 °C" : String(Math.round(t)).replace("-", "−") + " °C"), regen = (k) => Math.max(0, (P[k] || 0) - (S[k] || 0) / 0.7);
+  let erst = null;
   for (let i = 0; i < tm.length; i++) {
     const t = T[i];
+    if (i > 0 && stundeVon(tm[i]) === 10) break; // nur bis 9 Uhr früh
     if (t == null) continue;
-    const hr = +String(tm[i]).slice(11, 13);
-    if ([56, 57, 66, 67].includes(W[i])) return { h: hr, art: "gefrierender Regen" };
-    if ((S[i] || 0) > 0.05 && t <= 1) return { h: hr, art: "Schnee" };
+    if (i > 0) {
+      const ab = { h: stundeVon(tm[i - 1]), sofort: i === 1 }, m = T[i - 1] == null ? t : (t + T[i - 1]) / 2;
+      if ([56, 57, 66, 67].includes(W[i])) return erst ? Object.assign(erst, { dazu: "ab etwa " + ab.h + " Uhr gefrierender Regen" }) : Object.assign(ab, { art: "gefrierender Regen", text: "gefrierender Regen" });
+      if (!erst && (S[i] || 0) > 0.05 && Math.min(t, m) <= 1) erst = Object.assign(ab, { art: "Schnee", text: "Schnee bei " + (Math.abs(m) < 1.5 ? "Temperaturen " : "") + zahl(m) });
+    } else if ((S[0] || 0) > 0.05 && t <= 1 && !((S[1] || 0) > 0.05)) erst = { h: stundeVon(tm[0]), sofort: true, art: "frischer Schnee", text: "" };
+    if (erst) continue;
     let wet = 0;
-    for (let k = Math.max(0, i - 6); k < i; k++) wet += P[k] || 0;
-    if (t <= 0.5 && wet >= 0.3) return { h: hr, art: "überfrierende Nässe" };
+    for (let k = Math.max(0, i - 5); k <= i; k++) wet += regen(k);
+    if (t <= 0.5 && wet >= 0.3) erst = { h: stundeVon(tm[i]), sofort: i === 0, art: "überfrierende Nässe", text: "überfrierende Nässe" };
   }
-  return null;
+  return erst;
 }
 /* Bodenfrost in der Nacht: Temperatur am Boden (0 cm) bis 9 Uhr früh höchstens 0 °C. Ergebnis { tb: tiefster Wert am Boden,
    tl: tiefste Lufttemperatur, h: ab wann } oder null. Damit im Winter nicht jeden Abend dieselbe Nachricht kommt: nur, wenn
@@ -788,15 +800,15 @@ function frostOf(H) {
   }
   return tb != null && tb <= 0 ? { tb, tl, h } : null;
 }
-/* Sturm: Böen ab 60 km/h in den nächsten 12 Stunden. Ergebnis { g: stärkste Böe, h: ab wann } oder null. */
+/* Sturm: Böen ab 60 km/h in den nächsten 12 Stunden. Ergebnis { g: stärkste Böe, h: ab wann, sofort } oder null. */
 function stormOf(H) {
   const G = H.wind_gusts_10m || [], tm = H.time || [];
-  let g = 0, h = null;
-  for (let i = 0; i < Math.min(12, tm.length); i++) { if (G[i] >= 60 && h == null) h = +String(tm[i]).slice(11, 13); if (G[i] > g) g = G[i]; }
-  return h != null ? { g: Math.round(g), h } : null;
+  let g = 0, ab = null;
+  for (let i = 1; i <= Math.min(12, tm.length - 1); i++) { if (G[i] >= 60 && !ab) ab = { h: stundeVon(tm[i - 1]), sofort: i === 1 }; if (G[i] > g) g = G[i]; }
+  return ab ? Object.assign({ g: Math.round(g) }, ab) : null;
 }
-const viennaHour = () => +new Intl.DateTimeFormat("de-AT", { hour: "numeric", hour12: false, timeZone: "Europe/Vienna" }).format(new Date());
-const viennaDay = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Vienna" }).format(new Date());
+/* Uhrzeit und Tag am Ort (off = Sekunden zur Weltzeit): { std: 0 bis 23, tag: "2026-12-26" } */
+const ortsZeit = (off) => { const d = new Date(Date.now() + (off || 0) * 1000); return { std: d.getUTCHours(), tag: d.toISOString().slice(0, 10) }; };
 
 /* Ein Ort eines Abos prüfen. P = { lat, lon, name, st }, st ist der Zustand dieses Ortes. Hängt Nachrichten an msgs an.
    Gibt true zurück, wenn sich der Zustand geändert hat. */
@@ -928,21 +940,28 @@ async function alertPlace(env, rec, P, once, msgs, multi, fast) {
   if (rec.storm !== false && now - (st.sc || 0) > 30 * 60000 && now - (st.sg || 0) > 12 * 3600000) {
     try {
       const H = await once("x:" + pos, () => wxNext(P.lat, P.lon)), g = stormOf(H);
+      if (H.off != null) st.tz = H.off;
       st.sc = now; changed = true;
       const official = warnW.some((w) => /sturm|wind|orkan/i.test(w.title));
       if (g && !official && !quietNow) {
-        msgs.push({ title: (multi && ort ? ort + ": " : "") + "Sturmböen bis " + g.g + " km/h", body: pre + "Ab etwa " + g.h + " Uhr Böen bis " + g.g + " km/h. Lose Gegenstände sichern, Vorsicht unter Bäumen.", tag: "storm" + tagx, url: SITE });
+        msgs.push({ title: (multi && ort ? ort + ": " : "") + "Sturmböen bis " + g.g + " km/h", body: pre + (g.sofort ? "Ab sofort" : "Ab etwa " + g.h + " Uhr") + " Böen bis " + g.g + " km/h. Lose Gegenstände sichern, Vorsicht unter Bäumen.", tag: "storm" + tagx, url: SITE });
         st.sg = now;
       }
     } catch (e) {}
   }
-  /* Am Abend (18 bis 21 Uhr), einmal pro Tag: Glätte und Bodenfrost in der Nacht */
-  const vh = viennaHour(), day = viennaDay();
-  if ((rec.ice !== false || rec.frost !== false) && vh >= 18 && vh <= 21 && st.ice !== day) {
+  /* Am Abend (18 bis 21 Uhr am Ort selbst), einmal pro Tag: Glätte und Bodenfrost in der Nacht */
+  if ((rec.ice !== false || rec.frost !== false) && st.tz == null) try {
+    const H = await once("x:" + pos, () => wxNext(P.lat, P.lon)); // Zeitzone des Orts merken
+    if (H.off != null) { st.tz = H.off; changed = true; }
+  } catch (e) {}
+  const { std: vh, tag: day } = ortsZeit(st.tz);
+  if ((rec.ice !== false || rec.frost !== false) && st.tz != null && vh >= 18 && vh <= 21 && st.ice !== day && !quietNow) {
     try {
       const H = await once("x:" + pos, () => wxNext(P.lat, P.lon));
+      if (!(H.time || []).length) throw new Error("keine Vorhersage"); // beim nächsten Lauf noch einmal
+      if (H.off != null) st.tz = H.off;
       const g = rec.ice !== false ? iceOf(H) : null;
-      if (g) msgs.push({ title: (multi && ort ? ort + ": " : "") + "Glättegefahr heute Nacht", body: pre + "Ab etwa " + g.h + " Uhr " + (g.art === "Schnee" ? "Schnee bei Temperaturen um 0 °C" : g.art) + ", Straßen und Wege können glatt werden.", tag: "ice" + tagx, url: SITE });
+      if (g) msgs.push({ title: (multi && ort ? ort + ": " : "") + "Glättegefahr heute Nacht", body: pre + (g.text ? (g.sofort ? "Ab sofort " : "Ab etwa " + g.h + " Uhr ") + g.text : "Es hat gerade geschneit") + (g.dazu ? ", " + g.dazu : "") + ". Straßen und Wege können glatt werden.", tag: "ice" + tagx, url: SITE });
       const f = rec.frost !== false ? frostOf(H) : null;
       if (f && !g && now - (st.fr || 0) > 3.5 * 86400000) {
         const tb = Math.round(f.tb), tl = Math.round(f.tl);

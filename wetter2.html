@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-31WPW2Sox80AcgQZGK0jE/lOg3N/zLVehxa93X+lpMs=' 'sha256-yjouGrPS84CJqoapPcNUSaQdFf8OzSSNgFAttCCEjqk=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-31WPW2Sox80AcgQZGK0jE/lOg3N/zLVehxa93X+lpMs=' 'sha256-dHocghuuJJrJMhMAS4MnkLDpQjXhjzEr8e1U1RszxOk=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -16,7 +16,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <meta name="app-build" content="165">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Oben steht jetzt, was gerade wirklich vom Himmel fällt: Die App nimmt dafür das Regenradar, alle Wettermodelle und die Messungen rundherum zusammen, weltweit auch von Flughäfen und in Österreich von den Niederschlagsmeldern. So erkennt sie auch feinen Nieselregen, den das Radar nicht sieht. Nieselregen hat ein eigenes Zeichen und einen eigenen Effekt. Ist es unsicher, steht das dabei.">
+<meta name="app-notes" content="Oben steht jetzt, was gerade wirklich vom Himmel fällt: Die App nimmt dafür das Regenradar, alle Wettermodelle und die Messungen rundherum zusammen, weltweit auch von Flughäfen und in Österreich von den Niederschlagsmeldern. So erkennt sie auch feinen Nieselregen, den das Radar nicht sieht. Nieselregen hat ein eigenes Zeichen und einen eigenen Effekt. Ist es unsicher, steht das dabei. Neu ist auch: Die Hinweise auf Glätte und Frost in der Nacht kommen jetzt wirklich an, einmal am Abend ab 18 Uhr (ein Fehler hatte sie bisher verhindert), und bei Schnee, Eisregen und Sturmböen stimmt die genannte Uhrzeit (sie war eine Stunde zu spät).">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -8507,14 +8507,16 @@ async function loadIce(){
   let i0=T.findIndex(t=>t.slice(0,13)===nowK);if(i0<0)i0=Math.min(6,T.length-1);
   const nx=[];for(let i=i0;i<Math.min(T.length,i0+24);i++)nx.push(i);
   const A=(k,i)=>H[k]&&H[k][i]!=null?+H[k][i]:null;
-  const tv=i=>A("temperature_2m",i),sv=i=>A("soil_temperature_0cm",i),dv=i=>A("dew_point_2m",i),pv=i=>A("precipitation",i)||0,snv=i=>A("snowfall",i)||0,wc=i=>A("weather_code",i)||0;
+  const tv=i=>A("temperature_2m",i),sv=i=>A("soil_temperature_0cm",i),dv=i=>A("dew_point_2m",i);
+  /* Regen, Schnee und Wetterzeichen für die Stunde ab T[i] (Open-Meteo zählt rückwärts, siehe abH); bis Build 164 stand der Beginn eine Stunde zu spät */
+  const pv=i=>A("precipitation",i+1)||0,snv=i=>A("snowfall",i+1)||0,wc=i=>A("weather_code",i+1)||0;
   const tl=nx.map(tv).filter(v=>v!=null);if(!tl.length)throw new Error("leer");
   const tmin=Math.min(...tl),imin=nx.find(i=>tv(i)===tmin);
   const gl=nx.map(sv).filter(v=>v!=null),gmin=gl.length?Math.min(...gl):null;
   const cold=i=>sv(i)!=null?sv(i)<=0.3:(tv(i)!=null&&tv(i)<=0.5);
   let lvl=0,head="",at=null;
   const fz=nx.find(i=>[56,57,66,67].includes(wc(i)));
-  const snowSlip=nx.find(i=>snv(i)>0&&cold(i));
+  const snowSlip=nx.find(i=>snv(i)>0&&(cold(i)||cold(i+1)));
   const wet=nx.find(i=>cold(i)&&(pv(i)>=0.1||[i-1,i-2,i-3].some(q=>q>=0&&pv(q)>=0.2)));
   const hoar=nx.find(i=>sv(i)!=null&&sv(i)<=-0.5&&dv(i)!=null&&dv(i)>=sv(i)+0.5&&tv(i)!=null&&tv(i)-dv(i)<=2);
   if(fz!=null){lvl=3;head="Glatteis durch gefrierenden Regen";at=fz}
@@ -8527,7 +8529,7 @@ async function loadIce(){
      Mitte aus bis zu 10 Modellen. Geprüft im Dezember 2026 an 97 österreichischen Stationen mit Schneemessung (251 Fälle mit
      Schnee): „bleibt liegen“ lag im Mittel 3,7 cm daneben, die reine Schneefall-Summe der Modelle 4,6 cm (und meist zu wenig).
      Schneehöhe: derselbe Wert wie oben (gemessen, berechnet oder Mitte der Modelle, siehe loadSnowNow) */
-  const pa=nx.map(pv),ta=nx.map(tv);
+  const pa=nx.map(pv),ta=nx.map(i=>tv(i+1));
   let sn24=snowFresh(pa,ta),snL=snowPack(0,pa,ta,null,0),snR=null;
   try{
    const M=["icon_d2","icon_eu","icon_global","ecmwf_ifs025","gfs_seamless","metno_seamless","knmi_seamless","dmi_seamless","meteoswiss_icon_ch1","meteofrance_seamless"];
@@ -8536,7 +8538,7 @@ async function loadIce(){
    const GT=g.hourly&&g.hourly.time||[],g0=GT.indexOf(T[i0]),v=[];
    const md=x=>{x=x.slice().sort((a,b)=>a-b);return x.length%2?x[x.length>>1]:(x[x.length/2-1]+x[x.length/2])/2},vl=[];
    if(g0>=0)for(const m of M){const P=g.hourly["precipitation_"+m],Tm=g.hourly["temperature_2m_"+m];if(!P||!Tm)continue;
-    const p=P.slice(g0,g0+24),t=Tm.slice(g0,g0+24);if(p.length<21||p.filter(x=>x==null).length>3||t.filter(x=>x==null).length>3)continue;
+    const p=P.slice(g0+1,g0+25),t=Tm.slice(g0+1,g0+25);if(p.length<21||p.filter(x=>x==null).length>3||t.filter(x=>x==null).length>3)continue;
     v.push(snowFresh(p,t));vl.push(snowPack(0,p,t,null,0))}
    if(v.length>=3){sn24=md(v);snL=Math.min(sn24,md(vl));v.sort((a,b)=>a-b);snR={lo:v[0],hi:v[v.length-1],n:v.length}}
   }catch(e){}
@@ -8559,7 +8561,7 @@ async function loadIce(){
    (gmin!=null?tile("Am Boden",deg(gmin)):"")+tile("Neuschnee 24 h",fmt(sn24)+" cm"+(lieg?'<small class="ksp" style="display:block">'+(snL<0.5?"bleibt kaum liegen":snL<1?"unter 1 cm bleibt liegen":fmt(snL)+" cm bleiben liegen")+"</small>":"")+(snR&&snR.hi-snR.lo>=1?'<small class="ksp" style="display:block">Modelle '+fmt(snR.lo)+"–"+fmt(snR.hi)+" cm</small>":""))+tile("Schneehöhe",sdcm+" cm"+(sN?'<small class="ksp" style="display:block">'+esc(sN.short)+"</small>":""))+
    '</div><p class="small srcf">Glätte und Frost: Einschätzung aus dem Wettermodell (Open-Meteo), Temperatur in 2 m Höhe und am Boden, Niederschlag und Taupunkt. Neuschnee und was davon liegen bleibt (nach Setzen und Schmelzen): aus Niederschlag und Temperatur von '+(snR?snR.n:"einem")+' Wettermodell'+(snR?"en (Mitte)":"")+'. Schneehöhe: '+(sN?esc(sN.src):"Wettermodell")+'. Ersetzt keine amtliche Warnung.</p>';
   sec.hidden=false;q.done();
-  iceState={lvl,short:lvl>=2?B[lvl]+(at!=null?" ab "+(+T[at].slice(11,13))+" Uhr":""):lvl===1?"Frost bis "+deg(tmin):sn24>=0.5?fmt(sn24)+" cm Neuschnee":""};
+  iceState={lvl,short:lvl>=2?B[lvl]+(at==null?"":at===i0?" jetzt":" ab "+(+T[at].slice(11,13))+" Uhr"):lvl===1?"Frost bis "+deg(tmin):sn24>=0.5?fmt(sn24)+" cm Neuschnee":""};
  }catch(e){if(my===iceSeq&&q.ok()&&!q.keep()){sec.hidden=true;iceState=null}}
  wallChips();
 }

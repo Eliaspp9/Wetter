@@ -202,6 +202,8 @@ Der Worker hält den Kachelmann-Schlüssel geheim, prüft die Anmeldung, verlän
 
 **Veröffentlichen über den Cloudflare-Connector (so wird es derzeit gemacht):** Claude lädt den Code über den verbundenen Cloudflare-Zugang hoch (der Zugangsschlüssel bleibt bei Cloudflare bzw. beim Besitzer). Dabei gilt `keep_bindings: ["plain_text","secret_text"]`: Passwort, Kachelmann-Schlüssel und die Texte bleiben unberührt; KV `SUBS`, `AI` und der Zeitplan werden wieder mitgegeben. Vor dem Hochladen wird die Prüfsumme (SHA-256) mit der Datei im Repository verglichen.
 
+**Worker 1.0 (Build 12):** Die Abendprüfung für Glätte und Bodenfrost lief bis Build 11 nie: Die Uhrzeit kam als Text „18 Uhr“ statt als Zahl. Jetzt gilt die Uhrzeit am Ort selbst (`utc_offset_seconds` von Open-Meteo, gemerkt in `st.tz`), weltweit 18 bis 21 Uhr, einmal pro Abend, nicht in der Ruhezeit. Regen, Schnee, Wetterzeichen und Böen gelten bei Open-Meteo für die Stunde davor; „Ab etwa … Uhr“ war deshalb eine Stunde zu spät. Geprüft mit Viertelstundenwerten von 80 Orten.
+
 **Worker 1.0 (Build 1), Änderungen gegenüber 1.6:**
 - Alle Abrufe nach außen mit Zeitlimit (`tf`, `jf`); `/k/` und `/ma/` antworten bei einem hängenden Dienst mit 504 statt gar nicht.
 - Alle Wege in einer Funktion mit Fehlerbehandlung: ein unerwarteter Fehler gibt eine lesbare Antwort (500, mit CORS) statt eines Abbruchs.
@@ -219,7 +221,7 @@ Der Worker hält den Kachelmann-Schlüssel geheim, prüft die Anmeldung, verlän
 | `KEY_HEADER` | Text, optional | Standard `X-API-Key` |
 | `SUBS` | KV-Bindung | für Benachrichtigungen und das Lernen, Namespace `wetter-push` |
 | `AI` | Workers-AI-Bindung | Übersetzen und Push-Texte (ab 1.6) |
-| Cron-Trigger | Zeitplan | `*/10 * * * *` für Benachrichtigungen und das Lernen |
+| Cron-Trigger | Zeitplan | `* * * * *`: jede Minute der Regenbeginn, alle 5 Minuten alle Benachrichtigungen, jede Stunde das Lernen |
 
 ## Ändern und veröffentlichen
 
