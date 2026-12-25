@@ -34,3 +34,6 @@ export async function modelleWelt(P,h0,n){
   A.forEach((a,i)=>{const T=a.hourly.time;MW.forEach((m,k)=>{const x=a.hourly["precipitation_"+m];if(x)x.forEach((v,j)=>{const z=Math.round((T[j]-h0)/3600);if(z>=0&&z<n&&v!=null)o[((q+i)*MW.length+k)*n+z]=Math.max(0,Math.min(250,Math.round(v*20)))})})})}
  return{o,kost};
 }
+/* Radar-Abdeckung (LibreWXR) an allen Stellen: 0 bis 255 */
+export async function abdeckung(host,S,z=5){const n=1<<z,T=new Map(),o=S.map(()=>null);S.forEach((s,i)=>{const xf=(s.lo+180)/360*n,sl=Math.sin(s.la*Math.PI/180),yf=(.5-Math.log((1+sl)/(1-sl))/(4*Math.PI))*n,k=Math.floor(xf)+"/"+Math.floor(yf);if(!T.has(k))T.set(k,[]);T.get(k).push([i,Math.min(255,Math.floor((xf%1)*256)),Math.min(255,Math.floor((yf%1)*256))])});
+ const K=[...T.keys()],cv=new OffscreenCanvas(256,256),g=cv.getContext("2d",{willReadFrequently:true});let q=0;await Promise.all(Array.from({length:14},async()=>{while(q<K.length){const k=K[q++];try{const r=await fetch(host+"/v2/coverage/0/256/"+z+"/"+k+"/0/0_0.png");if(!r.ok)continue;const b=await createImageBitmap(await r.blob());g.clearRect(0,0,256,256);g.drawImage(b,0,0);const d=g.getImageData(0,0,256,256).data;for(const[i,x,y]of T.get(k))o[i]=d[(y*256+x)*4+3]}catch(e){}}}));return o}
