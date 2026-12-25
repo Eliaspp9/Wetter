@@ -24,3 +24,13 @@ export async function aufnahme(std=4){
  const R=await radar(j.host,F.map(f=>f.path),S);
  return{t0,F:F.map(f=>f.time),S,R:R.out,kacheln:R.kacheln,err:R.err};
 }
+export const MW=["ecmwf_ifs","gfs_global","icon_global","gem_global","ukmo_global_deterministic_10km","meteofrance_arpege_world","jma_gsm","ecmwf_aifs025_single"];
+/* welche Flughäfen: alle, die in den letzten Stunden Niederschlag gemeldet haben, dazu jeder k-te andere; Stellen in S */
+export const wahl=(S,k=5)=>{const o=[];let c=0;S.forEach((s,i)=>{if(s.m.some(m=>m[1]>=1&&m[1]<=6))o.push(i);else if(c++%k===0)o.push(i)});return o};
+/* Niederschlag der Modelle je Stunde (0,05 mm), h0: erste Stunde (s), n Stunden */
+export async function modelleWelt(P,h0,n){
+ const o=new Uint8Array(P.length*MW.length*n).fill(255),iso=t=>new Date(t*1000).toISOString().slice(0,13)+":00";let kost=0;
+ for(let q=0;q<P.length;q+=100){const L=P.slice(q,q+100),r=await get("https://api.open-meteo.com/v1/forecast?latitude="+L.map(s=>s.la).join()+"&longitude="+L.map(s=>s.lo).join()+"&hourly=precipitation&models="+MW.join()+"&start_hour="+iso(h0)+"&end_hour="+iso(h0+(n-1)*3600)+"&timezone=GMT&timeformat=unixtime",40000);kost+=+r.headers.get("x-ratelimit-cost")||0;let A=await r.json();if(!Array.isArray(A))A=[A];
+  A.forEach((a,i)=>{const T=a.hourly.time;MW.forEach((m,k)=>{const x=a.hourly["precipitation_"+m];if(x)x.forEach((v,j)=>{const z=Math.round((T[j]-h0)/3600);if(z>=0&&z<n&&v!=null)o[((q+i)*MW.length+k)*n+z]=Math.max(0,Math.min(250,Math.round(v*20)))})})})}
+ return{o,kost};
+}
