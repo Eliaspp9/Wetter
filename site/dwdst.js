@@ -70,13 +70,17 @@ export async function dwdRows(h, st, start, end) {
   }
   return out;
 }
-/* Temperatur jetzt an den n nächsten Stationen bis max km, die gerade melden: [{id, n, la, lo, h, d, T, t}] */
+/* Werte von jetzt an den n nächsten Stationen bis max km, die gerade melden: [{id, n, la, lo, h, d, T, t, P, W}]. T ist null, wo
+   nur Regen gemessen wird; P: mm/h aus den letzten 10 Minuten; W: gemeldetes Wetter als Zahl (siehe site/nass.js), null, wo die
+   Station keines meldet (das tut nur etwa jede siebte) */
+const COND = { dry: 0, fog: 0, rain: 2, sleet: 4, snow: 3, hail: 2, thunderstorm: 6 };
 export async function dwdNow(h, kv, la, lo, n, max) {
   const L = (await dwdFresh(h, kv, la, lo)).filter((x) => x.d < max).slice(0, n);
   const A = await Promise.all(L.map(async (x) => {
     try {
       const r = await h.tfetch(BS + "current_weather?dwd_station_id=" + x.id, 8000), w = r.ok ? (await r.json()).weather : null;
-      return w && w.temperature != null ? { id: "dwd:" + x.id, n: x.name, la: x.la, lo: x.lo, h: x.h, d: x.d, T: +w.temperature, t: Date.parse(w.timestamp) / 1000 } : null;
+      return w ? { id: "dwd:" + x.id, n: x.name, la: x.la, lo: x.lo, h: x.h, d: x.d, T: w.temperature == null ? null : +w.temperature, t: Date.parse(w.timestamp) / 1000,
+        P: w.precipitation_10 == null ? null : Math.round(w.precipitation_10 * 60) / 10, W: w.condition in COND ? COND[w.condition] : null } : null;
     } catch (e) { return null; }
   }));
   return A.filter(Boolean);

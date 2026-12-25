@@ -9,6 +9,7 @@
    Fehlende Höhen holt der Server einmal von Open-Meteo (Geländemodell) und merkt sie sich.
    Der Server holt alles alle 10 Minuten (Cron), speichert den aktuellen Stand (xst:now) und für jede volle Stunde die
    Temperatur der letzten 3 Tage (xst:hist). Die App fragt nur die Stationen in ihrer Nähe ab (/bf/xst). */
+import { wxCode, melder } from "./nass.js";
 const NOE = "https://www.noel.gv.at/wasserstand/kidata/maplist/MapList.json";
 const OOE = "https://hydro.ooe.gv.at/daten/internet/layers/6/index.json";
 const TIR = "https://static.avalanche.report/weather_stations/stations.geojson";
@@ -195,17 +196,22 @@ export async function xstRun(env) {
   if (!met) {
     try {
       const o = JSON.parse((await kv.get("xmap:now")) || "null");
-      met = o && t0 / 1000 - o.at < 1800 ? o.st.filter((a) => a[6] === "Flughafen").map((a) => ({ id: a[0], n: a[1], la: a[2], lo: a[3], T: a[4], t: a[5], src: a[6], h: a[7], P: a[8] == null ? undefined : a[8], S: a[9] })) : [];
+      met = o && t0 / 1000 - o.at < 1800 ? o.st.concat(o.ap || []).filter((a) => a[6] === "Flughafen").map((a) => ({ id: a[0], n: a[1], la: a[2], lo: a[3], T: a[4], t: a[5], src: a[6], h: a[7], P: a[8] == null ? undefined : a[8], S: a[9], W: a[10] })) : [];
       console.warn("xmap METAR: Flughäfen vom letzten Durchlauf", met.length);
     } catch (e) { met = []; }
   }
   const M = now.concat(geo);
   const seen = new Set(M.map((x) => Math.round(x.la * 50) + ":" + Math.round(x.lo * 35)));
-  for (const o of met) if (!seen.has(Math.round(o.la * 50) + ":" + Math.round(o.lo * 35))) M.push(o);
+  /* ap: Flughäfen direkt neben einer anderen Station; auf der Karte wären sie doppelt, ihre Wettermeldung zählt aber für „fällt
+     gerade etwas?“ (am 25.12.2026 meldete der Flughafen Linz Niesel, der Melder der Station daneben nichts; site/nass.js) */
+  const ap = [];
+  for (const o of met) if (!seen.has(Math.round(o.la * 50) + ":" + Math.round(o.lo * 35))) M.push(o); else if (o.W != null) ap.push(o);
   /* seit 20.12.2026 dazu: Niederschlag jetzt (mm/h aus den letzten 10 Minuten, null = misst keinen) und ob Schnee
      (Stationen: nach der Temperatur, bis 1 °C; Flughäfen: aus der Wettermeldung), für die Punkte auf der Radarkarte */
   const snowOf = (o) => (o.S != null ? o.S : o.P > 0 && o.T != null && o.T <= 1 ? 1 : 0);
-  await kv.put("xmap:now", JSON.stringify({ at: Math.round(t0 / 1000), st: M.map((o) => [o.id, o.n, o.la, o.lo, o.T, o.t, o.src, o.h == null ? null : o.h, o.P == null ? null : Math.round(o.P * 10) / 10, snowOf(o)]) }), { expirationTtl: 3 * 3600 });
+  /* letzter Wert (seit 26.12.2026): gemeldetes Wetter oder Niederschlagsmelder, siehe site/nass.js; null, wo es das nicht gibt */
+  const row = (o) => [o.id, o.n, o.la, o.lo, o.T, o.t, o.src, o.h == null ? null : o.h, o.P == null ? null : Math.round(o.P * 10) / 10, snowOf(o), o.W == null ? null : o.W];
+  await kv.put("xmap:now", JSON.stringify({ at: Math.round(t0 / 1000), st: M.map(row), ap: ap.map(row) }), { expirationTtl: 3 * 3600 });
   now.push(...geo);
   /* Verlauf: Temperatur zu jeder vollen Stunde der letzten 3 Tage. Jeder Wert kommt in die Stunde, zu der er gemessen
      wurde (höchstens 15 Minuten daneben), egal bei welchem Durchlauf er ankommt (manche Quellen liefern mit 20 bis 40
@@ -236,14 +242,16 @@ async function tawesAll(h, kv) {
   const meta = JSON.parse((await kv.get("ki:meta")) || "null");
   if (!meta) return [];
   /* ohne Zwischenspeicher abrufen: sonst lieferte Cloudflare stundenlang denselben alten Stand (gesehen am 3.12.2026) */
-  const r = await fetch("https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=TL,RR&station_ids=" + meta.map((x) => x[0]).join(","), { signal: AbortSignal.timeout(40000), cache: "no-store" });
+  const r = await fetch("https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=TL,RR,RRM&station_ids=" + meta.map((x) => x[0]).join(","), { signal: AbortSignal.timeout(40000), cache: "no-store" });
   if (!r.ok) throw new Error("GeoSphere " + r.status);
   const j = await r.json(), ts = j.timestamps || [], t = Date.parse(ts[ts.length - 1]) / 1000, out = [];
   for (const f of j.features || []) {
     const id = String(f.properties.station), m = meta.find((x) => String(x[0]) === id), d = f.properties.parameters.TL && f.properties.parameters.TL.data, v = d && d[d.length - 1];
     if (!m || v == null || !isFinite(t)) continue;
     const rd = f.properties.parameters.RR && f.properties.parameters.RR.data, rr = rd && rd[rd.length - 1];
-    out.push({ id: "geo:" + id, n: m[1], la: m[2], lo: m[3], h: m[4], T: Math.round(v * 10) / 10, P: rr != null && rr >= 0 ? rr * 6 : undefined, t, src: "GeoSphere" });
+    /* RRM: Minuten mit Niederschlag in den 10 Minuten (auch feiner Niesel, den der Regenmesser nicht zählt; siehe site/nass.js) */
+    const md = f.properties.parameters.RRM && f.properties.parameters.RRM.data, mm = md && md[md.length - 1];
+    out.push({ id: "geo:" + id, n: m[1], la: m[2], lo: m[3], h: m[4], T: Math.round(v * 10) / 10, P: rr != null && rr >= 0 ? rr * 6 : undefined, t, src: "GeoSphere", W: melder(mm) });
   }
   return out;
 }
@@ -267,7 +275,7 @@ async function metarAll(h) {
     const c = l.split(","), T = parseFloat(c[iC]), la = +c[iLa], lo = +c[iLo], t = Date.parse(c[iT]) / 1000;
     if (!isFinite(T) || !isFinite(la) || !isFinite(lo) || !isFinite(t) || now - t > 7200) continue;
     const w = metarWx(iW >= 0 ? c[iW] : "");
-    out.push({ id: "mt:" + c[iS], n: c[iS], la: Math.round(la * 1e4) / 1e4, lo: Math.round(lo * 1e4) / 1e4, h: iE >= 0 && c[iE] !== "" && isFinite(+c[iE]) ? +c[iE] : null, T, t, src: "Flughafen", P: w ? w.P : iW >= 0 ? 0 : undefined, S: w ? w.S : undefined });
+    out.push({ id: "mt:" + c[iS], n: c[iS], la: Math.round(la * 1e4) / 1e4, lo: Math.round(lo * 1e4) / 1e4, h: iE >= 0 && c[iE] !== "" && isFinite(+c[iE]) ? +c[iE] : null, T, t, src: "Flughafen", P: w ? w.P : iW >= 0 ? 0 : undefined, S: w ? w.S : undefined, W: iW >= 0 ? wxCode(c[iW], c[0]) : null });
   }
   return out;
 }

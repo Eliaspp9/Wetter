@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-31WPW2Sox80AcgQZGK0jE/lOg3N/zLVehxa93X+lpMs=' 'sha256-kld5LSntc1xswDosnj1LagYWH4gI9LiL0NDi/zaq16Y=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-31WPW2Sox80AcgQZGK0jE/lOg3N/zLVehxa93X+lpMs=' 'sha256-nc/eTxjxMO5PnOPsBJdPLxWOPsMw9hzEYOdOQC/eVC4=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -159,6 +159,10 @@ h1,h2,h3{margin:0}
 .hero[data-wind=w][data-fx=snow] .fx{transform:rotate(7deg) scale(1.15)}
 .hero[data-int=l][data-fx=rain] .fx{opacity:.3}
 .hero[data-int=h][data-fx=rain] .fx{opacity:.55}
+/* Nieselregen: kurze, feine Tropfen, die langsam sinken */
+.hero[data-int=d][data-fx=rain] .fx{opacity:.5}
+.hero[data-int=d][data-fx=rain] .fx::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='41'%3E%3Cline x1='6' y1='6' x2='6' y2='9.5' stroke='white' stroke-width='1.1' stroke-linecap='round' stroke-opacity='.95'/%3E%3Cline x1='19' y1='26' x2='19' y2='29' stroke='white' stroke-width='1' stroke-linecap='round' stroke-opacity='.8'/%3E%3C/svg%3E");background-size:27px 41px}
+.hero[data-int=d][data-fx=rain] .fx::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='29'%3E%3Cline x1='4' y1='8' x2='4' y2='10' stroke='white' stroke-width='.9' stroke-linecap='round' stroke-opacity='.6'/%3E%3Cline x1='12' y1='21' x2='12' y2='23' stroke='white' stroke-width='.8' stroke-linecap='round' stroke-opacity='.5'/%3E%3C/svg%3E");background-size:17px 29px}
 .hero[data-fx=snow] .fx::before{background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 1.7px,transparent 2.3px);background-size:46px 46px}
 .hero[data-fx=snow] .fx::after{background-image:radial-gradient(circle,rgba(255,255,255,.75) 0 1.1px,transparent 1.7px);background-size:29px 29px;background-position:13px 17px}
 @media (prefers-reduced-motion:no-preference){
@@ -168,9 +172,13 @@ h1,h2,h3{margin:0}
  .hero[data-fx=snow] .fx::after{animation:sn2 7s linear infinite}
  .hero[data-fx=snow] .fx i{animation:sn3 12s linear infinite}
  .hero[data-fx=rain][data-int=h] .fx::before{animation-duration:.56s}
+ .hero[data-fx=rain][data-int=d] .fx::before{animation:dz1 1.5s linear infinite}
+ .hero[data-fx=rain][data-int=d] .fx::after{animation:dz2 1.7s linear infinite}
  .hero[data-fx=rain][data-int=h] .fx i{animation:rn3 .48s linear infinite}
 }
 @keyframes rn1{to{transform:translate3d(0,61px,0)}}
+@keyframes dz1{to{transform:translate3d(0,41px,0)}}
+@keyframes dz2{to{transform:translate3d(0,29px,0)}}
 @keyframes rn2{to{transform:translate3d(0,43px,0)}}
 @keyframes sn1{to{transform:translate3d(46px,46px,0)}}
 @keyframes sn2{to{transform:translate3d(-29px,58px,0)}}
@@ -203,6 +211,7 @@ html[data-sky=cloud-night] .deco i,html[data-sky=storm] .deco i{--ca:.09}
  .hicon .h-mn{animation:moon 8s ease-in-out infinite alternate}
  .hicon .h-dr{animation:hfall 1.15s linear infinite}
  .hicon .h-dr.n2{animation-delay:-.38s}.hicon .h-dr.n3{animation-delay:-.77s}
+ .hicon .h-dr.dz{animation-duration:2.1s}.hicon .h-dr.dz.n2{animation-delay:-.7s}.hicon .h-dr.dz.n3{animation-delay:-1.4s}
  .hicon .h-fl{animation:hflake 2.6s ease-in-out infinite}
  .hicon .h-fl.n2{animation-delay:-.9s}.hicon .h-fl.n3{animation-delay:-1.7s}
  .hicon .h-bt{animation:flash 4.8s linear infinite}
@@ -1440,6 +1449,8 @@ const SUNG='<g class="ry" stroke="#FFB020" stroke-width="3" stroke-linecap="roun
 const MOONG='<path class="mn" d="M30 7a17 17 0 1 0 11 29A14 14 0 0 1 30 7z"/>';
 const cloud=(dx,dy,cls)=>'<g class="cw"><path class="'+cls+'" transform="translate('+dx+' '+dy+')" d="M15 38h20a8.5 8.5 0 0 0 1.2-16.9A11.5 11.5 0 0 0 14.6 24 7.2 7.2 0 0 0 15 38z"/></g>';
 const DROPS='<g class="dr" stroke="#3A7BFF" stroke-width="3" stroke-linecap="round"><line x1="17" y1="36" x2="15" y2="42"/><line x1="25" y1="36" x2="23" y2="42"/><line x1="33" y1="36" x2="31" y2="42"/></g>';
+/* Niesel: feine, kurze Tropfen */
+const DRIZ='<g class="dr" stroke="#5B93FF" stroke-width="2.4" stroke-linecap="round"><line x1="15.6" y1="36.4" x2="15.1" y2="38"/><line x1="22" y1="40.4" x2="21.5" y2="42"/><line x1="28.4" y1="36.4" x2="27.9" y2="38"/><line x1="34.6" y1="40.4" x2="34.1" y2="42"/></g>';
 const FLAKES='<g class="fl" fill="#8A55E6"><circle cx="17" cy="39" r="2.3"/><circle cx="25" cy="42" r="2.3"/><circle cx="33" cy="39" r="2.3"/></g>';
 const BOLT='<path class="bt" d="M27 28l-8 12h6l-2 8 10-13h-6l3-7z" fill="#FFC21A"/>';
 const FOGL='<g class="s2" stroke-width="3" stroke-linecap="round"><line x1="11" y1="33" x2="37" y2="33"/><line x1="15" y1="39" x2="41" y2="39"/><line x1="11" y1="45" x2="33" y2="45"/></g>';
@@ -1460,6 +1471,7 @@ function inner(k){
   case"pcn":return'<g transform="translate(-2 -2) scale(.72)">'+MOONG+'</g>'+cloud(2,4,"c1");
   case"cloud":return cloud(0,0,"c1");
   case"rain":return cloud(0,-5,"c2")+DROPS;
+  case"dz":return cloud(0,-5,"c2")+DRIZ;
   case"snow":return cloud(0,-5,"c2")+FLAKES;
   case"storm":return cloud(0,-6,"c2")+BOLT;
   default:return cloud(0,-9,"c1")+FOGL;
@@ -1481,6 +1493,7 @@ function icHero(k){
   case"pcn":h=Ly("mn",'<g transform="translate(-2 -2) scale(.72)">'+MOON+"</g>","35% 31%")+cl(2,4,"c1");break;
   case"cloud":h=cl(0,0,"c1");break;
   case"rain":h=cl(0,-5,"c2")+drops();break;
+  case"dz":h=cl(0,-5,"c2")+[[16.6,36],[25,38.6],[33.4,36]].map((p,i)=>Ly("dr",'<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+(p[0]-.6)+'" y2="'+(p[1]+1.9)+'" stroke="#5B93FF" stroke-width="2.5" stroke-linecap="round"/>',0,"dz n"+(i+1))).join("");break;
   case"snow":h=cl(0,-5,"c2")+flakes();break;
   case"storm":h=cl(0,-6,"c2")+Ly("bt",BOLT);break;
   default:h=cl(0,-9,"c1")+Ly("s2",FOGL);
@@ -1506,10 +1519,10 @@ const BOLTS='<svg viewBox="0 0 36 120" preserveAspectRatio="none" aria-hidden="t
 let scSig="";
 function heroScene(){
  const el=$("scene"),top=$("top");if(!el||!top)return;
- const k=$("hicon").dataset.k||"",sky=root.dataset.sky||"",c=(lastJ&&lastJ.current)||{};
+ const k0=$("hicon").dataset.k||"",k=k0==="dz"?"rain":k0,sky=root.dataset.sky||"",c=(lastJ&&lastJ.current)||{};
  const ws=Math.max(0,Math.min(60,c.wind_speed_10m!=null?+c.wind_speed_10m:8)),wq=Math.round(ws/6)*6;
  const wd=c.wind_direction_10m!=null?+c.wind_direction_10m:270,east=Math.sin(wd*Math.PI/180)<=0;
- const code=+c.weather_code||0,it=[65,67,82,95,96,99].includes(code)?"h":(code>=51&&code<=57)||code===61||code===80?"l":"m";
+ const code=+c.weather_code||0,it=k0==="dz"?"d":[65,67,82,95,96,99].includes(code)?"h":(code>=51&&code<=57)||code===61||code===80?"l":"m";
  top.dataset.wind=east?"e":"w";top.dataset.int=it;top.dataset.fx=k==="rain"||k==="storm"?"rain":k==="snow"?"snow":"";
  const sig=[k,sky,east?1:0,wq].join("|");
  if(sig===scSig)return;scSig=sig;
@@ -1538,7 +1551,7 @@ function heroScene(){
 
 /* ============ Himmel (Farben passend zum Wetter) ============ */
 const SKY={"clear-day":[[11,84,178],[38,132,226]],"clear-night":[[10,22,52],[34,54,104]],"cloud":[[52,78,110],[96,124,156]],"cloud-night":[[20,30,48],[52,66,92]],"rain":[[40,66,96],[78,106,138]],"snow":[[78,100,128],[118,142,170]],"storm":[[38,30,64],[76,62,112]],"fog":[[86,100,116],[124,136,150]],"dawn":[[44,66,128],[196,128,112]],"dusk":[[40,44,98],[184,104,96]]};
-function skyKey(k,day){return{sun:"clear-day",pcd:"clear-day",moon:"clear-night",pcn:"clear-night",cloud:day?"cloud":"cloud-night",rain:"rain",snow:"snow",storm:"storm",fog:"fog"}[k]}
+function skyKey(k,day){return{sun:"clear-day",pcd:"clear-day",moon:"clear-night",pcn:"clear-night",cloud:day?"cloud":"cloud-night",rain:"rain",dz:"rain",snow:"snow",storm:"storm",fog:"fog"}[k]}
 function setSky(key){
  const s=SKY[key]||SKY["clear-day"];
  root.style.setProperty("--a",s[0].join(","));root.style.setProperty("--b",s[1].join(","));
@@ -2013,6 +2026,14 @@ function gs1Put(raw,g,b){
  if(PR.some(x=>x!=null)){H["precipitation_"+GS1]=PR;H["snowfall_"+GS1]=SN;H["weather_code_"+GS1]=WC}
  return true;
 }
+/* Anteil der Wettermodelle mit Niederschlag (ab 0,1 mm) je Stunde, in Prozent (Wert zur Zeit t: Stunde davor), für nsP */
+function msOf(raw){
+ const H=raw&&raw.hourly;if(!H||!H.time||!H.time.length)return null;
+ const A=Object.keys(H).filter(k=>k.startsWith("precipitation_")&&!/^precipitation_(probability|best_match)/.test(k)).map(k=>H[k]).filter(Array.isArray);
+ if(A.length<2)return null;
+ const s=H.time.slice(0,72).map((_,i)=>{let n=0,w=0;for(const a of A){const v=a[i];if(v==null)continue;n++;if(v>=.1)w++}return n>=2?Math.round(100*w/n):null});
+ return{t0:Date.parse(H.time[0]+":00Z")-(+raw.utc_offset_seconds||0)*1000,s,n:A.length};
+}
 let wFail=0,lwAt=0;
 /* letzter fertiger Stand je Ort (bis 4 Orte), damit beim Wechseln sofort der zuletzt fertig gerechnete Stand dasteht (mit
    Messung, Radar und allen Korrekturen) statt erst die rohe Modellvorhersage; der frische Stand ersetzt ihn gleich darauf */
@@ -2114,7 +2135,8 @@ async function loadWeather(auto){
    /* typische Fehler jedes Modells an den Stationen (Vorhersage minus Messung, letzte 2 Tage) ausbessern, höchstens 3 °C */
    if(sk&&sk.b&&raw.hourly){let nb=0;raw._t0={};for(const m in sk.b){if(m===GS1)continue;const A=raw.hourly["temperature_2m_"+m],b=Math.max(-3,Math.min(3,+sk.b[m]||0));if(!A||Math.abs(b)<.1)continue;raw._t0[m]=A;raw.hourly["temperature_2m_"+m]=A.map(v=>v==null?v:Math.round((v-b)*10)/10);nb++}raw._bfb=nb}
    const lokX=gs&&gs1Put(raw,gs,sk&&sk.b&&sk.b[GS1])?[GS1].concat(lok):lok;
-   j=omChain(raw,lokX,ruc,sk,GLB);if(raw._bfb)j.bfb=raw._bfb;if(lokX[0]===GS1&&sk&&sk.b&&sk.b[GS1]!=null&&Math.abs(sk.b[GS1])>=.1)j.gs1b=sk.b[GS1];if(sk&&sk.st&&sk.st.length&&(sk.t&&Object.keys(sk.t).length>=2))j.bfSt=sk.st;
+   const ms=msOf(raw);
+   j=omChain(raw,lokX,ruc,sk,GLB);if(ms)j.ms=ms;if(raw._bfb)j.bfb=raw._bfb;if(lokX[0]===GS1&&sk&&sk.b&&sk.b[GS1]!=null&&Math.abs(sk.b[GS1])>=.1)j.gs1b=sk.b[GS1];if(sk&&sk.st&&sk.st.length&&(sk.t&&Object.keys(sk.t).length>=2))j.bfSt=sk.st;
    if(!j.current||j.current.temperature_2m==null)throw new Error("lok");j.src=j.lok||j.ruc||j.mixN>=3?"lok":"ecmwf";
   }catch(e0){try{j=omPrefer(await getJ(base+full+"&models=ecmwf_ifs,best_match"),"ecmwf_ifs","best_match");if(!j.current||j.current.temperature_2m==null)throw new Error("ecmwf");j.src="ecmwf";j._src=null}
   catch(e){
@@ -2141,6 +2163,8 @@ async function loadWeather(auto){
      Uhrzeit; die neue holt der Server gerade, in 5 Sekunden still nachladen (höchstens alle 10 Minuten, sonst wie immer) */
   const at=Date.now()-(alt>1200?alt*1000:0);
   renderAll(j,at);omNext=omSlot(j);window.__mark("vorhersage");
+  /* der Anteil der Modelle ist jetzt frisch: Kurzvorhersage damit neu rechnen */
+  if(j.ms&&ncLast&&ncLast.k===PK())try{renderNowcast(ncLast.j,ncLast.c)}catch(e){console.error(e)}
   try{lsSetP("wetter-last",{k:lsKP(),t:at,j})}catch(x){}
   if(at<Date.now()-1200000&&Date.now()-omRe>600000){omRe=Date.now();setTimeout(()=>{if(my===wSeq){omNext=0;loadWeather(true)}},5000)}
  }catch(e){
@@ -2231,7 +2255,7 @@ function ncHour(t0,q){
  const mm=A.reduce((a,x)=>a+x.mm,0),wet=A.some(x=>x.w),ps=A.map(x=>x.p).filter(x=>x!=null),by={};
  A.forEach(x=>{if(x.w)by[x.ty||"rain"]=(by[x.ty||"rain"]||0)+Math.max(.01,x.mm)});
  const ty=Object.keys(by).sort((a,b)=>by[b]-by[a])[0]||null;
- return{mm:Math.round(mm*100)/100,cm:A.reduce((a,x)=>a+x.cm,0),wet,ty,p:B&&n.wet0?100:ps.length?Math.round(Math.max(...ps)*100):wet?Math.max(q||0,70):q==null?null:Math.round(q)};
+ return{mm:Math.round(mm*100)/100,cm:A.reduce((a,x)=>a+x.cm,0),wet,ty,p:B&&n.wet0?(n.p0==null||n.p0>=.85?100:Math.max(50,Math.round(n.p0*20)*5)):ps.length?Math.round(Math.max(...ps)*100):wet?Math.max(q||0,70):q==null?null:Math.round(q),dz:wet&&A.every(x=>!x.w||x.d)};
 }
 let tipSeq=0;
 async function renderTips(j){
@@ -2295,7 +2319,7 @@ function heroStats(){
   (W!=null?it(I_WIND(WD),Math.round(W)+" km/h","Wind"+(WD!=null?" "+compass(WD):"")):"")+
   (pp!=null?it(I_DROP,Math.round(pp)+" %","Regenrisiko"):"");
 }
-const NOWT={rain:"Regen",snow:"Schnee",mix:"Schneeregen",storm:"Gewitter",sun:"Sonne",pcd:"Sonne und Wolken",moon:"Klarer Himmel",pcn:"Ein paar Wolken",cloud:"Wolken",fog:"Nebel"};
+const NOWT={rain:"Regen",snow:"Schnee",mix:"Schneeregen",dz:"Nieselregen",fz:"Gefrierender Regen",fs:"Feiner Schnee oder gefrierender Niesel",storm:"Gewitter",sun:"Sonne",pcd:"Sonne und Wolken",moon:"Klarer Himmel",pcn:"Ein paar Wolken",cloud:"Wolken",fog:"Nebel"};
 /* Himmel jetzt (ohne Niederschlag): wie das Symbol oben, bei Kachelmann nach dessen Bewölkung */
 function skyNow(c){
  {const g=tnNow();if(g&&g.sky)return g.sky}
@@ -2303,6 +2327,63 @@ function skyNow(c){
  if(c.weather_code===45||c.weather_code===48)return"fog";
  if(kcActive()){const x=kcAt(Date.now())||{},d=x.D!=null?x.D:!!day;if(x.C!=null)return x.C>=75?"cloud":x.C>=30?(d?"pcd":"pcn"):(d?"sun":"moon")}
  const k=kind(c.weather_code,!!day);return k==="rain"||k==="snow"||k==="storm"?"cloud":k;
+}
+/* ============ Fällt gerade etwas? Radar, Messungen und Modelle zusammen (seit 26.12.2026) ============
+   Bis Build 164 galt nur das Radar: zeigte es nichts, stand oben „Bewölkt“, auch wenn es nieselte. Feinen Niesel aus tiefen Wolken
+   sieht das Radar aber nicht (25.12.2026 bei Linz: stundenlang Niesel, Radar leer; der Flughafen Linz und die Melder in Wels und
+   Kremsmünster meldeten ihn). Jetzt wird für jede Viertelstunde der nächsten 2 Stunden gerechnet, wie wahrscheinlich es nass ist:
+   - W.a, W.b: Anteil nasser und trockener Messungen rundherum (Server, site/nass.js: Flughäfen weltweit, Niederschlagsmelder in
+     Österreich, Stationen in Deutschland), zählt für jetzt viel, für später weniger,
+   - m: Anteil der Wettermodelle, die für diese Stunde Niederschlag rechnen (msOf), zählt für später mehr,
+   - I: Radar am Ort (mm/h). In Österreich steckt der Regenmesser schon im Radar, dort zählt es am meisten; außerhalb Europas,
+     Nordamerikas und Ostasiens ist das weltweite Radar lückenhaft.
+   Eine Formel für die ganze Welt (NSK: Vorlauf in Minuten, dann Grundwert, a, b, m, a·m), angepasst an 193.000 Fälle: Meldungen von
+   195 Flughäfen auf allen Kontinenten und 11 in und um Österreich sowie 60 Niederschlagsmelder, je 12 bis 14 Wochen aus Sommer,
+   Herbst und Winter. Geprüft (Treffer: so oft wurde Niederschlag erkannt; falsch: so oft war es trocken, obwohl nass gesagt):
+   - Österreich, 24. und 25.12.2026, 133 Stationen alle 15 Minuten: Treffer 94 statt 71 %, falsch 6 statt 0 %; nur Niesel (Regenmesser
+     leer, Melder nass): 82 statt 17 %,
+   - Flughäfen um Österreich, 14 Wochen: Treffer 69 bis 87 statt 37 bis 50 %,
+   - Welt ohne Radar, 12 Wochen: Treffer 59 bis 69 %, falsch 25 bis 46 %; Momentaufnahme an 1573 Flughäfen am 25.12.2026 mit Radar:
+     Treffer 41 statt 11 %, falsch 44 statt 44 %.
+   In den Tropen rechnen die Modelle zu oft Regen (dort −0,6). Ein kräftiges Echo gilt immer als Regen. */
+const NSK=[[0,-3.17,4.27,-2.83,4.71,-4.31],[30,-3.36,3.52,-2.02,4.97,-3.31],[60,-3.56,2.57,-1.54,5.24,-2.02],[120,-3.74,1.89,-1.06,5.46,-1.19]],
+ NSR={at:[[0,1.2],[15,.95],[30,.75],[45,.6],[60,.5],[90,.3],[120,.2]],de:[[0,.9],[15,.75],[30,.6],[45,.5],[60,.4],[90,.25],[120,.15]],wx:[[0,.3],[30,.22],[60,.15],[120,0]]};
+const nsAt=(T,x)=>{let k=0;while(k<T.length-2&&x>=T[k+1][0])k++;const a=T[k],b=T[k+1],f=Math.max(0,Math.min(1,(x-a[0])/(b[0]-a[0])));return a.slice(1).map((v,i)=>v+(b[i+1]-v)*f)};
+/* L: Minuten bis zur Mitte der Viertelstunde, I: Radar mm/h (null: keins), q: Art des Radars, m: Anteil 0 bis 1, W: Messungen, sn: Schnee */
+function nsP(L,I,q,m,W,sn,ps){
+ const b=nsAt(NSK,L),a=W?+W.a||0:0,d=W?+W.b||0:0,tr=Math.max(0,Math.min(1,(30-Math.abs(+place.lat))/6));
+ let z=b[0]+b[1]*a+b[2]*d+b[3]*m+b[4]*a*m-.6*tr;
+ if(I!=null&&NSR[q])z+=nsAt(NSR[q],L)[0]*Math.log(1+I/.05);
+ const p=1/(1+Math.exp(-z));
+ /* deutliches Echo: Österreich ab 0,2 mm/h jetzt und ab 0,4 später (geprüft: jetzt zu 92 bis 100 % nass, in 1 Stunde zu 95 %, in 2 Stunden zu
+    77 %), Deutschland ab 0,4, sonst ab 2 mm/h. ps: Wahrscheinlichkeit der eigenen Kurzvorhersage vom Server, wo es sie gibt */
+ if(I!=null&&(q==="at"?I>=(sn||L<=15?.2:.4)-1e-9:q==="de"?I>=(sn?.2:.4)-1e-9:q==="wx"&&I>=2&&L<=30))return Math.max(p,q==="wx"?.55:(q==="at"?I>=.4?.95:.9:.85)-L/600,Math.min(.97,ps||0));
+ return p;
+}
+/* Messungen rund um den Ort (kommen mit /bf/tn), höchstens 25 Minuten alt */
+let nsRes=null;
+const nsNow=()=>nsRes&&nsRes.k===PK()&&Date.now()-nsRes.at<25*60000?nsRes.W:null;
+function nsSet(k,W,at){
+ if(!W||W.a==null)return;
+ nsRes={k,W,at};
+ try{const o=lsGetP("wetter-nc");if(o&&o.k===k){o.W=W;o.Wt=at;lsSetP("wetter-nc",o)}}catch(e){}
+ if(k===PK()&&ncLast&&ncLast.k===k)try{renderNowcast(ncLast.j,ncLast.c)}catch(e){console.error(e)}
+}
+/* Wahrscheinlichkeit je Viertelstunde (Index i0 bis i0+n in minutely_15); null, wenn weder Messungen noch Modelle da sind */
+function nsList(j,i0,n){
+ const W=nsNow(),M=lastJ&&lastJK===PK()&&lastJ.ms||null,m=j.minutely_15;
+ if((!W&&!M)||!m||!m.time)return null;
+ const off=(+j.utc_offset_seconds||0)*1000,now=Date.now(),out=[];
+ for(let i=i0;i<i0+n&&i<m.time.length;i++){
+  const e=Date.parse(m.time[i]+":00Z")-off,L=Math.max(0,(e-450000-now)/60000),I=m._r&&m._r[i]!=null?+m._r[i]:null;
+  let s=M?M.s[Math.ceil((e-M.t0)/3600000-1e-6)]:null;
+  /* ohne die Liste der Modelle: das eine Modell der Kurzvorhersage */
+  if(s==null)s=(+(m._o&&m._o[i]!=null?m._o[i]:m.precipitation[i])||0)>=.05?60:10;
+  const P=+m.precipitation[i]||0,S=m.snowfall?(+m.snowfall[i]||0)*10/7:0;
+  const ps=j._ncP?Math.max(0,...j._ncP.filter(x=>x[0]>e-900000&&x[0]<=e+60000).map(x=>x[1])):0;
+  out.push(nsP(L,I,j._ncQ,s/100,W,S>0&&S>=P*.5,ps));
+ }
+ return out;
 }
 /* Der Satz oben: zuerst die 15-Minuten-Vorschau, danach die Stundenprognose */
 let ncState=null,ncLast=null,obsRec=[],ncThunder=null,thBusy=false;
@@ -2343,24 +2424,27 @@ function heroNowSync(){
  const j=lastJ,n=ncState;if(!j||!j.current||!n||lastJK!==PK())return;
  const c=j.current;if(c.weather_code>=95)return;
  const day=!!(c.is_day==null?1:c.is_day);let k=null,d=null;
- if(n.wet0){k=n.ty0==="rain"?"rain":"snow";d={rain:"Regen",snow:"Schneefall",mix:"Schneeregen"}[n.ty0]||"Regen"}
+ if(n.wet0){k=n.ty0==="dz"?"dz":TYB[n.ty0]==="rain"?"rain":"snow";d={rain:"Regen",snow:"Schneefall",mix:"Schneeregen",dz:"Nieselregen",fz:"Gefrierender Regen",fs:"Feiner Schnee oder gefrierender Niesel"}[n.ty0]||"Regen"}
  else if(kind(c.weather_code,day)==="rain"||kind(c.weather_code,day)==="snow"){const cc=c.cloud_cover;k=cc!=null&&cc<60?(day?"pcd":"pcn"):"cloud";d=cc!=null&&cc<60?"Wolkig":"Bedeckt"}
  if(!k)return;
  setHeroIcon(k);$("micon").innerHTML=ic(k);$("desc").textContent=d;
- setSky(skyKey(k,day));$("top").dataset.fx=k==="rain"?"rain":k==="snow"?"snow":"";
+ if(k==="dz")$("top").dataset.int="d";
+ setSky(skyKey(k,day));$("top").dataset.fx=k==="rain"||k==="dz"?"rain":k==="snow"?"snow":"";
+ try{heroScene()}catch(e){console.error(e)}
 }
 function heroSay(){
  const j=lastJ;if(!j||!j.current||lastJK!==PK())return;
  const c=j.current,H=j.hourly||{time:[]},n=ncState;
  const s0=H.time.findIndex(t=>t>=c.time.slice(0,13)+":00"),s=s0<0?0:s0;
- const SUB={rain:"Nimm einen Schirm mit.",snow:"Es kann glatt werden.",mix:"Es kann glatt werden."};
+ const SUB={rain:"Nimm einen Schirm mit.",snow:"Es kann glatt werden.",mix:"Es kann glatt werden.",dz:"Es ist nur feiner Nieselregen.",fz:"Vorsicht, es kann spiegelglatt werden.",fs:"Vorsicht, es kann glatt werden."};
  const SNOWC_=[71,73,75,77,85,86];
  let a,b="",tk="";
  const X=abH(H);
  let storm=-1;for(let k=0;k<6;k++){const w=X.C?X.C[s+k]:null;if(w!=null&&w>=95){storm=k;break}}
  if(c.weather_code>=95){a="Gewitter in der Nähe.";b="Bleib bei Blitz und Donner drinnen.";tk="storm"}
- else if(n&&n.wet0){a={rain:"Es regnet.",snow:"Es schneit.",mix:"Es fällt Schneeregen."}[n.ty0]||"Es regnet.";b=n.end<0?"Das hält noch mindestens 2 Stunden an.":"Ab etwa "+n.tEnd+" Uhr wird es trocken.";tk=n.ty0||"rain"}
- else if(n&&n.first>=0){a="Ab "+n.tFirst+" "+({rain:"regnet es.",snow:"schneit es.",mix:"kommt Schneeregen."}[n.tyF]||"regnet es.");b=SUB[n.tyF]||SUB.rain;tk=n.tyF||"rain"}
+ else if(n&&n.wet0){a=n.sure===false?{rain:"Vermutlich regnet es gerade leicht.",snow:"Vermutlich schneit es gerade leicht.",mix:"Vermutlich fällt gerade Schneeregen.",dz:"Vermutlich nieselt es gerade.",fz:"Vermutlich fällt gerade gefrierender Regen.",fs:"Vermutlich fällt feiner Schnee oder gefrierender Niesel."}[n.ty0]||"Vermutlich regnet es gerade leicht.":(NOW[n.ty0]||NOW.rain)+".";
+  b=n.ty0==="fz"||n.ty0==="fs"?"Vorsicht, es kann "+(n.ty0==="fz"?"spiegelglatt":"glatt")+" sein.":n.endU?"Wie lange noch, ist unsicher.":n.end<0?"Das hält noch mindestens 2 Stunden an.":"Ab etwa "+n.tEnd+" Uhr wird es trocken.";tk=n.ty0||"rain"}
+ else if(n&&n.first>=0){a="Ab "+n.tFirst+" "+({rain:"regnet es.",snow:"schneit es.",mix:"kommt Schneeregen.",dz:"nieselt es.",fz:"kann gefrierender Regen fallen.",fs:"kann es fein schneien."}[n.tyF]||"regnet es.");b=SUB[n.tyF]||SUB.rain;tk=n.tyF||"rain"}
  else if(storm>=0&&H.time[s+storm]){a="Ab etwa "+(+H.time[s+storm].slice(11,13))+" Uhr sind Gewitter möglich.";b="Behalte das Radar im Blick.";if(storm<=1)tk="storm"}
  else if(kcActive()){
   /* Kachelmann zählt den Niederschlag wie die Modelle rückwärts: d hier = Beginn der Stunde */
@@ -2386,11 +2470,13 @@ function heroSay(){
   }
  }
  if(c.wind_gusts_10m!=null&&c.wind_gusts_10m>=60&&!(n&&(n.wet0||n.first>=0))&&c.weather_code<95)b="Böen bis "+Math.round(c.wind_gusts_10m)+" km/h.";
+ /* gerade eher trocken, aber nicht sicher (25 bis 46 %) */
+ if(n&&n.mb&&n.first!==0&&/ohne Regen|kein Regen/i.test(b))b=n.mbT==="snow"?"Vereinzelt sind Flocken möglich.":n.mbT==="dz"?"Vereinzelt kann es nieseln.":"Vereinzelt sind Tropfen möglich.";
  $("say1").textContent=a;$("say2").textContent=b;
  /* Titel der Kachel: fällt gerade etwas, „Schnee jetzt …“ (vorher stand auch dann „in den nächsten 2 Stunden“); kommt
     Regen, Schnee oder Gewitter erst, das; sonst wie der Himmel gerade ist */
  if(!tk)tk=skyNow(c);
- const ht=$("h-now");if(ht){ht.textContent=n&&n.wet0&&c.weather_code<95?(NOWT[tk]||"Regen")+(n.end<0?" jetzt und in den nächsten 2\u00a0Stunden":" jetzt, bis etwa "+n.tEnd+"\u00a0Uhr"):(NOWT[tk]||"Wetter")+" in den nächsten 2\u00a0Stunden";ht.className="k-"+tk}
+ const ht=$("h-now");if(ht){ht.textContent=n&&n.wet0&&c.weather_code<95?(NOWT[tk]||"Regen")+(n.endU?" jetzt":n.end<0?" jetzt und in den nächsten 2\u00a0Stunden":" jetzt, bis etwa "+n.tEnd+"\u00a0Uhr"):(NOWT[tk]||"Wetter")+" in den nächsten 2\u00a0Stunden";ht.className="k-"+(TYB[tk]||tk)}
  checkAlarm();
  heroNowSync();
 }
@@ -2463,7 +2549,7 @@ function renderHours(j,c){
   /* diese und die nächste Stunde: aus der Kurzvorhersage mit Radar */
   const nh=k<2?ncHour(t0,p):null;
   if(nh){mm=nh.mm;ty=nh.wet&&mm>=.05?(nh.ty==="snow"||nh.ty==="mix"?"snow":"rain"):"";cmS=ty==="snow"?nh.cm:0;if(nh.p!=null)p=nh.p;
-   if(nh.wet)kk=kk==="storm"?kk:nh.ty==="snow"||nh.ty==="mix"?"snow":"rain";
+   if(nh.wet)kk=kk==="storm"?kk:nh.ty==="snow"||nh.ty==="mix"?"snow":nh.dz?"dz":"rain";
    else if(kk==="rain"||kk==="snow"){const cc=H.cloud_cover?H.cloud_cover[i]:null;kk=cc!=null&&cc<60?(day?"pcd":"pcn"):"cloud"}}
   h+='<div class="hc'+(k===0?" now":"")+'"><span class="hc-t">'+lab+"</span>"+ic(kk)+"<b>"+deg(tt)+"</b>"+
    (p!=null?'<span class="hc-p'+(p>=30?" wet":"")+'">'+DROP_S+p+" %</span>":"")+'<span class="hc-m '+ty+'">'+(ty?pAmt(mm,ty==="snow"||cmS>=.1?cmS:0):"")+"</span></div>";
@@ -2942,7 +3028,11 @@ async function loadWarnings(){
 
 /* ============ Regen-Vorschau und Niederschlagsart ============ */
 const SRCB='<button type="button" class="srcbtn" aria-label="Quellen der Daten zeigen oder verbergen">Quelle</button>';
-const NAME={rain:"Regen",snow:"Schnee",mix:"Schneeregen"},NOW={rain:"Es regnet",snow:"Es schneit",mix:"Es fällt Schneeregen"};
+/* dz Niesel, fz gefrierend, fs feiner Schnee oder gefrierender Niesel (bei Frost und nur vom Melder erkannt: welches von beiden, weiß man
+   nicht). TYB: wie die Art gezeichnet wird (Farbe, Symbol) */
+const NAME={rain:"Regen",snow:"Schnee",mix:"Schneeregen",dz:"Nieselregen",fz:"Gefrierender Regen",fs:"Feiner Schnee oder gefrierender Niesel"},
+ NOW={rain:"Es regnet",snow:"Es schneit",mix:"Es fällt Schneeregen",dz:"Es nieselt",fz:"Es fällt gefrierender Regen",fs:"Es fällt feiner Schnee oder gefrierender Niesel"},
+ TYB={rain:"rain",snow:"snow",mix:"mix",dz:"rain",fz:"rain",fs:"mix"};
 const SV_DROP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.5 4.6 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.5-6.4 6-11z" fill="#fff"/></svg>';
 const SV_FLAKE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>';
 const PTI={rain:SV_DROP,snow:SV_FLAKE,mix:SV_DROP+SV_FLAKE};
@@ -2962,7 +3052,7 @@ async function radarPoint(){
   const j=await getJ("https://dataset.api.hub.geosphere.at/v1/timeseries/forecast/nowcast-v1-15min-1km?parameters=rr&output_format=geojson&"+pts,15000);
   const d=atParse(j),s=[];
   d.t.forEach((t,k)=>{let a=0,n=0;for(let i=0;i<d.n;i++){const v=d.V[k][i];if(v>=0){a+=v;n++}}if(n)s.push({t:t*1000,mm:a/n})});
-  return s.length?{src:"GeoSphere Austria (Radar-Nowcast)",s}:null;
+  return s.length?{q:"at",src:"GeoSphere Austria (Radar-Nowcast)",s}:null;
  };
  const de=async()=>{
   const iso=t=>new Date(t).toISOString().slice(0,16)+"Z";
@@ -2971,7 +3061,7 @@ async function radarPoint(){
   for(const x of R){const v=await u16(x.precipitation_5,false);let a=0,n=0;for(const r of v){if(r<60000){a+=r;n++}}if(!n)continue;
    const t=Date.parse(x.timestamp),k=Math.ceil(t/900000)*900000;(B[k]||(B[k]={a:0,n:0})).a+=a/n*.01;B[k].n++}
   const s=Object.keys(B).map(Number).sort((a,b)=>a-b).filter(k=>B[k].n>=2).map(k=>({t:k,mm:B[k].a*3/B[k].n}));
-  return s.length?{src:"DWD-Radar mit Radar-Vorhersage",s}:null;
+  return s.length?{q:"de",src:"DWD-Radar mit Radar-Vorhersage",s}:null;
  };
  /* Österreich zuerst vom eigenen Server (das Radar, das er ohnehin vorab holt): schnell, auch wenn GeoSphere hängt */
  const atSv=async()=>{
@@ -2990,9 +3080,9 @@ async function radarPoint(){
   if(pr){
    const P=pr.t.map((t,i)=>({t:t*1000,p:pr.p[i],r:pr.r[i]}));
    for(const o of out){const qs=P.filter(x=>x.t>o.t-15*60000&&x.t<=o.t);if(qs.length>=2)o.mm=qs.reduce((a,x)=>a+(x.p>=.5?x.r:x.r*x.p),0)/qs.length/4}
-   return{src:pr.t0?"eigene Kurzvorhersage (Europa-Radar mit Regenmessern) und GeoSphere Austria":"GeoSphere Austria (Radar-Nowcast)",s:out,p:P};
+   return{q:"at",src:pr.t0?"eigene Kurzvorhersage (Europa-Radar mit Regenmessern) und GeoSphere Austria":"GeoSphere Austria (Radar-Nowcast)",s:out,p:P};
   }
-  return{src:"GeoSphere Austria (Radar-Nowcast)",s:out};
+  return{q:"at",src:"GeoSphere Austria (Radar-Nowcast)",s:out};
  };
  const atAll=async()=>{try{const r=await atSv();if(r)return r}catch(e){console.warn("Radar vom Server:",e.message)}return at()};
  /* überall sonst: das weltweite Radar (LibreWXR, in Europa das Radar aller Wetterdienste) mit seiner Vorhersage
@@ -3011,7 +3101,7 @@ async function radarPoint(){
   const V=(await Promise.all(fr.map(one))).filter(Boolean);if(V.length<3)return null;
   const B={};for(const v of V){const k=Math.ceil(v.t/900000)*900000;(B[k]||(B[k]={a:0,n:0})).a+=v.r;B[k].n++}
   const out=Object.keys(B).map(Number).sort((a,b)=>a-b).map(k=>({t:k,mm:B[k].a/B[k].n/4}));
-  return out.length?{src:ws.id==="op"?"Radar (in Europa EUMETNET OPERA, sonst LibreWXR) mit Radar-Vorhersage von LibreWXR":"Radar weltweit (LibreWXR) mit Radar-Vorhersage",s:out}:null;
+  return out.length?{q:"wx",src:ws.id==="op"?"Radar (in Europa EUMETNET OPERA, sonst LibreWXR) mit Radar-Vorhersage von LibreWXR":"Radar weltweit (LibreWXR) mit Radar-Vorhersage",s:out}:null;
  };
  const order=cc==="AT"||(!dwCovered(la,lo)&&atCovered(la,lo))?[atAll,de,wx]:dwCovered(la,lo)?[de,atAll,wx]:atCovered(la,lo)?[atAll,wx]:[wx];
  for(const f of order){try{if(f===atAll&&!atCovered(la,lo))continue;if(f===de&&!dwCovered(la,lo))continue;const r=await f();if(r)return r}catch(e){}}
@@ -3022,6 +3112,8 @@ async function radarPoint(){
 function ncMerge(j,rp){
  const m=j.minutely_15;if(!m||!m.time||!m.precipitation||!rp)return false;
  const off=(+j.utc_offset_seconds||0)*1000,now=Date.now();let used=0;
+ /* _r: Radar in mm/h je Viertelstunde, _o: der Wert des Modells davor (beides für nsList) */
+ if(!m._o)m._o=m.precipitation.slice();m._r=m.time.map(()=>null);
  m.rain=m.rain||m.precipitation.map(()=>null);m.snowfall=m.snowfall||m.precipitation.map(()=>null);
  const sa=snowAt(+place.lat,+place.lon),cold=sa!=null?sa:!!(j.current&&j.current.temperature_2m<=0.5);
  for(let i=0;i<m.time.length;i++){
@@ -3030,9 +3122,9 @@ function ncMerge(j,rp){
   const mm=Math.round(r.mm*100)/100,P=+m.precipitation[i]||0,Rn=+m.rain[i]||0,Sn=+m.snowfall[i]||0;
   if(P>=.05){const fr=Math.min(1,Rn/P),fs=Math.min(1,Sn*10/7/P);m.rain[i]=mm*fr;m.snowfall[i]=mm*fs*.7}
   else{m.rain[i]=cold?0:mm;m.snowfall[i]=cold?mm*.7:0}
-  m.precipitation[i]=mm;used++;
+  m.precipitation[i]=mm;m._r[i]=Math.round(r.mm*400)/100;used++;
  }
- if(used)j._ncSrc=rp.src;
+ if(used){j._ncSrc=rp.src;j._ncQ=rp.q||""}
  j._ncP=used&&rp.p?rp.p.map(x=>[x.t,x.p]):null;
  return used>0;
 }
@@ -3048,7 +3140,7 @@ async function loadNowcast(){
  const md=ncModel();ncMdUsed={pk:PK(),md};const u0="https://api.open-meteo.com/v1/forecast?latitude="+place.lat+"&longitude="+place.lon+"&current=temperature_2m&forecast_days=2&timezone=auto",q=seq("nc");
  /* Schnellstart: der letzte Stand für diesen Ort (höchstens 20 Minuten alt) steht sofort da */
  if(!q.keep()){try{const o=lsGetP("wetter-nc");
-  if(o&&o.k===PK()&&Date.now()-o.t<20*60000&&o.j&&o.j.current){const off=+o.j.utc_offset_seconds||0;o.j.current.time=new Date(Math.floor(Date.now()/900000)*900000+off*1000).toISOString().slice(0,16);renderNowcast(o.j,o.j.current)}}catch(e){}}
+  if(o&&o.k===PK()&&Date.now()-o.t<20*60000&&o.j&&o.j.current){if(o.W&&!nsNow()&&Date.now()-o.Wt<25*60000)nsRes={k:PK(),W:o.W,at:o.Wt};const off=+o.j.utc_offset_seconds||0;o.j.current.time=new Date(Math.floor(Date.now()/900000)*900000+off*1000).toISOString().slice(0,16);renderNowcast(o.j,o.j.current)}}catch(e){}}
  try{
   let j;
   const rpP=radarPoint().catch(()=>null);
@@ -3059,7 +3151,7 @@ async function loadNowcast(){
   let late=false;
   const rp=await Promise.race([rpP,new Promise(r=>setTimeout(()=>{late=true;r(null)},4000))]);
   if(!q.ok())return;
-  const fin=r=>{ncMerge(j,r);renderNowcast(j,j.current);q.done();lsSetP("wetter-nc",{k:PK(),t:Date.now(),j})};
+  const fin=r=>{ncMerge(j,r);renderNowcast(j,j.current);q.done();lsSetP("wetter-nc",{k:PK(),t:Date.now(),j,W:nsNow(),Wt:nsRes?nsRes.at:0})};
   fin(rp);
   if(late)rpP.then(r=>{if(r&&q.ok())fin(r)});
  }catch(e){if(q.ok()&&!q.keep())$("nc").innerHTML='<p class="muted">Regen-Vorschau konnte nicht geladen werden.</p>'}
@@ -3076,6 +3168,13 @@ function renderNowcast(j,c){
  ncLast={j,c};
  const v=m.precipitation.slice(i+1,i+9);
  if(v.length<4||v.every(x=>x==null))return none();
+ ncLast.k=PK();
+ /* Wahrscheinlichkeit je Viertelstunde aus Radar, Messungen und Modellen (siehe nsP). Nass ab 47 %; war es gerade noch nass, erst unter
+    40 % wieder trocken, damit die Anzeige nicht hin- und herspringt */
+ const NS=nsNow(),PR=nsList(j,i+1,v.length),pre=ncState,WS=[];
+ if(PR){let w=!!(pre&&pre.pk===PK()&&pre.wet0&&Date.now()-pre.at<20*60000);for(let k=0;k<v.length;k++){w=PR[k]!=null&&PR[k]>=(w?.4:.47);WS.push(w)}}
+ /* was das Radar allein als nass zählte und jetzt trocken ist, bekommt auch keine Menge */
+ const v0=v.slice();if(PR)v.forEach((x,k)=>{if(!WS[k]&&x>=.05)v[k]=.04});
  /* Schnee zählt schon ab 0,05 mm in der Viertelstunde (etwa 2 mm Neuschnee pro Stunde, gut sichtbar); Regen wie bisher
     ab 0,1 mm. Leichter Schneefall lag vorher oft knapp unter 0,1 mm und galt als „trocken“ (8.12.2026, Nöstlbach: es
     schneite, die App zeigte „Schnee ab …“). */
@@ -3085,50 +3184,73 @@ function renderNowcast(j,c){
  /* Messung an der nächsten Station (bis 15 km, letzte 20 Minuten): fällt dort Niederschlag und zeigen Radar oder Modell
     hier gerade etwas, dann gilt „es fällt jetzt“ – auch wenn die Menge in der laufenden Viertelstunde klein ist */
  const ms=measWet();
- const force=!!(ms&&ms.wet&&!wk(0)&&((+v[0]||0)>0.01||wk(1)));
+ const force=!PR&&!!(ms&&ms.wet&&!wk(0)&&((+v[0]||0)>0.01||wk(1)));
  const cold=()=>{const sa=snowAt(+place.lat,+place.lon);return sa!=null?sa:ms&&ms.T!=null?ms.T<=0.5:c.temperature_2m!=null&&c.temperature_2m<=0.5};
- const ty=k=>k<run&&!wk(k)?(k===0&&ms&&ms.ty?ms.ty:ty0(k+1)||(cold()?"snow":"rain")):ty0(k);
+ /* Art mit PR: was Radar und Modell sagen; ohne Menge oder bei ganz schwachem Niederschlag das, was rundherum gemeldet wird */
+ const Tj=(()=>{const g=tnT();return g?+g.T:c.temperature_2m!=null?+c.temperature_2m:null})();
+ const tyN=k=>{
+  let q=ty0(k);const I=(+v0[k]||0)*4,B=NS&&NS.a>=.2?NS:null;
+  if(!q)q=B&&B.sn>=.5?"snow":B&&Tj!=null&&Tj>1?"rain":cold()?"snow":"rain";
+  if(I<.4&&B){
+   if(B.fz>=.3&&(Tj==null||Tj<=.5))return"fz";
+   if(B.dz>=.5&&B.sn<.3){if(q==="rain")return Tj!=null&&Tj<=-.3?"fz":"dz";if(q==="snow"&&!(I>=.2))return"fs"}
+  }
+  return q;
+ };
+ const tyL=[];if(PR)for(let k=0;k<v.length;k++)tyL.push(WS[k]?tyN(k):null);
+ const ty=k=>PR?tyL[k]:k<run&&!wk(k)?(k===0&&ms&&ms.ty?ms.ty:ty0(k+1)||(cold()?"snow":"rain")):ty0(k);
  /* misst die Station Niederschlag, unterschätzt das Radar ihn gerade (bei Schnee häufig): solange danach noch etwas
     (ab 0,02 mm) kommt, zählt das mit */
  let run=0;if(force){run=1;while(run<v.length&&(+v[run]||0)>=0.02)run++}
- const W=k=>wk(k)||k<run;
+ const W=k=>PR?!!WS[k]:wk(k)||k<run;
+ /* nass, aber das Radar sieht (fast) nichts: Niesel bringt etwa 0,1 mm in der Stunde */
+ if(PR)v.forEach((x,k)=>{if(WS[k]&&!(x>=.03))v[k]=.03});
  const first=v.findIndex((x,k)=>W(k));
  let end=-1;for(let k=1;k<v.length;k++)if(!W(k)){end=k;break}
  let msg;
  if(W(0)){const n=NOW[ty(0)]||NOW.rain;msg=end<0?n+", voraussichtlich noch mindestens 2 Stunden.":n+", trocken ab ca. "+t(end)+" Uhr."}
  else{msg=first<0?"In den nächsten 2 Stunden bleibt es trocken.":(NAME[ty(first)]||NAME.rain)+" ab ca. "+t(first)+" Uhr."}
  /* Regenwahrscheinlichkeit (Server, eigene Kurzvorhersage und GeoSphere): wie sicher das ist */
- const P=j._ncP,off=(+j.utc_offset_seconds||0)*1000,pq=k=>{const t1=Date.parse(m.time[i+1+k]+":00Z")-off,q=P.filter(x=>x[0]>t1-15*60000&&x[0]<=t1+60000);return q.length?Math.max(...q.map(x=>x[1])):null},pc=x=>"etwa "+Math.round(x*10)*10+" %";
+ const P=PR&&PR.length?PR:j._ncP,off=(+j.utc_offset_seconds||0)*1000,pq=k=>{if(PR)return PR[k]==null?null:Math.round(PR[k]*100)/100;const t1=Date.parse(m.time[i+1+k]+":00Z")-off,q=P.filter(x=>x[0]>t1-15*60000&&x[0]<=t1+60000);return q.length?Math.max(...q.map(x=>x[1])):null},pc=x=>"etwa "+Math.round(x*10)*10+" %";
  if(P&&P.length&&!W(0)){
   if(first>=0){const p=pq(first);if(p!=null)msg=msg.replace(/\.$/,"")+" (Wahrscheinlichkeit "+pc(Math.max(.1,p))+")."}
   else{const ps=v.map((x,k)=>pq(k)).filter(x=>x!=null),pm=ps.length?Math.max(...ps):0;if(pm>=.15)msg="In den nächsten 2 Stunden bleibt es wahrscheinlich trocken (Regenrisiko höchstens "+pc(pm)+")."}
  }
- const anySnow=v.some((x,k)=>ty(k)==="snow"||ty(k)==="mix");
+ /* gerade nass, aber nicht ganz sicher */
+ const p0=PR?PR[0]:null,sure=p0==null||p0>=.62&&!!(NS&&NS.a>=.3||(+v0[0]||0)>=.025);
+ /* wird es nur langsam unwahrscheinlicher (die Messungen von jetzt sagen für später weniger aus), ist das kein Ende mit Uhrzeit */
+ const endU=!!PR&&W(0)&&end>0&&!(PR[end]<=.25||PR[Math.max(0,end-2)]-PR[end]>=.2),VM={rain:"regnet es gerade leicht",snow:"schneit es gerade leicht",mix:"fällt gerade Schneeregen",dz:"nieselt es gerade",fz:"fällt gerade gefrierender Regen",fs:"fällt gerade feiner Schnee oder gefrierender Niesel"};
+ if(W(0)&&(!sure||endU))msg=(sure?NOW[ty(0)]||NOW.rain:"Vermutlich "+(VM[ty(0)]||VM.rain))+(endU?". Wie lange noch, ist unsicher.":end<0?", voraussichtlich noch mindestens 2 Stunden.":", trocken ab ca. "+t(end)+" Uhr.");
+ const anySnow=v.some((x,k)=>["snow","mix"].includes(ty(k)));
  /* q: je Viertelstunde Ende (ms), Menge, Schnee (cm), Art, nass, Wahrscheinlichkeit (für die Stundenleiste, siehe ncHour) */
- ncState={wet0:W(0),end,tEnd:end>=0?t(end):"",first,tFirst:first>=0?t(first):"",ty0:ty(0),tyF:first>=0?ty(first):null,pk:PK(),at:Date.now(),
-  q:v.map((x,k)=>{const mm=Math.max(+x||0,k<run?.05:0),y=W(k)?ty(k)||"rain":null;return{e:Date.parse(m.time[i+1+k]+":00Z")-off,mm,cm:y==="snow"||y==="mix"?Math.max(m.snowfall?+m.snowfall[i+1+k]||0:0,y==="snow"?mm*.7:0):0,ty:y,w:W(k),p:P&&P.length?pq(k):null}})};
+ ncState={wet0:W(0),p0,sure,endU,mb:!W(0)&&p0!=null&&p0>=.25,mbT:NS&&NS.sn>=.5||cold()?"snow":NS&&NS.dz>=.5?"dz":"rain",end,tEnd:end>=0?t(end):"",first,tFirst:first>=0?t(first):"",ty0:ty(0),tyF:first>=0?ty(first):null,pk:PK(),at:Date.now(),
+  q:v.map((x,k)=>{const mm=Math.max(+x||0,k<run?.05:0),y=W(k)?TYB[ty(k)]||"rain":null;return{d:ty(k)==="dz"?1:0,e:Date.parse(m.time[i+1+k]+":00Z")-off,mm,cm:y==="snow"||y==="mix"?Math.max(m.snowfall?+m.snowfall[i+1+k]||0:0,y==="snow"?mm*.7:0):0,ty:y,w:W(k),p:P&&P.length?pq(k):null}})};
  try{if(lastJ&&lastJK===PK()){renderHours(lastJ,lastJ.current);heroStats();tnApply()}}catch(e){console.error(e)}
- const msTxt=force?'<p class="nc-src srcf">Dass gerade '+(ty(0)==="snow"?"Schnee":ty(0)==="mix"?"Schneeregen":"Regen")+" fällt, "+(ms.ap?"meldet der Flughafen ":"misst die Station ")+esc(prettySt(ms.name))+(ms.dist>=2?" ("+Math.round(ms.dist)+" km entfernt)":"")+".</p>":"";
+ /* rundherum gemessen (W.N: [Name, km, Art, Wert, Minuten alt]) */
+ const nsN=NS&&NS.N&&W(0)?NS.N.map(x=>(x[2]==="f"?(/^[A-Z0-9]{3,4}$/.test(x[0])?"Flughafen "+x[0]:prettySt(x[0]))+" meldet "+(["","Nieselregen","Regen","Schnee","Schneeregen","gefrierenden Regen","Gewitter mit Regen"][x[3]]||"Niederschlag"):prettySt(x[0]))+" ("+Math.max(1,x[1])+" km)"):[];
+ const nsL=[j._ncSrc?"Radar":"",NS?NS.n+(NS.n===1?" Messstation":" Messstationen")+" im Umkreis von 60 km":"",lastJ&&lastJK===PK()&&lastJ.ms?lastJ.ms.n+" Wettermodellen":""].filter(Boolean),nsQ=nsL.length?(nsL.length>1?nsL.slice(0,-1).join(", ")+" und "+nsL[nsL.length-1]:nsL[0]):"";
+ const msTxt=PR?(nsN.length?'<p class="nc-src srcf">Niederschlag wird gerade gemessen: '+esc(nsN.join(", "))+".</p>":"")+'<p class="nc-src srcf">Ob es nass ist, wird aus '+nsQ+" berechnet.</p>":force?'<p class="nc-src srcf">Dass gerade '+(ty(0)==="snow"?"Schnee":ty(0)==="mix"?"Schneeregen":"Regen")+" fällt, "+(ms.ap?"meldet der Flughafen ":"misst die Station ")+esc(prettySt(ms.name))+(ms.dist>=2?" ("+Math.round(ms.dist)+" km entfernt)":"")+".</p>":"";
  /* Gewitter und Hagel in den nächsten 2 Stunden laut Wettermodell ICON (DWD; Hagel gibt es dort nur für Mitteleuropa) */
  const th=ncThunder&&ncThunder.pk===PK()?ncThunder:null;thLoad();
  const thTxt=th&&th.code>=95?'<p class="nc-amt nc-th">'+(th.code===99?"Gewitter mit kräftigem Hagel möglich":th.code===96?"Gewitter mit Hagel möglich":"Gewitter möglich")+(th.at?", etwa ab "+th.at+" Uhr":"")+".</p>":"";
- if(!W(0)&&first<0){box.innerHTML='<p class="sr">'+msg+"</p>"+(th&&th.code>=95?'<p class="nc-amt nc-th">Danach sind laut Wettermodell '+(th.code===99?"Gewitter mit kräftigem Hagel":th.code===96?"Gewitter mit Hagel":"Gewitter")+" möglich"+(th.at?", etwa ab "+th.at+" Uhr":"")+".</p>":"")+(j._ncSrc?SRCB+'<p class="nc-src srcf">Laut Radar: '+esc(j._ncSrc)+".</p>":"");heroSay();return}
+ if(!W(0)&&first<0){box.innerHTML='<p class="sr">'+msg+"</p>"+(th&&th.code>=95?'<p class="nc-amt nc-th">Danach sind laut Wettermodell '+(th.code===99?"Gewitter mit kräftigem Hagel":th.code===96?"Gewitter mit Hagel":"Gewitter")+" möglich"+(th.at?", etwa ab "+th.at+" Uhr":"")+".</p>":"")+(j._ncSrc||PR?SRCB+(j._ncSrc?'<p class="nc-src srcf">Radar: '+esc(j._ncSrc)+".</p>":"")+(PR?'<p class="nc-src srcf">Ob es nass ist, wird aus '+nsQ+" berechnet.</p>":""):"");heroSay();return}
  /* Menge in den 2 Stunden je Art und wie stark es am stärksten wird (Stufen wie beim DWD: Regen leicht unter 2,5 mm
     pro Stunde, mäßig bis 10, stark darüber; Schnee leicht unter 1 cm pro Stunde, mäßig bis 3, stark darüber). Neuschnee
     aus dem Wasser mit der Dichte von frischem Schnee bei der jetzigen Temperatur (wie snowPack). */
  const Tn=c.temperature_2m!=null?Math.min(0,+c.temperature_2m):0,cmPerMm=100/Math.min(150,67.92+51.25*Math.exp(Tn/2.59));
- const tot={rain:0,mix:0,snow:0};let pk=null;
- v.forEach((x,k)=>{if(!W(k))return;const mm=Math.max(+x||0,k<run?0.05:0),q=ty(k)||"rain";tot[q]+=mm;
+ const tot={rain:0,mix:0,snow:0};let pk=null,dzO=true;
+ v.forEach((x,k)=>{if(!W(k))return;const mm=Math.max(+x||0,k<run?0.05:0),q=TYB[ty(k)]||"rain";tot[q]+=mm;if(!["dz","fz","fs"].includes(ty(k)))dzO=false;
   const lv=q==="snow"?(mm*4*cmPerMm<1?0:mm*4*cmPerMm<3?1:2):(mm*4<2.5?0:mm*4<10?1:2);if(!pk||lv>pk.lv||(lv===pk.lv&&mm>pk.mm))pk={lv,mm,k,q}});
  const fm=x=>(x<10?String(Math.round(x*10)/10):String(Math.round(x))).replace(".",","),parts=[];
- if(tot.rain>=0.1)parts.push(fm(tot.rain)+" mm Regen");
+ const tiny=dzO&&tot.rain+tot.mix+tot.snow<.5;
+ if(tot.rain>=0.1)parts.push(fm(tot.rain)+" mm "+(dzO?"Nieselregen":"Regen"));
  if(tot.mix>=0.1)parts.push(fm(tot.mix)+" mm Schneeregen");
  if(tot.snow>=0.05){const cm=tot.snow*cmPerMm;parts.push(cm<0.5?"etwas Schnee (unter 1 cm)":fm(cm)+" cm Schnee")}
  const LV=["leicht","mäßig","stark"];
- let amt=parts.length?"In den 2 Stunden etwa "+(parts.length>1?parts.slice(0,-1).join(", ")+" und "+parts[parts.length-1]:parts[0])+(pk?", am stärksten "+(pk.k===0?"jetzt":"um "+t(pk.k)+" Uhr")+" ("+LV[pk.lv]+")":"")+".":"";
+ let amt=tiny?"In den 2 Stunden kommt kaum etwas zusammen (unter 0,5 mm).":parts.length?(/^etwas/.test(parts[0])?"In den 2 Stunden ":"In den 2 Stunden etwa ")+(parts.length>1?parts.slice(0,-1).join(", ")+" und "+parts[parts.length-1]:parts[0])+(pk?", am stärksten "+(pk.k===0?"jetzt":"um "+t(pk.k)+" Uhr")+" ("+LV[pk.lv]+")":"")+".":"";
  const amtTxt=(amt?'<p class="nc-amt">'+amt+"</p>":"")+thTxt;
  const rgb=a=>"rgb("+a.map(Math.round).join(",")+")";
- const col=k=>{const x=v[k];if(!W(k))return"var(--line)";const q=ty(k)||"rain",rc=rgb(ramp(RAINC,x)),sc=rgb(ramp(SNOWC,x));return q==="snow"?sc:q==="mix"?"linear-gradient(180deg,"+rc+","+sc+")":rc};
+ const col=k=>{const x=v[k];if(!W(k))return"var(--line)";const q=TYB[ty(k)]||"rain",rc=rgb(ramp(RAINC,x)),sc=rgb(ramp(SNOWC,x));return q==="snow"?sc:q==="mix"?"linear-gradient(180deg,"+rc+","+sc+")":rc};
  box.innerHTML='<p class="sr">'+msg+'</p><div class="nc-bars">'+v.map((x,k)=>'<div title="'+t(k)+" Uhr: "+(NAME[ty(k)]||"trocken")+" "+String(Math.round((+x||0)*100)/100).replace(".",",")+' mm"><i style="height:'+Math.max(W(k)?12:3,Math.min(100,(x||0)/1.5*100))+"%;background:"+col(k)+'"></i></div>').join("")+'</div><div class="nc-t"><span>'+t(0)+"</span><span>"+t(Math.min(4,v.length-1))+"</span><span>"+t(v.length-1)+"</span></div>"+
   amtTxt+(anySnow?'<div class="nc-key"><span><i style="background:var(--rain)"></i>Regen</span><span><i style="background:var(--snow)"></i>Schnee</span><span><i style="background:linear-gradient(90deg,var(--rain),var(--snow))"></i>Schneeregen</span></div>':"")+
   SRCB+'<p class="nc-src srcf">'+(j._ncSrc?"Erst aus dem Radar: "+esc(j._ncSrc)+", danach ":"Aus dem ")+"Wettermodell "+esc(j._ncMod?(j._ncMod===RUC?"DWD ICON-D2-RUC":LOKN[j._ncMod]||j._ncMod):"von Open-Meteo")+(j._ncMod&&j._ncMod!==RUC?" (hier zuletzt am treffsichersten beim Regen)":"")+".</p>"+msTxt;
@@ -6848,7 +6970,7 @@ function tnApply(fromLoad){
  }
  /* Himmel nach den Messungen; Regen, Schnee und Gewitter aus der Vorhersage bleiben stehen */
  const cur=$("hicon").dataset.k||"";
- if(g.sky&&!["rain","snow","storm"].includes(cur)){
+ if(g.sky&&!["rain","dz","snow","storm"].includes(cur)){
   setHeroIcon(g.sky);$("micon").innerHTML=ic(g.sky);$("desc").textContent=g.sdesc;
   let sk=skyKey(g.sky,g.day);if(["clear-day","clear-night","cloud","cloud-night"].includes(sk)){const dp=dayPart(lastJ,lastJ.current);if(dp)sk=dp}setSky(sk);
  }
@@ -6945,6 +7067,7 @@ async function loadTn(force){
   /* zuerst der schnelle Wert vom eigenen Server (dort im Voraus berechnet, siehe site/tnow.js); die App rechnet danach
      selbst weiter für den Himmel (Bewölkung) und als Ersatz, falls der Server nichts hat */
   const srvP=(AT_SRV?getJ(location.origin+"/bf/tn?la="+la.toFixed(3)+"&lo="+lo.toFixed(3),6000).catch(()=>null):Promise.resolve(null)).then(srv=>{
+   if(srv&&srv.W)nsSet(k,srv.W,srv.at?Math.min(Date.now(),srv.at*1000):Date.now());
    if(!(srv&&srv.ok&&Date.now()/1000-srv.at<15*60))return null;
    if(my===tnSeq&&PK()===k&&tnBusy){
     const prev=tnRes&&tnRes.k===k?tnRes:null,hs=srv.hk?", Höhe des Orts ausgeglichen ("+(srv.hk>0?"+":"−")+String(Math.abs(srv.hk)).replace(".",",")+" °C)":"";
@@ -7414,7 +7537,7 @@ async function loadObs(){
  if(!q.ok())return;
  /* fällt gerade etwas? Wo keine Station bis 15 km misst (außerhalb Österreichs und Deutschlands): der nächste Flughafen
     (weltweit, Server /bf/wx) */
- if(BF_ON&&!(o&&o.dist!=null&&o.dist<=15&&o.R!=null))wxNear().catch(()=>{});
+ if(BF_ON&&!nsNow()&&!(o&&o.dist!=null&&o.dist<=15&&o.R!=null))wxNear().catch(()=>{});
  if(!o||o.T==null){if(!(err&&q.keep())){sec.hidden=true;const ho=$("hobs");if(ho)ho.hidden=true}return}
  const nm=x=>x!=null&&isFinite(x);
  const cell=(l,v,u)=>'<div class="ob"><span>'+l+"</span><b>"+v+"</b>"+(u?"<small>"+u+"</small>":"")+"</div>";
@@ -8458,7 +8581,7 @@ function alarmNow(){
   if(st)return{k:"g|"+st,h:"Gewitter in der Nähe möglich",s:"Bei Blitz und Donner drinnen bleiben. Die Blitze siehst du auf dem Radar.",c:"#6741D9",i:AL_BOLT};
  }
  const n=ncState;
- if(n&&!n.wet0&&n.first>=0&&n.first<=1){const sn=n.tyF==="snow";return{k:"r|"+(lastJ?lastJ.daily.time[0]:"")+"|"+n.tFirst,h:(NAME[n.tyF]||"Regen")+" ab etwa "+n.tFirst+" Uhr",s:(n.first<=0?"In der nächsten Viertelstunde":"In etwa einer halben Stunde")+" beginnt es zu "+(sn?"schneien":"regnen")+".",c:sn?"#7048E8":"#1C64D9",i:AL_RAIN}}
+ if(n&&!n.wet0&&n.first>=0&&n.first<=1){const sn=TYB[n.tyF]==="snow";return{k:"r|"+(lastJ?lastJ.daily.time[0]:"")+"|"+n.tFirst,h:(NAME[n.tyF]||"Regen")+" ab etwa "+n.tFirst+" Uhr",s:(n.first<=0?"In der nächsten Viertelstunde":"In etwa einer halben Stunde")+" beginnt es zu "+(sn?"schneien":n.tyF==="dz"?"nieseln":"regnen")+".",c:sn?"#7048E8":"#1C64D9",i:AL_RAIN}}
  return wa;
 }
 function checkAlarm(){

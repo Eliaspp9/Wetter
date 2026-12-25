@@ -6,10 +6,12 @@
      In Deutschland dazu bis zu 7 Stationen des DWD, die gerade melden (über Bright Sky, siehe site/dwdst.js).
    - Abweichung an den höchstens 8 nächsten Stationen bis 50 km (Messung höchstens 45 Minuten alt), gewichtet nach
      Entfernung und Höhenunterschied, wird auf den Ort übertragen (höchstens ±6 °C).
+   - dazu W: ob rund um den Ort gerade Niederschlag gemessen oder gemeldet wird (site/nass.js), für „Die nächsten 2 Stunden“.
    Ergebnis je Ort 5 Minuten gemerkt (KV tn:<Ort>). Orte, die in den letzten 12 Stunden gefragt wurden, rechnet der Cron
    alle 5 Minuten neu, damit die App die Temperatur sofort bekommt. */
 import { dwdNow, inDE } from "./dwdst.js";
 import { omNote } from "./omk.js";
+import { nass } from "./nass.js";
 const km = (a, b, c, d) => Math.hypot((c - a) * 111.2, (d - b) * 111.2 * Math.cos((a * Math.PI) / 180));
 const pk = (la, lo) => la.toFixed(2) + ":" + lo.toFixed(2);
 const inAT = (la, lo) => la >= 46.3 && la <= 49.1 && lo >= 9.5 && lo <= 17.2;
@@ -41,9 +43,16 @@ async function compute(la, lo, kv, h) {
   st.sort((a, b) => a.d - b.d);
   /* Deutschland: die DWD-Stationen dazu, die zu den 8 nächsten gehören (sie sind nicht in der Sammlung; bis 23.12.2026 zählten
      dort nur Flughäfen, in Berlin z. B. ein einziger, 18 km weg) */
+  let dwd = [];
   if (inDE(la, lo)) {
-    try { for (const x of await dwdNow(h, kv, la, lo, 7, st.length >= 8 ? st[7].d : 50)) if (now / 1000 - x.t <= 45 * 60 && !st.some((y) => km(x.la, x.lo, y.la, y.lo) < 1.5 && now / 1000 - y.t <= 1800)) st.push(Object.assign({ src: "DWD" }, x)); } catch (e) { console.warn("Temperatur jetzt, DWD", e && e.message); }
+    const mx = st.length >= 8 ? st[7].d : 50;
+    /* bis zu 14: die meisten Stationen messen nur Regen (zählen unten für „fällt gerade etwas?“), nicht die Temperatur */
+    try { dwd = await dwdNow(h, kv, la, lo, 14, 50); } catch (e) { console.warn("Temperatur jetzt, DWD", e && e.message); }
+    for (const x of dwd) if (x.T != null && x.d < mx && now / 1000 - x.t <= 45 * 60 && !st.some((y) => km(x.la, x.lo, y.la, y.lo) < 1.5 && now / 1000 - y.t <= 1800)) st.push(Object.assign({ src: "DWD" }, x));
   }
+  /* fällt rund um den Ort gerade etwas? (siehe site/nass.js) */
+  let W = null;
+  try { W = nass(la, lo, he, ((J && J.st) || []).concat((J && J.ap) || [], dwd.map((x) => [x.id, x.n, x.la, x.lo, x.T, x.t, "DWD", x.h, x.P, 0, x.W])), now / 1000); } catch (e) { console.error("nass", e && e.message); }
   st.sort((a, b) => a.d - b.d);
   const S = [];
   for (const x of st) { if (S.some((y) => km(x.la, x.lo, y.la, y.lo) < 1)) continue; S.push(x); if (S.length >= 8) break; }
@@ -89,7 +98,7 @@ async function compute(la, lo, kv, h) {
       base = v[0]; bs = v.slice(1); src = "Open-Meteo";
     }
   }
-  if (base == null) return { ok: 0 };
+  if (base == null) return { ok: 0, W };
   /* Messungen in der Nähe zählen am meisten: Mittel der Stationen (auf die Höhe des Orts umgerechnet, höchstens ±1,5 °C),
      dazu nur ein Teil dessen, was INCA bzw. das Modell am Ort anders sieht als an den Stationen (z. B. kalte Senke).
      Nahe Station (unter 5 km): 30 % davon, je weiter die nächste Station, desto mehr (ab 35 km ganz).
@@ -112,7 +121,7 @@ async function compute(la, lo, kv, h) {
     const Tst = sT / sw, A = Math.max(-4, Math.min(4, base - sI / sw)), f = 0.3 + 0.7 * Math.max(0, Math.min(1, (dmin - 5) / 30));
     T = Tst + f * A; bias = T - base;
   }
-  return { ok: 1, at: Math.round(now / 1000), T: Math.round(T * 100) / 100, n, src, hk: Math.round(hk * 10) / 10, bias: Math.round(bias * 100) / 100, st: st.filter((x, i) => bs[i] != null).map((x) => x.n + " (" + x.src + ", " + Math.round(x.d) + " km)") };
+  return { ok: 1, at: Math.round(now / 1000), W, T: Math.round(T * 100) / 100, n, src, hk: Math.round(hk * 10) / 10, bias: Math.round(bias * 100) / 100, st: st.filter((x, i) => bs[i] != null).map((x) => x.n + " (" + x.src + ", " + Math.round(x.d) + " km)") };
 }
 
 export async function bfTn(la, lo, kv, h) {
