@@ -1,0 +1,28 @@
+/* Labor: „fällt gerade etwas?“ – Merkmale, logistische Regression, Vergleich mit der bisherigen Regel */
+export const sig=z=>1/(1+Math.exp(-z));
+export function logit(X,y,w,l2=1,it=12){const n=X.length,k=X[0].length;let b=new Float64Array(k);
+ for(let q=0;q<it;q++){const H=Array.from({length:k},()=>new Float64Array(k)),g=new Float64Array(k);
+  for(let i=0;i<n;i++){const x=X[i];let z=0;for(let a=0;a<k;a++)z+=b[a]*x[a];const p=sig(z),W=(w?w[i]:1)*Math.max(1e-6,p*(1-p)),e=(w?w[i]:1)*(y[i]-p);for(let a=0;a<k;a++){g[a]+=e*x[a];const u=W*x[a];for(let c=0;c<=a;c++)H[a][c]+=u*x[c]}}
+  for(let a=0;a<k;a++){if(a)g[a]-=l2*b[a];H[a][a]+=a?l2:1e-6;for(let c=0;c<a;c++)H[c][a]=H[a][c]}
+  const d=sol(H,g);let m=0;for(let a=0;a<k;a++){b[a]+=d[a];m=Math.max(m,Math.abs(d[a]))}if(m<1e-5)break}
+ return b}
+function sol(H,g){const k=g.length,A=H.map((r,i)=>[...r,g[i]]);for(let i=0;i<k;i++){let p=i;for(let r=i+1;r<k;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];const q=A[i][i]||1e-9;for(let r=0;r<k;r++)if(r!==i){const f=A[r][i]/q;if(f)for(let c=i;c<=k;c++)A[r][c]-=f*A[i][c]}}return A.map((r,i)=>r[k]/(r[i]||1e-9))}
+/* Zeilen für einen Zeitraum. Z: {M,R,I (S×n bzw. S×h), n, h}, ST, P: Zielstellen, WX: Wettercodes (A×halbe Stunden), AP: Flughäfen, MO: Modelle (P×NM×h) */
+export function zeilen(Z,ST,P,WX,AP,MO,NM,{r=60,s=20,hs=400,schritt=1,lat=1}={}){
+ const n=Z.n,h=Z.h,nw=h*2,out=[];
+ P.forEach((i,pi)=>{const A=ST[i],N=[];ST.forEach((B,k)=>{if(k===i)return;const d=Math.hypot((A[2]-B[2])*111.2,(A[3]-B[3])*111.2*Math.cos(A[2]*Math.PI/180));if(d<=r)N.push([k,d,A[4]-B[4],Math.exp(-d/s)*Math.exp(-(((A[4]-B[4])/hs)**2))])});N.sort((a,b)=>a[1]-b[1]);
+  const F=AP.map((B,k)=>({k,d:Math.hypot((A[2]-B[1])*111.2,(A[3]-B[2])*111.2*Math.cos(A[2]*Math.PI/180)),dh:A[4]-B[3]})).filter(x=>x.d<=r&&x.d>2).map(x=>[x.k,x.d,x.dh,Math.exp(-x.d/s)*Math.exp(-((x.dh/hs)**2))]);
+  const near=N.filter(x=>x[1]<=15)[0];
+  for(let k=2;k<h-3;k+=schritt){const j=6*k,y=[0,3,6,9,12].map(q=>Z.M[i*n+j+1+q]);if(y.some(v=>v===255))continue;
+   let sw=0,sv=0,sR=0;for(const x of N){const a=Z.M[x[0]*n+j-lat],b=Z.M[x[0]*n+j-lat-1];if(a===255&&b===255)continue;const v=a===255?b:b===255?a:(2*a+b)/3;sw+=x[3];sv+=x[3]*v/10}
+   let fw=0,fv=0,fd=0;for(const x of F){const a=WX[x[0]*nw+2*k];if(a===255)continue;const v=a>=1&&a<=6?1:0;fw+=x[3];fv+=x[3]*v;if(a===1)fd+=x[3]}
+   const I=Z.I[i*h+k];if(I===255)continue;const mo=[],mm=[];for(let m=0;m<NM;m++){const o=pi*NM*h+m*h,a=MO[o+k+1],b=MO[o+k+2],c=MO[o+k+3];mo.push(a);mm.push([a,b,c])}
+   const sh=q=>{let c=0,u=0,t=0;for(const x of mm){if(x[q]===255)continue;c++;if(x[q]>=1)u++;t+=x[q]/20}return c?[u/c,t/c]:[0,0]};
+   const rr=near?Math.max(Z.R[near[0]*n+j-lat]===255?0:Z.R[near[0]*n+j-lat],Z.R[near[0]*n+j-lat-1]===255?0:Z.R[near[0]*n+j-lat-1]):0;
+   out.push({i,k,y,I:I/50,sw,E:sw?sv/sw:0,fw,F:fw?fv/fw:0,m0:sh(0),m1:sh(1),m2:sh(2),rr:rr/10,near:near?near[1]:99,h:A[4],eig:Z.M[i*n+j-lat]===255?null:Z.M[i*n+j-lat]/10})}});
+ return out;
+}
+/* Güte: ja/nein gegen Wahrheit (nass ab 5 von 10 Minuten) */
+export function guete(R,f,q=0,sel=null){let a=0,b=0,c=0,d=0;for(const r of R){if(sel&&!sel(r))continue;const y=r.y[q]>=5,p=f(r);if(p&&y)a++;else if(p)b++;else if(y)c++;else d++}
+ return{n:a+b+c+d,nass:+(100*(a+c)/(a+b+c+d)).toFixed(1),treffer:+(100*a/(a+c)).toFixed(1),falsch:+(100*b/Math.max(1,a+b)).toFixed(1),csi:+(100*a/(a+b+c)).toFixed(1),richtig:+(100*(a+d)/(a+b+c+d)).toFixed(1)}}
+export const alt=r=>r.I/4>=.1||(r.near<=15&&r.rr>=.1&&r.I/4>.01);
