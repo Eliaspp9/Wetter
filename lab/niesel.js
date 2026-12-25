@@ -63,3 +63,8 @@ export async function wxCodes(icao,t0,n){
  for(const l of (await r.text()).split("\n")){const c=l.split(",");if(c.length<4||!back.has(c[0]))continue;const t=Date.parse(c[1].replace(" ","T")+":00Z")/1000;if(!isFinite(t))continue;const k=Math.ceil((t-t0)/1800);if(k<0||k>=n)continue;const v=code(c[2]);const q=back.get(c[0])*n+k;o[q]=v}
  return o;
 }
+/* INCA-Niederschlag je Stunde an Punkten [[la, lo], …]: Uint8 (P×h) in 0,02 mm */
+export async function incaAn(P,t0,h){const I=new Uint8Array(P.length*h).fill(255);
+ for(let w=0;w*168<h;w++){const j=await(await get(INC+"?parameters=RR&start="+iso(t0+w*604800)+"&end="+iso(t0+w*604800+167*3600)+P.map(s=>"&lat_lon="+s[0]+","+s[1]).join(""),55000)).json(),ts=j.timestamps.map(t=>Math.round((Date.parse(t)/1000-t0)/3600));
+  j.features.forEach((f,a)=>{const d=f.properties.parameters.RR.data;ts.forEach((k,b)=>{if(k>=0&&k<h&&d[b]!=null)I[a*h+k]=Math.max(0,Math.min(254,Math.round(d[b]*50)))})})}
+ return I}

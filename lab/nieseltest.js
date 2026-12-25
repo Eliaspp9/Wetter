@@ -26,3 +26,21 @@ export function zeilen(Z,ST,P,WX,AP,MO,NM,{r=60,s=20,hs=400,schritt=1,lat=1}={})
 export function guete(R,f,q=0,sel=null){let a=0,b=0,c=0,d=0;for(const r of R){if(sel&&!sel(r))continue;const y=r.y[q]>=5,p=f(r);if(p&&y)a++;else if(p)b++;else if(y)c++;else d++}
  return{n:a+b+c+d,nass:+(100*(a+c)/(a+b+c+d)).toFixed(1),treffer:+(100*a/(a+c)).toFixed(1),falsch:+(100*b/Math.max(1,a+b)).toFixed(1),csi:+(100*a/(a+b+c)).toFixed(1),richtig:+(100*(a+d)/(a+b+c+d)).toFixed(1)}}
 export const alt=r=>r.I/4>=.1||(r.near<=15&&r.rr>=.1&&r.I/4>.01);
+/* Zeilen mit der Flughafen-Meldung als Wahrheit (nass: Code 1 bis 6). t: halbe Stunden. Nachbarn erst ab min km (am Ort steht sonst nie eine Station).
+   ZI: INCA je Flughafen (A×h, 0,02 mm), MO: Modelle (A×NM×h) */
+export function zeilenF(Z,ST,AP,WX,ZI,MO,NM,{r=60,s=20,hs=400,min=3,nur=null}={}){
+ const n=Z.n,h=Z.h,nw=h*2,out=[],W=c=>c>=1&&c<=6?1:0;
+ AP.forEach((A,a)=>{if(nur&&!nur.includes(a))return;const N=[];ST.forEach((B,k)=>{const d=Math.hypot((A[1]-B[2])*111.2,(A[2]-B[3])*111.2*Math.cos(A[1]*Math.PI/180));if(d<=r&&d>=min)N.push([k,d,Math.exp(-d/s)*Math.exp(-(((A[3]-B[4])/hs)**2))])});N.sort((x,y)=>x[1]-y[1]);
+  const F=AP.map((B,k)=>({k,d:Math.hypot((A[1]-B[1])*111.2,(A[2]-B[2])*111.2*Math.cos(A[1]*Math.PI/180)),dh:A[3]-B[3]})).filter(x=>x.k!==a&&x.d<=r&&x.d>=min).map(x=>[x.k,x.d,Math.exp(-x.d/s)*Math.exp(-((x.dh/hs)**2))]);
+  const near=N.filter(x=>x[1]<=15)[0];
+  for(let t=4;t<nw-6;t++){const c=[0,1,2,3,4].map(q=>WX[a*nw+t+q]);if(c.some(v=>v===255))continue;const k=t>>1,hf=t&1,j=3*t;
+   /* Meldung t: abgegeben in den 30 Minuten bis t0+t*1800 (meist 10 Minuten davor). Melder: die 10 Minuten bis 20 bzw. 30 Minuten vor dem Ende */
+   let sw=0,sv=0,s1=0;for(const x of N){const p=Z.M[x[0]*n+j-1],q=Z.M[x[0]*n+j-2];if(p===255&&q===255)continue;const v=p===255?q:q===255?p:Math.max(p,q);sw+=x[2];if(v>=1)sv+=x[2];s1+=x[2]*v/10}
+   let fw=0,fv=0;for(const x of F){const v=WX[x[0]*nw+t-1],u=WX[x[0]*nw+t];const e=u!==255?u:v;if(e===255)continue;fw+=x[2];fv+=x[2]*W(e)}
+   /* INCA: Stunde, in der die Meldung liegt, bzw. die davor (was man dann schon weiß) */
+   const I=ZI[a*h+(hf?k:k)];if(I===255)continue;const mm=[];for(let m=0;m<NM;m++){const o=a*NM*h+m*h;mm.push([MO[o+k+(hf?1:0)],MO[o+k+1+(hf?1:0)],MO[o+k+2+(hf?1:0)]])}
+   const sh=q=>{let c2=0,u=0,z=0;for(const x of mm){if(x[q]===255)continue;c2++;if(x[q]>=1)u++;z+=x[q]/20}return c2?[u/c2,z/c2]:[0,0]};
+   const rr=near?Math.max(Z.R[near[0]*n+j-1]===255?0:Z.R[near[0]*n+j-1],Z.R[near[0]*n+j-2]===255?0:Z.R[near[0]*n+j-2]):0;
+   out.push({a,t,c:c[0],y:c.map(v=>W(v)?10:0),I:I/50,sw,E:sw?sv/sw:0,E10:sw?s1/sw:0,fw,F:fw?fv/fw:0,m0:sh(0),m1:sh(1),m2:sh(2),rr:rr/10,near:near?near[1]:99,h:A[3],n:N.length,letzte:W(WX[a*nw+t-1])})}});
+ return out;
+}
