@@ -33,3 +33,20 @@ export async function zeitraum(ST,t0,weeks){
  let p=0;await Promise.all([0,1,2,3,4,5].map(async()=>{while(p<jobs.length){const k=p++;for(let a=0;a<2;a++)try{await jobs[k]();break}catch(e){if(a)err.push(String(e).slice(0,120))}}}));
  return{M,R,I,n,h,S,err};
 }
+/* Zielstationen: k möglichst verschiedene (Lage, Höhe), nur solche mit genug Melder-Werten; gibt die Stellen in ST */
+export function ziele(ST,Z,k){
+ const ok=ST.map((s,i)=>{let c=0,w=0;for(const z of Z){const n=z.n;for(let t=0;t<n;t++){const v=z.M[i*n+t];if(v!==255){c++;if(v>=5)w++}}}return c>Z.reduce((a,z)=>a+z.n,0)*.8&&w>c*.02}),I=ST.map((_,i)=>i).filter(i=>ok[i]),d=(a,b)=>Math.hypot((ST[a][2]-ST[b][2])*111,(ST[a][3]-ST[b][3])*75,(ST[a][4]-ST[b][4])/15);
+ const lo=I.filter(i=>ST[i][4]<1000),hi=I.filter(i=>ST[i][4]>=1000),pick=(C,m,s0)=>{const P=[s0];while(P.length<m&&P.length<C.length){let b=-1,bd=-1;for(const c of C){const q=Math.min(...P.map(p=>d(p,c)));if(q>bd){bd=q;b=c}}P.push(b)}return P};
+ const s0=lo.slice().sort((a,b)=>Math.hypot(ST[a][2]-48.2,ST[a][3]-14.2)-Math.hypot(ST[b][2]-48.2,ST[b][3]-14.2))[0];
+ return pick(lo,Math.round(k*.8),s0).concat(pick(hi,k-Math.round(k*.8),hi[0]));
+}
+const HF="https://historical-forecast-api.open-meteo.com/v1/forecast";
+export const MA=["dwd_icon_d2","meteoswiss_icon_ch1","meteoswiss_icon_ch2","chmi_aladin_central_europe_2km","italia_meteo_arpae_icon_2i","geosphere_claef_austria","icon_eu","icon_global","ecmwf_ifs","gfs_global","meteofrance_arpege_world","ukmo_global_deterministic_10km","gem_global","ecmwf_aifs025_single"];
+/* Niederschlag je Stunde (Ende der Stunde) der Modelle, wie er kurz vorher vorhergesagt war: Uint8 in 0,05 mm (255 fehlt, höchstens 12,5 mm) */
+export async function modelle(P,t0,h,M=MA){
+ const d=t=>new Date(t*1000).toISOString().slice(0,10);
+ const r=await get(HF+"?latitude="+P.map(s=>s[2]).join()+"&longitude="+P.map(s=>s[3]).join()+"&elevation="+P.map(s=>s[4]).join()+"&hourly=precipitation&models="+M.join()+"&start_date="+d(t0)+"&end_date="+d(t0+(h-1)*3600)+"&timezone=GMT&timeformat=unixtime",55000),kost=r.headers.get("x-ratelimit-cost");let A=await r.json();if(!Array.isArray(A))A=[A];
+ const o=new Uint8Array(P.length*M.length*h).fill(255);
+ A.forEach((a,s)=>{const T=a.hourly.time,off=Math.round((T[0]-t0)/3600);M.forEach((m,k)=>{const x=a.hourly["precipitation_"+m];if(!x)return;for(let i=0;i<x.length;i++){const q=i+off;if(q>=0&&q<h&&x[i]!=null)o[(s*M.length+k)*h+q]=Math.max(0,Math.min(250,Math.round(x[i]*20)))}})});
+ return{o,kost,da:M.map((m,k)=>{let c=0;for(let s=0;s<P.length;s++)for(let i=0;i<h;i++)if(o[(s*M.length+k)*h+i]!==255)c++;return m+" "+Math.round(100*c/(P.length*h))}).join(" ")};
+}
