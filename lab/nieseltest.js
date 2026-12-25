@@ -44,3 +44,19 @@ export function zeilenF(Z,ST,AP,WX,ZI,MO,NM,{r=60,s=20,hs=400,min=3,nur=null}={}
    out.push({a,t,c:c[0],y:c.map(v=>W(v)?10:0),I:I/50,sw,E:sw?sv/sw:0,E10:sw?s1/sw:0,fw,F:fw?fv/fw:0,m0:sh(0),m1:sh(1),m2:sh(2),rr:rr/10,near:near?near[1]:99,h:A[3],n:N.length,letzte:W(WX[a*nw+t-1])})}});
  return out;
 }
+
+/* ---------- eine Rechnung für alle Meldungen ---------- */
+/* Belege rundherum: nasse Melder zählen voll, trockene nur zu δ (feinen Niesel sehen sie oft nicht), Flughäfen voll.
+   art 0: Ziel ist eine Station (Wahrheit: Melder ab 1 von 10 Minuten), art 1: Ziel ist ein Flughafen (Wahrheit: seine Meldung) */
+export function belege(Z,ST,AP,WX,ziel,art,{r=60,s=18,hs=350,dl=.5,min=3,fg=1.3}={}){
+ const n=Z.n,nw=Z.h*2,la=art?AP[ziel][1]:ST[ziel][2],lo=art?AP[ziel][2]:ST[ziel][3],h=art?AP[ziel][3]:ST[ziel][4],km=(a,b)=>Math.hypot((la-a)*111.2,(lo-b)*111.2*Math.cos(la*Math.PI/180)),N=[],F=[];
+ ST.forEach((B,k)=>{if(!art&&k===ziel)return;const d=km(B[2],B[3]);if(d<=r&&d>=(art?min:.5))N.push([k,Math.exp(-d/s)*Math.exp(-(((h-B[4])/hs)**2)),d])});
+ AP.forEach((B,k)=>{if(art&&k===ziel)return;const d=km(B[1],B[2]);if(d<=r&&d>=min)F.push([k,fg*Math.exp(-d/s)*Math.exp(-(((h-B[3])/hs)**2)),d])});
+ return j=>{let w=0,v=0;for(const x of N){const a=Z.M[x[0]*n+j-1],b=Z.M[x[0]*n+j-2];if(a===255&&b===255)continue;const m=Math.max(a===255?0:a,b===255?0:b);if(m>=1){const g=x[1]*(m>=5?1:.8);w+=g;v+=g}else w+=x[1]*dl}
+  const t=Math.floor(j/3);for(const x of F){let c=WX[x[0]*nw+t];if(c===255)c=WX[x[0]*nw+t-1];if(c===255)continue;w+=x[1];if(c>=1&&c<=6)v+=x[1]}return[w,w?v/w:0,N.length+F.length]};
+}
+export function zeilenE(Z,ST,P,AP,WX,ZI,MOs,MOa,NM,o={}){const n=Z.n,h=Z.h,nw=h*2,out=[],W=c=>c>=1&&c<=6?1:0,mod=(MO,b,k)=>{let c=0,u=0,z=0;for(let m=0;m<NM;m++){const v=MO[b+m*h+k];if(v===255||v===undefined)continue;c++;if(v>=2)u++;z+=v/20}return c?[u/c,z/c]:[0,0]};
+ if(MOs)P.forEach((i,pi)=>{const B=belege(Z,ST,AP,WX,i,0,o);for(let k=2;k<h-3;k++){const j=6*k,y=[1,4,7,13].map(q=>Z.M[i*n+j+q]);if(y.some(v=>v===255))continue;const I=Z.I[i*h+k];if(I===255)continue;const e=B(j);if(!e[0])continue;out.push({a:0,i,k,y:y.map(v=>v>=1?1:0),y5:y.map(v=>v>=5?1:0),I:I/50,sw:e[0],E:e[1],m:[0,0,1,2].map(q=>mod(MOs,pi*NM*h,k+1+q)),h:ST[i][4]})}});
+ if(MOa)AP.forEach((A,a)=>{const B=belege(Z,ST,AP,WX,a,1,o);for(let t=4;t<nw-6;t++){const c=[0,1,2,4].map(q=>WX[a*nw+t+q]);if(c.some(v=>v===255))continue;const k=t>>1,I=ZI[a*h+k];if(I===255)continue;const e=B(3*t);if(!e[0]||e[2]<3)continue;const g=t&1;out.push({a:1,i:a,k:t,c:c[0],y:c.map(W),I:I/50,sw:e[0],E:e[1],m:[0,0,1,2].map(q=>mod(MOa,a*NM*h,k+g+q)),h:A[3]})}});
+ return out}
+export function csi(R,f,q=0,sel=null){let a=0,b=0,c=0,d=0;for(const r of R){if(sel&&!sel(r))continue;const y=r.y[q],p=f(r);if(p&&y)a++;else if(p)b++;else if(y)c++;else d++}return[+(100*a/(a+c)).toFixed(0),+(100*b/Math.max(1,a+b)).toFixed(0),+(100*a/(a+b+c)).toFixed(1)]}
