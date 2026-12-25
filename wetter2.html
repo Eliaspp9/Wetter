@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-31WPW2Sox80AcgQZGK0jE/lOg3N/zLVehxa93X+lpMs=' 'sha256-nc/eTxjxMO5PnOPsBJdPLxWOPsMw9hzEYOdOQC/eVC4=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-31WPW2Sox80AcgQZGK0jE/lOg3N/zLVehxa93X+lpMs=' 'sha256-nkPOpIempm7xG2VkxfXk/++KjbZ9w6vmuwVT68dCnfs=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -2340,14 +2340,15 @@ function skyNow(c){
    Eine Formel für die ganze Welt (NSK: Vorlauf in Minuten, dann Grundwert, a, b, m, a·m), angepasst an 193.000 Fälle: Meldungen von
    195 Flughäfen auf allen Kontinenten und 11 in und um Österreich sowie 60 Niederschlagsmelder, je 12 bis 14 Wochen aus Sommer,
    Herbst und Winter. Geprüft (Treffer: so oft wurde Niederschlag erkannt; falsch: so oft war es trocken, obwohl nass gesagt):
-   - Österreich, 24. und 25.12.2026, 133 Stationen alle 15 Minuten: Treffer 94 statt 71 %, falsch 6 statt 0 %; nur Niesel (Regenmesser
-     leer, Melder nass): 82 statt 17 %,
-   - Flughäfen um Österreich, 14 Wochen: Treffer 69 bis 87 statt 37 bis 50 %,
-   - Welt ohne Radar, 12 Wochen: Treffer 59 bis 69 %, falsch 25 bis 46 %; Momentaufnahme an 1573 Flughäfen am 25.12.2026 mit Radar:
-     Treffer 41 statt 11 %, falsch 44 statt 44 %.
-   In den Tropen rechnen die Modelle zu oft Regen (dort −0,6). Ein kräftiges Echo gilt immer als Regen. */
+   - Österreich, 24. und 25.12.2026, 133 Stationen alle 15 Minuten (13.024 Fälle): Treffer 93 statt 71 %, falsch 5 statt 0 %; nur Niesel
+     (Regenmesser leer, Melder nass): Treffer 76 statt 17 %,
+   - Flughäfen um Österreich, 14 Wochen: Treffer 69 bis 87 statt 37 bis 50 %, falsch 17 bis 40 statt 7 bis 40 %,
+   - Welt ohne Radar, 12 Wochen: Treffer 59 bis 69 %, falsch 25 bis 46 %; mit Radar an 1573 Flughäfen am Abend des 25.12.2026:
+     Treffer 41 statt 12 %, falsch 46 statt 43 % (kleine Flughäfen melden selbst oft lückenhaft).
+   In den Tropen rechnen die Modelle zu oft Regen (dort −0,6). Das weltweite Radar allein ist nur zu gut der Hälfte richtig, ein deutliches
+   Echo zählt aber immer. */
 const NSK=[[0,-3.17,4.27,-2.83,4.71,-4.31],[30,-3.36,3.52,-2.02,4.97,-3.31],[60,-3.56,2.57,-1.54,5.24,-2.02],[120,-3.74,1.89,-1.06,5.46,-1.19]],
- NSR={at:[[0,1.2],[15,.95],[30,.75],[45,.6],[60,.5],[90,.3],[120,.2]],de:[[0,.9],[15,.75],[30,.6],[45,.5],[60,.4],[90,.25],[120,.15]],wx:[[0,.3],[30,.22],[60,.15],[120,0]]};
+ NSR={at:[[0,1.2],[15,.95],[30,.75],[45,.6],[60,.5],[90,.3],[120,.2]],de:[[0,.9],[15,.75],[30,.6],[45,.5],[60,.4],[90,.25],[120,.15]],op:[[0,.5],[15,.45],[30,.35],[60,.25],[120,.1]],wx:[[0,.3],[30,.22],[60,.15],[120,0]]};
 const nsAt=(T,x)=>{let k=0;while(k<T.length-2&&x>=T[k+1][0])k++;const a=T[k],b=T[k+1],f=Math.max(0,Math.min(1,(x-a[0])/(b[0]-a[0])));return a.slice(1).map((v,i)=>v+(b[i+1]-v)*f)};
 /* L: Minuten bis zur Mitte der Viertelstunde, I: Radar mm/h (null: keins), q: Art des Radars, m: Anteil 0 bis 1, W: Messungen, sn: Schnee */
 function nsP(L,I,q,m,W,sn,ps){
@@ -2356,8 +2357,8 @@ function nsP(L,I,q,m,W,sn,ps){
  if(I!=null&&NSR[q])z+=nsAt(NSR[q],L)[0]*Math.log(1+I/.05);
  const p=1/(1+Math.exp(-z));
  /* deutliches Echo: Österreich ab 0,2 mm/h jetzt und ab 0,4 später (geprüft: jetzt zu 92 bis 100 % nass, in 1 Stunde zu 95 %, in 2 Stunden zu
-    77 %), Deutschland ab 0,4, sonst ab 2 mm/h. ps: Wahrscheinlichkeit der eigenen Kurzvorhersage vom Server, wo es sie gibt */
- if(I!=null&&(q==="at"?I>=(sn||L<=15?.2:.4)-1e-9:q==="de"?I>=(sn?.2:.4)-1e-9:q==="wx"&&I>=2&&L<=30))return Math.max(p,q==="wx"?.55:(q==="at"?I>=.4?.95:.9:.85)-L/600,Math.min(.97,ps||0));
+    77 %), Deutschland ab 0,4, übriges Europa ab 1, sonst ab 2 mm/h. ps: Wahrscheinlichkeit der eigenen Kurzvorhersage vom Server, wo es sie gibt */
+ if(I!=null&&(q==="at"?I>=(sn||L<=15?.2:.4)-1e-9:q==="de"?I>=(sn?.2:.4)-1e-9:q==="op"?I>=1&&L<=45:q==="wx"&&I>=2&&L<=30))return Math.max(p,q==="wx"?.55:q==="op"?.62:(q==="at"?I>=.4?.95:.9:.85)-L/600,Math.min(.97,ps||0));
  return p;
 }
 /* Messungen rund um den Ort (kommen mit /bf/tn), höchstens 25 Minuten alt */
@@ -3101,7 +3102,7 @@ async function radarPoint(){
   const V=(await Promise.all(fr.map(one))).filter(Boolean);if(V.length<3)return null;
   const B={};for(const v of V){const k=Math.ceil(v.t/900000)*900000;(B[k]||(B[k]={a:0,n:0})).a+=v.r;B[k].n++}
   const out=Object.keys(B).map(Number).sort((a,b)=>a-b).map(k=>({t:k,mm:B[k].a/B[k].n/4}));
-  return out.length?{q:"wx",src:ws.id==="op"?"Radar (in Europa EUMETNET OPERA, sonst LibreWXR) mit Radar-Vorhersage von LibreWXR":"Radar weltweit (LibreWXR) mit Radar-Vorhersage",s:out}:null;
+  return out.length?{q:ws.id==="op"&&la>35&&la<71&&lo>-11&&lo<33?"op":"wx",src:ws.id==="op"?"Radar (in Europa EUMETNET OPERA, sonst LibreWXR) mit Radar-Vorhersage von LibreWXR":"Radar weltweit (LibreWXR) mit Radar-Vorhersage",s:out}:null;
  };
  const order=cc==="AT"||(!dwCovered(la,lo)&&atCovered(la,lo))?[atAll,de,wx]:dwCovered(la,lo)?[de,atAll,wx]:atCovered(la,lo)?[atAll,wx]:[wx];
  for(const f of order){try{if(f===atAll&&!atCovered(la,lo))continue;if(f===de&&!dwCovered(la,lo))continue;const r=await f();if(r)return r}catch(e){}}
@@ -7544,7 +7545,7 @@ async function loadObs(){
  let h='<div class="obs">'+cell("Temperatur",deg(o.T),"")+(nm(o.H)?cell("Luftfeuchte",Math.round(o.H),"%"):"")+(nm(o.W)?cell("Wind",Math.round(o.W),"km/h"):"")+(nm(o.G)?cell("Böen",Math.round(o.G),"km/h"):"")+(nm(o.R)?cell("Niederschlag",fmt(o.R),"mm"):"")+(nm(o.Pa)?cell("Luftdruck",Math.round(o.Pa),"hPa"):"")+"</div>";
  const age=o.t?Math.round((Date.now()-o.t.getTime())/60000):null;
  if(o.t){const tt=o.t.getTime(),k=PK();obsRec=obsRec.filter(x=>x.k===k&&x.name===o.name&&x.t!==tt&&Date.now()-x.t<40*60000);obsRec.push({k,t:tt,R:nm(o.R)?+o.R:null,T:o.T,name:o.name,dist:o.dist});
-  const was=ncState&&ncState.wet0;if(ncLast&&!!(measWet()||{}).wet!==!!was)try{renderNowcast(ncLast.j,ncLast.c)}catch(e){}}
+  const was=ncState&&ncState.wet0;if(ncLast&&!nsNow()&&!!(measWet()||{}).wet!==!!was)try{renderNowcast(ncLast.j,ncLast.c)}catch(e){}}
  h+='<p class="small">Station '+esc(prettySt(o.name))+(o.dist!=null?" ("+Math.round(o.dist)+" km entfernt)":"")+", "+esc(o.src)+(o.t?", Stand "+o.t.toLocaleTimeString("de-AT",{hour:"2-digit",minute:"2-digit"})+" Uhr"+(age!=null&&age>=0?" (vor "+age+" Min.)":""):"")+". Niederschlag der letzten 10 Minuten.</p>";
  el.innerHTML=h+'<div class="o24" id="o24"></div>';sec.hidden=false;q.done();
  obs24(o,q).catch(e=>console.warn("Messwerte 24 h:",e.message));
@@ -8581,7 +8582,7 @@ function alarmNow(){
   if(st)return{k:"g|"+st,h:"Gewitter in der Nähe möglich",s:"Bei Blitz und Donner drinnen bleiben. Die Blitze siehst du auf dem Radar.",c:"#6741D9",i:AL_BOLT};
  }
  const n=ncState;
- if(n&&!n.wet0&&n.first>=0&&n.first<=1){const sn=TYB[n.tyF]==="snow";return{k:"r|"+(lastJ?lastJ.daily.time[0]:"")+"|"+n.tFirst,h:(NAME[n.tyF]||"Regen")+" ab etwa "+n.tFirst+" Uhr",s:(n.first<=0?"In der nächsten Viertelstunde":"In etwa einer halben Stunde")+" beginnt es zu "+(sn?"schneien":n.tyF==="dz"?"nieseln":"regnen")+".",c:sn?"#7048E8":"#1C64D9",i:AL_RAIN}}
+ if(n&&!n.wet0&&n.first>=0&&n.first<=1&&n.tyF!=="dz"){const sn=TYB[n.tyF]==="snow";return{k:"r|"+(lastJ?lastJ.daily.time[0]:"")+"|"+n.tFirst,h:(NAME[n.tyF]||"Regen")+" ab etwa "+n.tFirst+" Uhr",s:(n.first<=0?"In der nächsten Viertelstunde":"In etwa einer halben Stunde")+" beginnt es zu "+(sn?"schneien":"regnen")+".",c:sn?"#7048E8":"#1C64D9",i:AL_RAIN}}
  return wa;
 }
 function checkAlarm(){
