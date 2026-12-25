@@ -42,3 +42,20 @@ export const GRUPPEN=("JFK LGA EWR TEB HPN ISP FRG|ORD MDW PWK DPA|DFW DAL ADS A
 "CYYZ CYTZ CYHM CYKF|CYUL CYHU CYMX|CYVR CYXX CYPK|CYYC CYBW|EGLL EGKK EGSS EGGW EGLC EGLF|EGCC EGGP EGNM|EGPF EGPK EGPH|EIDW EIME|LFPG LFPO LFPB LFOB|EHAM EHRD EHVB|EBBR EBAW EBCI|EDDK EDDL EDLN|EDDF ETOU EDFH|EDDH EDHI EDHL|EDDM EDMO|LSZH LSMD LSZR|EKCH ESMS EKRK|ESSA ESSB|ENGM ENBR ENZV|EFHK EFTP|EPWA EPMO|LIML LIMC LIME|LIRF LIRA LIRU|LEMD LETO LEGT LEVS|LEBL LELL LERS|"+
 "LTFM LTFJ LTBA|UUEE UUDD UUWW|RJTT RJAA RJTF|RJOO RJBB RJBE|RJGG RJNA|RKSI RKSS RKSM|ZSPD ZSSS|ZBAA ZBAD|ZGGG ZGSZ VHHH VMMC|RCTP RCSS|VTBS VTBD|WSSS WSSL|WMKK WMSA|WIII WIHH|VIDP VIDD|YSSY YSBK YSRI|YMML YMEN YMMB|YBBN YBAF|YPPH YPJT|YPAD YPPF|NZAA NZWP|"+
 "SBGR SBSP SBMT SBKP|SBRJ SBGL SBJR|SAEZ SABE SADF|MMMX MMTO|FAOR FALA FAWB|OMDB OMSJ OMDW|HKJK HKNW|SKBO SKED|LLBG LLSD").split("|").map(g=>g.split(" "));
+/* Wettercodes und Taupunktabstand je halbe Stunde für viele Flughäfen: {X: Uint8 (A×n), S: Uint8 (A×n, Zehntelgrad, 255 fehlt)} */
+export async function wxViele(ids,t0,n){
+ const a=new Date(t0*1000),b=new Date((t0+n*1800+86400)*1000),p=(x,q)=>"&year"+q+"="+x.getUTCFullYear()+"&month"+q+"="+(x.getUTCMonth()+1)+"&day"+q+"="+x.getUTCDate(),X=new Uint8Array(ids.length*n).fill(255),S=new Uint8Array(ids.length*n).fill(255),err=[];
+ const P=[];for(let i=0;i<ids.length;i+=36)P.push(i);let k=0;
+ await Promise.all([0,1].map(async w=>{if(w)await new Promise(z=>setTimeout(z,1500));while(k<P.length){const i=P[k++],L=ids.slice(i,i+36),back=new Map(L.map((x,q)=>[x,i+q]));
+  const u="https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?"+L.map(x=>"station="+x).join("&")+"&data=wxcodes&data=tmpc&data=dwpc"+p(a,1)+p(b,2)+"&tz=Etc%2FUTC&format=onlycomma&latlon=no&elev=no&missing=empty&trace=0.0001&direct=no&report_type=3&report_type=4";
+  let r=null;for(const w2 of [0,4000,8000,12000]){if(w2)await new Promise(z=>setTimeout(z,w2));try{r=await get(u,45000);break}catch(e){r=null;if(!/429|503/.test(String(e))){err.push(String(e).slice(0,80));break}}}
+  if(!r)continue;for(const l of (await r.text()).split("\n")){const c=l.split(",");if(c.length<5||!back.has(c[0]))continue;const t=Date.parse(c[1].replace(" ","T")+":00Z")/1000;if(!isFinite(t))continue;const q=Math.ceil((t-t0)/1800);if(q<0||q>=n)continue;const o=back.get(c[0])*n+q,v=code(c[2]);X[o]=X[o]===255||v>0?v:X[o];if(c[3]!==""&&c[4]!=="")S[o]=Math.max(0,Math.min(250,Math.round((+c[3]-+c[4])*10)))}
+ }}));
+ return{X,S,err};
+}
+const HF="https://historical-forecast-api.open-meteo.com/v1/forecast";
+export const MWB=MW.concat(["best_match"]);
+export async function modelleAlt(P,t0,h){const o=new Uint8Array(P.length*MWB.length*h).fill(255),d=t=>new Date(t*1000).toISOString().slice(0,10);let kost=0;
+ for(let q=0;q<P.length;q+=36){const L=P.slice(q,q+36),r=await get(HF+"?latitude="+L.map(s=>s.la).join()+"&longitude="+L.map(s=>s.lo).join()+"&hourly=precipitation&models="+MWB.join()+"&start_date="+d(t0)+"&end_date="+d(t0+(h-1)*3600)+"&timezone=GMT&timeformat=unixtime",50000);kost+=+r.headers.get("x-ratelimit-cost")||0;let A=await r.json();if(!Array.isArray(A))A=[A];
+  A.forEach((a,i)=>{const T=a.hourly.time,off=Math.round((T[0]-t0)/3600);MWB.forEach((m,k)=>{const x=a.hourly["precipitation_"+m];if(x)x.forEach((v,j)=>{const z=j+off;if(z>=0&&z<h&&v!=null)o[((q+i)*MWB.length+k)*h+z]=Math.max(0,Math.min(250,Math.round(v*20)))})})})}
+ return{o,kost}}
