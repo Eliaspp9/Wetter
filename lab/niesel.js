@@ -53,7 +53,7 @@ export async function modelle(P,t0,h,M=MA){
 /* Wettercodes der Flughäfen (IEM-Archiv) je halbe Stunde (Meldung in den 30 Minuten bis zum Ende des Abschnitts):
    0 trocken, 1 Niesel, 2 Regen, 3 Schnee, 4 Schneeregen, 5 gefrierend, 6 Gewitter mit Regen, 7 nur „in der Nähe“, 255 fehlt */
 export const code=w=>{const b=String(w||"").trim();if(!b||b==="M")return 0;const r=/(^|\s)[-+]?(SH|TS|FZ|BL|DR|PR|MI)*(RA|DZ|SN|SG|PL|GR|GS|UP|IC)/;
- const T=b.split(/\s+/).filter(x=>!/^(VC|RE)/.test(x)).join(" ");if(!r.test(T))return /VC(SH|TS)/.test(b)?7:0;
+ const T=b.split(/\s+/).filter(x=>!/^(VC|RE|BL|DR)/.test(x)).join(" ");if(!r.test(T))return /VC(SH|TS)/.test(b)?7:0;
  if(/FZ(RA|DZ|UP)/.test(T))return 5;const s=/SN|SG|PL|GS/.test(T),n=/RA|DZ|UP|GR/.test(T);if(/TS/.test(T)&&n)return 6;if(s&&n)return 4;if(s)return 3;return /RA|UP|GR/.test(T)?2:1};
 export async function wxCodes(icao,t0,n){
  const id=k=>/^K[A-Z0-9]{3}$/.test(k)?k.slice(1):k,back=new Map(icao.map((k,i)=>[id(k),i])),a=new Date(t0*1000),b=new Date((t0+n*1800+86400)*1000),p=(x,q)=>"&year"+q+"="+x.getUTCFullYear()+"&month"+q+"="+(x.getUTCMonth()+1)+"&day"+q+"="+x.getUTCDate(),o=new Uint8Array(icao.length*n).fill(255);
