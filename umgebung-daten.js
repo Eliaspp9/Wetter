@@ -92,7 +92,15 @@ function voraus(D, W, H, k, F) {
         default: q = 0xff000000; }
       D[i] = plus(D[i], q); } }
 }
-async function inflate(b, art) { const s = new Blob([b]).stream().pipeThrough(new DecompressionStream(art)); return new Uint8Array(await new Response(s).arrayBuffer()); }
+/* dasselbe Entpacken von Hand wie in umgebung.js (vor iOS 16.4); b beginnt mit zwei Byte Kopf */
+const entpacke=u=>{let o=new Uint8Array(u.length*4+1024),n=0,p=0,h=0,c=0;const bit=k=>{while(c<k){h|=u[p++]<<c;c+=8}const v=h&((1<<k)-1);h>>>=k;c-=k;return v},platz=k=>{if(n+k>o.length){const q=new Uint8Array(Math.max(o.length*2,n+k));q.set(o);o=q}},
+ baum=L=>{const z=new Uint16Array(16),q=new Uint16Array(16),S=new Uint16Array(L.length);for(const l of L)z[l]++;z[0]=0;for(let i=1;i<16;i++)q[i]=q[i-1]+z[i-1];for(let i=0;i<L.length;i++)if(L[i])S[q[L[i]]++]=i;return[z,S]},
+ lies=([z,S])=>{let k=0,f=0,i=0;for(let l=1;l<16;l++){k|=bit(1);const m=z[l];if(k-m<f)return S[i+k-f];i+=m;f=f+m<<1;k<<=1}throw new Error("Daten beschädigt")},
+ LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LX=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],DX=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+ let ende=0;while(!ende){ende=bit(1);const t=bit(2);if(t===0){h=c=0;const l=u[p]|u[p+1]<<8;p+=4;platz(l);o.set(u.subarray(p,p+l),n);p+=l;n+=l;continue}if(t===3)throw new Error("Daten beschädigt");let A,B;
+  if(t===1){const l=new Uint8Array(288);l.fill(8,0,144);l.fill(9,144,256);l.fill(7,256,280);l.fill(8,280);A=baum(l);B=baum(new Uint8Array(30).fill(5))}else{const a=bit(5)+257,b=bit(5)+1,m=bit(4)+4,l=new Uint8Array(19);for(let i=0;i<m;i++)l[[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15][i]]=bit(3);const q=baum(l),L=new Uint8Array(a+b);let i=0;while(i<a+b){const x=lies(q);if(x<16)L[i++]=x;else{const v=x===16?L[i-1]:0;let k=x===16?3+bit(2):x===17?3+bit(3):11+bit(7);while(k--)L[i++]=v}}A=baum(L.subarray(0,a));B=baum(L.subarray(a))}
+  for(;;){const x=lies(A);if(x<256){platz(1);o[n++]=x}else if(x===256)break;else{const l=LB[x-257]+bit(LX[x-257]),d=lies(B),w=DB[d]+bit(DX[d]);platz(l);for(let i=0;i<l;i++,n++)o[n]=o[n-w]}}}return o.slice(0,n)};
+async function inflate(b, art) { if (typeof DecompressionStream === "undefined") return entpacke(b.subarray(2)); const s = new Blob([b]).stream().pipeThrough(new DecompressionStream(art)); return new Uint8Array(await new Response(s).arrayBuffer()); }
 /* PNG (8 Bit, RGB oder RGBA) -> {w, h, n, d} */
 async function png(b) {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength); let p = 8, w = 0, h = 0, n = 3, T = []; while (p < b.length) { const l = v.getUint32(p), t = String.fromCharCode(b[p + 4], b[p + 5], b[p + 6], b[p + 7]); if (t === "IHDR") { w = v.getUint32(p + 8); h = v.getUint32(p + 12); n = { 2: 3, 6: 4, 0: 1 }[b[p + 17]]; } else if (t === "IDAT") T.push(b.subarray(p + 8, p + 8 + l)); else if (t === "IEND") break; p += 12 + l; }
@@ -185,7 +193,10 @@ function art0(g, k, dichte, r, tag) {
   return { a: 4, h: H, d: 0 };
 }
 const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
-async function packe(u) { const s = new Blob([u]).stream().pipeThrough(new CompressionStream("deflate-raw")); return b64(new Uint8Array(await new Response(s).arrayBuffer())); }
+async function packe(u) {
+  /* ohne eingebautes Packen: unverdichtete Blöcke im selben Format (größer, aber überall lesbar) */
+  if (typeof CompressionStream === "undefined") { const n = Math.max(1, Math.ceil(u.length / 65535)), o = new Uint8Array(u.length + n * 5); let p = 0; for (let i = 0; i < n; i++) { const t = u.subarray(i * 65535, (i + 1) * 65535), l = t.length; o[p++] = i === n - 1 ? 1 : 0; o[p++] = l & 255; o[p++] = l >> 8; o[p++] = ~l & 255; o[p++] = (~l >> 8) & 255; o.set(t, p); p += l; } return b64(o); }
+  const s = new Blob([u]).stream().pipeThrough(new CompressionStream("deflate-raw")); return b64(new Uint8Array(await new Response(s).arrayBuffer())); }
 /* ---------- Alles zusammen: in Metern Ost und Nord um den Ort ---------- */
 /* Linksverkehr (grobe Kästen je Land) */
 const LINKS = [[49.8, 61, -11, 1.9], [24, 46, 128, 146], [-48, -9, 110, 180], [5, 37, 60.5, 92.7], [5.5, 20.5, 97.3, 105.7], [-11, 7.5, 95, 141.1], [-35, -17, 11.5, 33], [-27, 5, 29.3, 42], [22.1, 22.6, 113.5, 114.5], [34.5, 35.8, 32.2, 34.7], [35.7, 36.1, 14.1, 14.6], [17.6, 18.6, -78.5, -76.1], [1.8, 8.6, -61.4, -54]];

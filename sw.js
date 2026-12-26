@@ -12,7 +12,7 @@ const OWN=/^(borders\.json|hdf5\.min\.js|radar-at\.js|umgebung(-daten)?\.js|warn
 const LIBS=/^https:\/\/(unpkg\.com\/leaflet@1\.9\.4\/|cdnjs\.cloudflare\.com\/ajax\/libs\/leaflet\/1\.9\.4\/)/;
 const STATIC=/\/(fonts\/[\w.-]+\.woff2|icons\/[\w.-]+\.png|manifest\.webmanifest)$/;
 const SCOPE=self.registration.scope,BASE=new URL(SCOPE).pathname;
-const FIRST=["manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","fonts/poppins-300-latin.woff2","fonts/poppins-400-latin.woff2","fonts/poppins-500-latin.woff2","fonts/poppins-600-latin.woff2"];
+const FIRST=["manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","fonts/jost-latin.woff2"];
 /* Eine umgeleitete Antwort darf nicht als Seite ausgeliefert werden: nur dann neu verpacken (ohne die Angaben zur Übertragung,
    die zum neu verpackten Inhalt nicht mehr passen). Sonst bleibt die Antwort, wie sie vom Server kam. */
 async function clean(res){
@@ -58,6 +58,9 @@ self.addEventListener("install",e=>{
 async function tidy(){
  try{
   for(const k of await caches.keys())if(k!==APP&&k!==LIB)await caches.delete(k);
+  /* die frühere Schrift (Poppins, bis 26.12.2026) wird nicht mehr gebraucht */
+  const l=await caches.open(LIB);
+  for(const q of await l.keys())if(/\/fonts\/poppins-/.test(q.url))await l.delete(q);
   const c=await caches.open(APP);
   for(const q of await c.keys()){const u=new URL(q.url);if(u.href!==SCOPE&&!OWN.test(u.pathname.slice(BASE.length)))await c.delete(q)}
  }catch(x){}

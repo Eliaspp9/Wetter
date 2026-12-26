@@ -6,7 +6,8 @@
    - umgebung-daten.js rechnet die Umgebung eines neuen Orts im Hintergrund aus freien Karten- und Höhendaten aus. Das Ergebnis der
      letzten Orte (höchstens 8) liegt am Gerät (IndexedDB), ältere löscht die App selbst.
    - Akku: höchstens 30 Bilder je Sekunde (beim Anfassen und im großen Bild 60), Pause, sobald man weiterscrollt oder die App im
-     Hintergrund ist. Ist das Gerät zu langsam, wird das Bild gröber; reicht das nicht, bleibt der alte Himmel.
+     Hintergrund ist. Ist das Gerät zu langsam, wird das Bild gröber, dann kommt die leichte Fassung
+     (weniger Dreiecke, kein Schattenwurf) und zuletzt die ruhige (Standbilder, die weich ineinander übergehen).
    Aufbau: Zeichenhilfen, Baustile, Himmel (2D), Umgebung (WebGL 2), Modelle, Verkehr, Ereignisse, Steuerung (ganz unten). */
 "use strict";
 window.UMG = (function () {
@@ -61,12 +62,12 @@ function klimaVon(O, m) {
 /* ---------- Himmel dahinter und Niederschlag davor (2D) ----------
    BB × BH: Breite und Höhe des Bilds in Einheiten (Handy: 390 breit), BU: Unterkante des Himmels (etwas unter dem Horizont).
    z: Lage, siehe „Steuerung“ (al Sonnenhöhe, de Bewölkung, ci Schleierwolken, trueb, dunkel, wi Wind, art Niederschlag …) */
-function Himmel(cv, BB, BH, BU, dpr) {
+function Himmel(cv, BB, BH, BU, dpr, leicht) {
   var c = cv.getContext("2d"), R = rng(5), i, mk = function (w, h) { var q = document.createElement("canvas"); q.width = w; q.height = h; return q; }, BR = Math.max(1, BB / 390);
   cv.width = Math.round(BB * dpr); cv.height = Math.round(Math.min(BH, BU + 4) * dpr);
-  var ST = [], TR = []; for (i = 0; i < 170 * BR; i++) ST.push([R() * BB, R() * (BU - 40), 0.35 + R() * R() * 1.25, R() * 6.28]); for (i = 0; i < 460 * BR; i++) TR.push({ x: R() * (BB + 90) - 45, y: R(), z: 0.3 + 0.7 * R(), p: R() * 6.28, s: R() });
+  var ST = [], TR = []; for (i = 0; i < 170 * BR; i++) ST.push([R() * BB, R() * (BU - 40), 0.35 + R() * R() * 1.25, R() * 6.28]); for (i = 0; i < (leicht ? 250 : 460) * BR; i++) TR.push({ x: R() * (BB + 90) - 45, y: R(), z: 0.3 + 0.7 * R(), p: R() * 6.28, s: R() });
   /* Wolken, gerechnet auf einem groben Raster und weich vergrößert */
-  var cw = Math.min(330, Math.round(BB * 0.4)), ch = 104, off = mk(cw, ch), oc = off.getContext("2d"), oi = oc.createImageData(cw, ch), blitz = null, nextB = 0, hell = 0;
+  var cw = Math.round(Math.min(330, BB * 0.4) * (leicht ? 0.55 : 1)), ch = leicht ? 58 : 104, off = mk(cw, ch), oc = off.getContext("2d"), oi = oc.createImageData(cw, ch), blitz = null, nextB = 0, hell = 0;
   function wolken(P, nacht, zug, sx, dk, cov) {
     var d = oi.data, rim = P[4], inn = P[5], bot = P[6]; if (dk) { rim = mix(rim, [78, 86, 112], 0.72 * dk); inn = mix(inn, [38, 44, 68], 0.74 * dk); bot = mix(bot, [26, 31, 52], 0.76 * dk); }
     var fest = sst(0.78, 1, cov), k = 1 - cov, br = 210 * BB / 390;
@@ -117,10 +118,42 @@ function Himmel(cv, BB, BH, BU, dpr) {
   };
   this.hell = 0; this.frei = function () { off.width = off.height = 1; };
 }
+/* ---------- „Am Berg“ (Seite „Mehr“): gezeichnetes Massiv ----------
+   cv: Zeichenfläche; o.al: Sonnenhöhe; o.u, o.o: Höhe (m) am unteren und oberen Rand des Bergs; o.sl: ab dieser Höhe liegt Schnee.
+   Zurück kommen x(m) und y(m): wo die linke Flanke auf dieser Höhe liegt (390 × 250 Einheiten) */
+let BERG = null;
+const berg = (cv, o) => {
+  const Wb = 390, Hb = 250, HA = 176, F = 1.18, X0 = -74, dpr = Math.min(3, window.devicePixelRatio || 1), w = Wb + 8, h = Math.ceil(HA * 1.2) + 4;
+  if (!BERG) {
+    const S = [[-4, 0.24], [28, 0.33], [62, 0.26], [96, 0.40], [122, 0.34], [150, 0.47], [172, 0.41], [194, 0.60], [208, 0.55], [228, 0.74], [243, 0.69], [262, 0.93], [276, 0.90], [284, 1.0], [298, 0.83], [312, 0.80], [328, 0.56], [340, 0.50], [356, 0.33], [372, 0.27], [394, 0.18]], K = new Float32Array(Wb + 9), N = new Float32Array(w * h), G = new Float32Array(w * h), gl = new Float32Array(w);
+    for (let x = -4; x <= Wb + 4; x++) { let k = 0; while (k < S.length - 2 && x > S[k + 1][0]) k++; const f = Math.max(0, Math.min(1, (x - S[k][0]) / (S[k + 1][0] - S[k][0]))), y = lin(S[k][1], S[k + 1][1], f), n = (noi(x * 1.15 + 17, 17) - 0.5) * 1.7 + (noi(x * 3.7 + 17, 77) - 0.5) * 0.9 + (noi(x * 9 + 17, 107) - 0.5) * 0.4; K[x + 4] = Math.max(0, (y + n * 0.085 * (0.35 + y)) * HA); }
+    for (let x = 0; x < w; x++) gl[x] = (K[Math.max(0, x - 7)] - K[Math.min(Wb + 8, x + 7)]) / 14;
+    const rib = (x, d) => Math.max(1 - Math.abs(2 * noi(x * 1.55 + d * 0.72 + HA, d * 0.62 + 20) - 1), 1 - Math.abs(2 * noi(x * 1.4 - d * 0.78 + 70, d * 0.66 + 130) - 1));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = y - (h - K[x]); if (d < -1.5) continue; N[y * w + x] = Math.max(-1, Math.min(1, gl[x] * 1.25 * Math.exp(-Math.max(0, d) / 58) + (rib(x + 1.6, d) - rib(x - 1.6, d)) * 3.1)); G[y * w + x] = rib(x, d); }
+    BERG = { K, N, G };
+  }
+  const { K, N, G } = BERG, P = pal(o.al), nacht = 1 - sst(-7, 3, o.al), sl = 560 + (o.sl - o.u) / Math.max(1, o.o - o.u) * 2440, c = cv.getContext("2d"), roh = document.createElement("canvas"); roh.width = w; roh.height = h;
+  const q = roh.getContext("2d"), im = q.createImageData(w, h), D = im.data, hell = mix(mix(P[8], P[7], 0.42), [206, 196, 190], 0.30 * (1 - nacht)), dun = mix(P[9], [40, 52, 86], 0.35), snH = mix(P[7], [255, 255, 255], 0.42 * (1 - nacht)), snD = mix(P[8], P[7], 0.42), dst = mix(P[3], P[2], 0.12);
+  for (let y = 0; y < h; y++) { const hz = lin(0.02, 0.34, y / h), m0 = 560 + (h - y) / HA * 2440;
+    for (let x = 0; x < w; x++) { const i = y * w + x, d = y - (h - K[x]), a = i * 4; if (d < -1.5) continue; const l = Math.max(0, Math.min(1, 0.45 + N[i] * 0.75 * 0.86 + (G[i] - 0.5) * 0.34)), s = 0.96 * sst(sl - 260, sl + 330, m0 + (G[i] - 0.5) * 900 - Math.abs(N[i]) * 160); for (let k = 0; k < 3; k++) D[a + k] = lin(lin(lin(dun[k], hell[k], l), lin(snD[k], snH[k], l), s), dst[k], hz); D[a + 3] = 255; } }
+  q.putImageData(im, 0, 0); cv.width = Math.round(Wb * dpr); cv.height = Math.round(Hb * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const g = c.createLinearGradient(0, 0, 0, Hb); g.addColorStop(0, css(mix(P[1], [9, 20, 46], 0.20), 0)); g.addColorStop(0.35, css(P[2], 0.75)); g.addColorStop(0.9, css(P[3])); g.addColorStop(1, css(P[3])); c.fillStyle = g; c.fillRect(0, 0, Wb, Hb);
+  c.save(); c.translate(X0, Hb - (h - 2) * F); c.scale(F, F); c.beginPath(); c.moveTo(-4, h + 6); for (let x = -4; x <= Wb + 4; x++) c.lineTo(x, h - K[x + 4]); c.lineTo(Wb + 4, h + 6); c.closePath(); c.clip(); c.imageSmoothingQuality = "high"; c.drawImage(roh, -4, 0); c.restore();
+  const e = (m) => 560 + (m - o.u) / Math.max(1, o.o - o.u) * 2440;
+  return { c, y: (m) => Hb - (e(m) - 560) / 2440 * HA * F, x: (m) => { for (let x = 150; x < 290; x++) if (560 + K[x + 4] / HA * 2440 >= e(m)) return X0 + x * F; return X0 + 288 * F; } };
+};
 /* ---------- Die Umgebung schräg von oben (WebGL 2): echte Häuser, Straßen, Flächen und Gelände, gezeichnet ----------
    Koordinaten in Metern: x Ost, y Nord, z hoch, Mitte = der Ort */
 const W3S=330,W3G=1088;
-const inflate3=async s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i);return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer())};
+/* Entpacken von Hand (deflate) für Browser, die es nicht selbst können (iPhone und iPad vor iOS 16.4) */
+const entpacke=u=>{let o=new Uint8Array(u.length*4+1024),n=0,p=0,h=0,c=0;const bit=k=>{while(c<k){h|=u[p++]<<c;c+=8}const v=h&((1<<k)-1);h>>>=k;c-=k;return v},platz=k=>{if(n+k>o.length){const q=new Uint8Array(Math.max(o.length*2,n+k));q.set(o);o=q}},
+ baum=L=>{const z=new Uint16Array(16),q=new Uint16Array(16),S=new Uint16Array(L.length);for(const l of L)z[l]++;z[0]=0;for(let i=1;i<16;i++)q[i]=q[i-1]+z[i-1];for(let i=0;i<L.length;i++)if(L[i])S[q[L[i]]++]=i;return[z,S]},
+ lies=([z,S])=>{let k=0,f=0,i=0;for(let l=1;l<16;l++){k|=bit(1);const m=z[l];if(k-m<f)return S[i+k-f];i+=m;f=f+m<<1;k<<=1}throw new Error("Daten beschädigt")},
+ LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LX=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],DX=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+ let ende=0;while(!ende){ende=bit(1);const t=bit(2);if(t===0){h=c=0;const l=u[p]|u[p+1]<<8;p+=4;platz(l);o.set(u.subarray(p,p+l),n);p+=l;n+=l;continue}if(t===3)throw new Error("Daten beschädigt");let A,B;
+  if(t===1){const l=new Uint8Array(288);l.fill(8,0,144);l.fill(9,144,256);l.fill(7,256,280);l.fill(8,280);A=baum(l);B=baum(new Uint8Array(30).fill(5))}else{const a=bit(5)+257,b=bit(5)+1,m=bit(4)+4,l=new Uint8Array(19);for(let i=0;i<m;i++)l[[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15][i]]=bit(3);const q=baum(l),L=new Uint8Array(a+b);let i=0;while(i<a+b){const x=lies(q);if(x<16)L[i++]=x;else{const v=x===16?L[i-1]:0;let k=x===16?3+bit(2):x===17?3+bit(3):11+bit(7);while(k--)L[i++]=v}}A=baum(L.subarray(0,a));B=baum(L.subarray(a))}
+  for(;;){const x=lies(A);if(x<256){platz(1);o[n++]=x}else if(x===256)break;else{const l=LB[x-257]+bit(LX[x-257]),d=lies(B),w=DB[d]+bit(DX[d]);platz(l);for(let i=0;i<l;i++,n++)o[n]=o[n-w]}}}return o.slice(0,n)};
+const inflate3=async s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i);if(typeof DecompressionStream==="undefined")return entpacke(u);return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer())};
 const ladeWelt=async D=>{if(D.da)return D;const j=async s=>JSON.parse(new TextDecoder().decode(await inflate3(s))),[hg,fh,fk,H,S,F]=await Promise.all([inflate3(D.hg),inflate3(D.fh),inflate3(D.fk),j(D.H),j(D.S),j(D.F)]);D.hg=new Int16Array(hg.buffer);D.fh=new Int16Array(fh.buffer);D.fk=fk;D.H=H;D.S=S.filter(s=>s[3]!==2);D.TU=S.filter(s=>s[3]===2&&s[0]<=4);D.F=F[0];D.W=F[1];D.da=1;return D};
 /* Netz aus Dreiecken: Ort, Richtung, uv, Farbe+Art, Zusatz; 32 Byte je Ecke */
 class Netz{constructor(n=4096){this.n=0;this.gr(n)}gr(n){const b=new ArrayBuffer(n*32);if(this.b)new Uint8Array(b).set(new Uint8Array(this.b));this.b=b;this.c=n;this.f=new Float32Array(b);this.i=new Int8Array(b);this.u=new Uint8Array(b)}
@@ -226,6 +259,78 @@ float s=sin(i1.x),o=cos(i1.x);q*=i0.w;q.xy=vec2(q.x*o-q.y*s,q.x*s+q.y*o);q+=i0.x
 #endif
 gl_Position=LP*vec4(q,1.);}`,FSS=`#version 300 es
 precision lowp float;void main(){}`;
+/* ---------- Leichte Fassung für langsame Geräte ----------
+   Licht, Schnee und Nebel werden je Ecke statt je Bildpunkt gerechnet, ohne Schattenwurf; dazu einfachere Bäume und nur, was im Blickfeld liegt */
+const VSL=`#version 300 es
+precision highp float;layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec2 uv;layout(location=3)in vec4 c;layout(location=4)in vec4 k;
+#ifdef INST
+layout(location=5)in vec4 i0;layout(location=6)in vec4 i1;
+#endif
+uniform mat4 VP;uniform mat4 M;uniform vec3 lack,aug,sonL,p3,p10,licht,dst,himmel;uniform float V,nacht,schnee,schatten,nebT,dunkel,blitz,sgr,nahD,wolk,modell,blau,scheinw,innen,t;
+#ifdef BODEN
+out vec2 X;out vec3 Mu;out vec4 Ad;out vec2 sf;
+#elif defined(HAUS)
+out vec2 U;flat out vec4 K;flat out float art;out vec3 C,Mu,P;out vec4 Ad;out float sn;
+#else
+out vec3 F;
+#endif
+void main(){vec3 q=p,m=n,b=c.rgb;float ar=floor(c.a*255.+.5);
+#ifdef INST
+float s=sin(i1.x),o=cos(i1.x);q*=i0.w;q.xy=vec2(q.x*o-q.y*s,q.x*s+q.y*o);m.xy=vec2(m.x*o-m.y*s,m.x*s+m.y*o);q+=i0.xyz;b*=i1.yzw;
+#endif
+#ifdef MOD
+q=(M*vec4(p,1.)).xyz;m=mat3(M)*n;if(ar==20.)b=lack;
+#endif
+gl_Position=VP*vec4(q,1.);
+#ifdef INST
+/* Bäume direkt vor der Kamera weglassen */
+if(distance(aug,i0.xyz)<nahD*.95)gl_Position=vec4(0.,0.,-2.,1.);
+#endif
+vec3 N=normalize(m);float l=mix(.42+.30*N.z,(.20+max(0.,dot(N,sonL))*1.02)*(1.-.30*wolk),schatten),du=1.-.34*dunkel*(1.-nacht),bl=blitz*.30*(.5+.5*N.z),d=distance(aug,q);
+vec3 mu=mix(.86*licht*mix(.56,1.20,clamp(l,0.,1.2)),.30*vec3(.62,.64,.90)*(.72+.42*N.z),nacht)*du,ad=mix(.14*mix(p10,p3,.30),.70*mix(p10,p3,.40),nacht)*du;
+float hz=nebT>0.?mix(1.-exp(-d/330.),1.-exp(-d/60000.),smoothstep(nebT-120.,nebT+160.,q.z)):1.-exp(-d/V),kl=1.-hz,oben=smoothstep(.30,.75,N.z);
+#ifdef BODEN
+X=q.xy;Mu=mu*(1.-bl)*kl;Ad=vec4((ad*(1.-bl)+vec3(.86,.90,1.)*bl)*kl+dst*hz,kl);
+sf=vec2(smoothstep(sgr-160.,sgr+330.,q.z-(1.-N.z)*420.)*.94*smoothstep(.15,.5,N.z),normalize(aug-q).z);
+#elif defined(HAUS)
+U=uv;K=floor(k*255.+.5);art=ar;C=b;P=q;sn=ar==21.?schnee*oben*.18:schnee*oben;Mu=mu*(1.-bl)*kl;Ad=vec4((ad*(1.-bl)+vec3(.86,.90,1.)*bl)*kl+dst*hz,kl);
+#else
+float sn=schnee*oben*(modell>.5?.18:1.);if(ar==30.)sn=schnee*smoothstep(.12,.55,N.z)*.85;
+#ifdef FERN
+float r=length(q.xy);b*=1.06;sn=max(sn,smoothstep(sgr-160.,sgr+330.,q.z+r*r*6.83e-8-(1.-N.z)*420.)*.94*smoothstep(.15,.5,N.z));
+#endif
+vec3 gl=vec3(0.);float gt=0.;
+#ifdef MOD
+if(ar==21.){b=mix(vec3(.13,.17,.24),himmel,.30);gl=vec3(1.,.86,.62)*innen;gt=1.;}else if(ar==22.){gl=vec3(1.,.95,.80)*max(scheinw,.25);gt=1.;b=vec3(.95);}else if(ar==23.){gl=vec3(1.,.10,.06)*max(scheinw*.8,.10)*(1.+floor(k.x*255.+.5));gt=1.;b=vec3(.62,.08,.08);}else if(ar==25.){gl=vec3(.12,.34,1.)*blau*step(.5,fract(t*2.4+floor(k.x*255.+.5)*.5))*1.6;b=vec3(.12,.24,.72);gt=1.;}else if(ar==26.){gl=vec3(1.,.56,.08)*blau*step(.5,fract(t*1.5+floor(k.x*255.+.5)*.5))*1.4;b=vec3(.92,.52,.10);gt=1.;}
+#endif
+b=mix(b,vec3(.93,.95,1.),sn*(.80+.20*step(.35,sn)));vec3 f=b*mu+ad;if(gt>0.)f=mix(f,gl*1.02,clamp(max(gl.r,max(gl.g,gl.b))*max(nacht,.85+.75*dunkel),0.,1.));F=mix(mix(f,vec3(.86,.90,1.),bl),dst,hz);
+#endif
+}`;
+const FSL=`#version 300 es
+precision highp float;out vec4 aus;uniform float saum;
+#ifdef BODEN
+in vec2 X;in vec3 Mu;in vec4 Ad;in vec2 sf;uniform sampler2D tB,tM,tB2,tM2,tF;uniform vec3 p3,p10,dst,himmel,warm;uniform float nacht,schnee,nass,t,la;
+void main(){if(dot(X,X)>1020100.)discard;vec2 a=(X+${W3S}.)/${2*W3S}.,a2=(X+${W3G}.)/${2*W3G}.,q=abs(X)/${W3S}.;a.y=1.-a.y;a2.y=1.-a2.y;float f=1.-smoothstep(.90,.985,max(q.x,q.y));vec3 b=mix(texture(tB2,a2).rgb,texture(tB,a).rgb,f),m=mix(texture(tM2,a2).rgb,texture(tM,a).rgb,f);
+float fr=0.;if(schnee>.2)fr=texture(tF,a).r*f;float s=max(schnee*(1.-m.r*.42),sf.x)*(1.-fr*.95)*(1.-m.b);b=mix(b,vec3(.93,.95,1.),s*(.80+.20*step(.35,s)));if(nass>0.)b*=1.-.38*nass*m.r*(1.-s);
+vec3 c=b*Mu+Ad.rgb,gr=dst*(1.-Ad.a);float v=1.-max(0.,sf.y);
+if(m.b>.01){float w=sin(X.x*.55+X.y*.23+t*1.1)+sin(X.x*-.31+X.y*.62-t*.9),fz=clamp(v*v*v+w*.025,0.,1.);c=mix(c,mix(mix(vec3(.07,.27,.36),p10,.35+.4*nacht),mix(p3,himmel,.45),.22+.62*fz)*Ad.a+gr,m.b);}
+if(nass>0.)c=mix(c,mix(p3,himmel,.4)*Ad.a+gr,(.10+.55*v*v)*nass*m.r*(1.-s));
+c+=warm*m.g*nacht*la*(b*1.1+.14)*1.10*Ad.a;aus=vec4(c,1.);
+#elif defined(HAUS)
+in vec2 U;flat in vec4 K;flat in float art;in vec3 C,Mu,P;in vec4 Ad;in float sn;uniform vec3 aug,himmel;uniform vec4 ziel;uniform float an,nacht,dunkel,nahD;
+float h1(vec3 q){return fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);}
+void main(){vec2 fc=floor(gl_FragCoord.xy);float mu=fract((fc.x+fc.y*2.)*.25)+.125,na=distance(aug,P)/nahD;if(na<1.&&smoothstep(.50,1.,na)<mu)discard;
+if(ziel.w>.02){vec3 zv=ziel.xyz-aug,zq=P-aug;float zd=length(zv),zt=dot(zq,zv)/zd;if(zt/zd<.94&&(1.-smoothstep(.13,.23,length(zq-zv/zd*zt)/max(zt,1.)))*ziel.w>mu)discard;}
+vec3 b=C,gl=vec3(0.);
+if(art>=1.&&art<=4.){float s=K.z,cw=K.w*.1;vec2 q=fract(U),z=floor(U),fw=fwidth(U)+1e-5;float ww=art==1.?1.15:art==2.?1.55:art==3.?cw*.80:cw*.62,hw=min(.42,.5*ww/cw),hh=art==1.?.23:art==2.?.25:art==3.?.38:.12;vec2 d=abs(q-vec2(.5,art==4.?.74:.55))-vec2(hw,hh);float m=clamp(.5-d.x/fw.x,0.,1.)*clamp(.5-d.y/fw.y,0.,1.),l=clamp(max(fw.x,fw.y)*1.7-.35,0.,1.),ok=step(0.,U.y)*step(U.y,s);if(art==4.)ok*=step(s-1.,U.y);m=mix(m,4.*hw*hh,l)*ok;
+b=mix(b,mix(vec3(.20,.25,.35),himmel,art==3.?.50:.26),m*(art==3.?.92:.86));float an1=art==3.?.40:art==4.?.16:art==2.?.44:.50,e=h1(vec3(z,K.y+K.x*7.)),lit=mix(step(e,an1*an),an1*an,l);gl=(fract(e*31.)>.86?vec3(.86,.92,1.):vec3(1.,.80,.47))*m*lit*(.62+.38*fract(e*97.));}
+else if(art==12.)b=mix(vec3(.10,.16,.32),himmel,.18);
+b=mix(b,vec3(.93,.95,1.),sn*(.80+.20*step(.35,sn)));vec3 c=b*Mu+Ad.rgb;float g=max(gl.r,max(gl.g,gl.b));if(g>0.)c=mix(c,gl*1.02*Ad.a+Ad.rgb*(1.-Ad.a),clamp(g*max(nacht,.10+.75*dunkel),0.,1.));aus=vec4(c,1.);
+#else
+in vec3 F;
+void main(){aus=vec4(F,1.);
+#endif
+if(saum>0.)aus*=smoothstep(0.,1.,gl_FragCoord.y/saum);}`;
 /* Lichtscheine, Rauch, Wasser: Quadrate zum Betrachter; Art 0 leuchtet, 1 Rauch, 2 dunkler Fleck am Boden, 3 Lichtkegel am Boden */
 const VSP=`#version 300 es
 precision highp float;layout(location=0)in vec2 e;layout(location=1)in vec4 a;layout(location=2)in vec4 b;layout(location=3)in vec4 f;uniform mat4 VP;uniform vec3 re,ho;out vec2 q;out vec4 F;flat out float ar;void main(){q=e;F=f;ar=b.w;vec3 p=a.xyz;if(b.w<1.5)p+=(re*e.x+ho*e.y)*a.w;else{float s=sin(b.x),o=cos(b.x);vec2 r=e*vec2(a.w,b.y);p.xy+=vec2(r.x*o-r.y*s,r.x*s+r.y*o);p.z+=b.z*e.x*a.w;}gl_Position=VP*vec4(p,1.);}`,FSP=`#version 300 es
@@ -238,8 +343,10 @@ const ohren=P=>{const I=P.map((_,i)=>i),T=[],kr=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])
 const inP=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 /* Umriss (in der Achse des Hauses) in höchstens vier Rechtecke teilen, das größte zuerst: daraus werden Haupthaus und Anbauten mit eigenem Dach */
 const rechtecke=(P,A)=>{const eins=v=>{v=v.slice().sort((a,b)=>a-b);const o=[];for(const x of v)if(!o.length||x-o[o.length-1]>.9)o.push(x);return o},X=eins(P.map(p=>p[0])),Y=eins(P.map(p=>p[1])),nx=X.length-1,ny=Y.length-1;if(nx<1||ny<1||nx*ny>220)return null;const B=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)B.push(inP(P,(X[i]+X[i+1])/2,(Y[j]+Y[j+1])/2)?1:0);const R=[];let s=0;for(let q=0;q<4;q++){let b=null;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){if(B[j*nx+i]!==1)continue;let br=nx;for(let l=j;l<ny;l++){let k=i;while(k<br&&B[l*nx+k]===1)k++;br=k;if(br<=i)break;const w=X[br]-X[i],h=Y[l+1]-Y[j],a=w*h*(Math.min(w,h)<2.2?.3:1);if(!b||a>b[4])b=[X[i],X[br],Y[j],Y[l+1],a,i,br,j,l]}}if(!b||(b[1]-b[0])*(b[3]-b[2])<(q?9:4)||Math.min(b[1]-b[0],b[3]-b[2])<1.6)break;for(let l=b[7];l<=b[8];l++)for(let k=b[5];k<b[6];k++)B[l*nx+k]=2;s+=(b[1]-b[0])*(b[3]-b[2]);R.push(b.slice(0,4))}return R.length&&s>A*.80&&s<A*1.25?R:null};
+/* Blickfeld der leichten Fassung: was näher als SEKNAH Meter am Ort liegt, wird immer gezeichnet, alles andere nach Zwölfteln des Kreises */
+const SEKNAH=170,sektor=(x,y)=>Math.floor(((Math.atan2(x,y)/6.283185+1)%1)*12)%12;
 class Welt3{
- constructor(D,klima){this.D=D;this.kl=klima;this.sai=klima.sai;this.w=klima.sai<0?Math.min(1,-klima.sai*1.4):0;this.lampen=[];this.rauch=[];this.rot=[];this.hoehen();this.tunnel()}
+ constructor(D,klima,leicht){this.D=D;this.leicht=!!leicht;this.kl=klima;this.sai=klima.sai;this.w=klima.sai<0?Math.min(1,-klima.sai*1.4):0;this.lampen=[];this.rauch=[];this.rot=[];this.hoehen();this.tunnel()}
  /* in Schritten bauen (Generator): dazwischen kann die App auf Berührungen reagieren */
  *bauen(){yield*this.male();yield;yield*this.haeuser();yield;this.baeume();yield;yield*this.gelaende()}
  hoehen(){const D=this.D,n=D.NG,d=D.DG,g=D.hg,m=(n-1)/2,R=D.ringe,S=D.NS,f=D.fh;this.H=(x,y)=>{const r=Math.hypot(x,y);if(r<W3G-40&&Math.abs(x)<m*d-1&&Math.abs(y)<m*d-1){const a=x/d+m,b=y/d+m,i=a|0,j=b|0,u=a-i,v=b-j,o=j*n+i;return((g[o]*(1-u)+g[o+1]*u)*(1-v)+(g[o+n]*(1-u)+g[o+n+1]*u)*v)/10}let k=0;while(k<R.length-2&&r>R[k+1])k++;const t=Math.max(0,Math.min(1,(r-R[k])/(R[k+1]-R[k]))),w=((Math.atan2(x,y)/6.283185+1)%1)*S,i=w|0,u=w-i,j=(i+1)%S;return(f[k*S+i]*(1-u)+f[k*S+j]*u)*(1-t)+(f[(k+1)*S+i]*(1-u)+f[(k+1)*S+j]*u)*t}}
@@ -279,7 +386,7 @@ class Welt3{
   /* Laternen entlang der Straßen, wo Häuser stehen */
   const HG={};for(const h of D.H)for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)HG[(Math.round(h[5]/450)+a)+","+(Math.round(h[6]/450)+b)]=1;this.beimHaus=(x,y)=>HG[Math.round(x/45)+","+Math.round(y/45)];
   D.S.forEach((s,nr)=>{if(s[0]>3)return;const p=s[5];let r=12+(nr*13)%17,sd=nr%2?1:-1;for(let i=0;i+3<p.length;i+=2){const ax=p[i]/10,ay=p[i+1]/10,dx=p[i+2]/10-ax,dy=p[i+3]/10-ay,l=Math.hypot(dx,dy);while(r<l){const x=ax+dx*r/l,y=ay+dy*r/l,o=s[1]/20+1;r+=34;sd=-sd;if(Math.hypot(x,y)<900&&this.beimHaus(x,y))this.lampen.push([x-dy/l*o*sd,y+dx/l*o*sd,Math.atan2(dy*0+ -dx*sd,dy*sd)+0,x,y])}r-=l}});
-  yield;this.g1=eine(W3S,2048,1);yield;this.g2=eine(W3G,2048,0);yield;for(const G of[this.g1,this.g2]){const m=G.m;for(const l of this.lampen){const x=G.X2(l[0]*.7+l[3]*.3),y=G.Y2(l[1]*.7+l[4]*.3),r=13*G.q;if(x<-r||y<-r||x>1024+r||y>1024+r)continue;const g=m.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,"rgb(0,210,0)");g.addColorStop(.4,"rgb(0,88,0)");g.addColorStop(1,"rgb(0,0,0)");m.fillStyle=g;m.fillRect(x-r,y-r,2*r,2*r)}}
+  yield;this.g1=eine(W3S,this.leicht?1536:2048,1);yield;this.g2=eine(W3G,this.leicht?1024:2048,0);yield;for(const G of[this.g1,this.g2]){const m=G.m;for(const l of this.lampen){const x=G.X2(l[0]*.7+l[3]*.3),y=G.Y2(l[1]*.7+l[4]*.3),r=13*G.q;if(x<-r||y<-r||x>1024+r||y>1024+r)continue;const g=m.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,"rgb(0,210,0)");g.addColorStop(.4,"rgb(0,88,0)");g.addColorStop(1,"rgb(0,0,0)");m.fillStyle=g;m.fillRect(x-r,y-r,2*r,2*r)}}
   /* Klassenraster für Bäume: 4,25 m je Punkt */
   const N=512,kv=mk(N),g=kv.getContext("2d",{willReadFrequently:true}),k=N/(2*W3G),X=x=>(x+W3G)*k,Y=y=>(W3G-y)*k;g.fillStyle="rgb("+(this.dicht>.12?80:0)+",0,0)";g.fillRect(0,0,N,N);for(const f of D.F){g.beginPath();for(let r=1;r<f.length;r++){const p=f[r];for(let i=0;i<p.length;i+=2)i?g.lineTo(X(p[i]),Y(p[i+1])):g.moveTo(X(p[i]),Y(p[i+1]));g.closePath()}g.fillStyle="rgb("+f[0]*10+",0,0)";g.fill("evenodd")}g.fillStyle="rgb(40,0,0)";for(const w of D.W){g.beginPath();for(let r=1;r<w.length;r++){const p=w[r];for(let i=0;i<p.length;i+=2)i?g.lineTo(X(p[i]),Y(p[i+1])):g.moveTo(X(p[i]),Y(p[i+1]));g.closePath()}g.fill("evenodd")}g.lineCap="round";for(const s of D.S){const p=s[5];g.beginPath();for(let i=0;i<p.length;i+=2)i?g.lineTo(X(p[i]/10),Y(p[i+1]/10)):g.moveTo(X(p[i]/10),Y(p[i+1]/10));g.lineWidth=Math.max(1,(s[1]/10+3)*k);g.strokeStyle="rgb(210,0,0)";g.stroke()}
   g.fillStyle="rgb(220,0,0)";for(const h of D.H){const p=h[11],x=h[5]/10,y=h[6]/10;g.beginPath();for(let i=0;i<p.length;i+=2)i?g.lineTo(X(x+p[i]/10),Y(y+p[i+1]/10)):g.moveTo(X(x+p[i]/10),Y(y+p[i+1]/10));g.closePath();g.fill()}
@@ -293,7 +400,9 @@ Welt3.prototype.haeuser=function*(){const D=this.D,S=STIL[D.r]||STIL.mittel,n=th
  const giebel=(Q,X,Y,zb,H,F,G,walm,seed,art,o)=>{const rh=Math.min(Y*nei,o.max||6.5),z1=zb+H,e=o.klein?.25:.55,he=z1-e*rh/Y,C=[Q(-X,-Y),Q(X,-Y),Q(X,Y),Q(-X,Y)];fu(C,zb,z1+rh);for(let i=0;i<4;i++)wand(C[i],C[(i+1)%4],zb,zb,z1,F,art,seed,3.1,i===o.tuer);
   const wi=walm?Math.min(X*.9,Y):0,g=walm?e:e*.7,E=[Q(-X-g,-Y-e,he),Q(X+g,-Y-e,he),Q(X+g,Y+e,he),Q(-X-g,Y+e,he)],zf=z1+rh,R1=Q(-X-(walm?0:g)+wi,0,zf),R2=Q(X+(walm?0:g)-wi,0,zf),sl=Math.hypot(Y+e,rh+e*rh/Y),L=2*X;n.v(E[0],E[1],R2,R1,G,10,0,[[0,0],[L,0],[L,sl],[0,sl]]);n.v(E[2],E[3],R1,R2,G,10,0,[[0,0],[L,0],[L,sl],[0,sl]]);
   if(walm){n.d(E[1],E[2],R2,G,10,0,[[0,0],[2*Y,0],[Y,sl]]);n.d(E[3],E[0],R1,G,10,0,[[0,0],[2*Y,0],[Y,sl]])}else{n.d(Q(X,-Y,z1),Q(X,Y,z1),Q(X,0,zf),F);n.d(Q(-X,Y,z1),Q(-X,-Y,z1),Q(-X,0,zf),F);/* Unterseite am Rand */const f2=[G[0]*.7,G[1]*.7,G[2]*.7],dz=.22;for(const[a,b]of[[E[0],E[1]],[E[2],E[3]]])n.v([a[0],a[1],a[2]-dz],[b[0],b[1],b[2]-dz],b,a,f2)}return{zf,rh,z1}};
- let hnr=0;for(const h of D.H){if(!(++hnr%350))yield;const[a,dach,z100,H10,h010,u,v,r1,w10,d10,nah]=h,x=u/10,y=v/10,ro=r1/1000,w=w10/10,d=d10/10,z=z100/100,rn=k=>{const q=Math.sin((z100+1)*12.9898+k*78.233+u*.013)*43758.5453;return q-Math.floor(q)},H0=h010/10,Ho=H10/10,seed=Math.floor(rn(3)*255);let P=[];for(let i=0;i<h[11].length;i+=2)P.push([x+h[11][i]/10,y+h[11][i+1]/10]);let ar=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];ar+=p[0]*q[1]-q[0]*p[1]}if(ar<0){P.reverse();ar=-ar}ar/=2;let zb=1e9,zt=-1e9;for(const p of P){const q=T.H(p[0],p[1]);zb=Math.min(zb,q);zt=Math.max(zt,q)}zb+=Math.min(1.2,(zt-zb)*.35);
+ /* leichte Fassung: die nächsten Häuser, nach Himmelsrichtung geordnet (this.hs: ab welcher Ecke welches Zwölftel anfängt) */
+ let HH=D.H,sek=-1;if(this.leicht){const R=h=>Math.hypot(h[5],h[6]);HH=D.H.slice().sort((a,b)=>R(a)-R(b)).slice(0,2200);this.hs=[];const Z=h=>R(h)<SEKNAH*10?-1:sektor(h[5],h[6]);HH=HH.map((h,i)=>[Z(h),i,h]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(q=>{q[2].sk=q[0];return q[2]})}
+ let hnr=0;for(const h of HH){if(!(++hnr%350))yield;if(this.leicht)while(sek<h.sk){sek++;this.hs.push(n.n)}const[a,dach,z100,H10,h010,u,v,r1,w10,d10,nah]=h,x=u/10,y=v/10,ro=r1/1000,w=w10/10,d=d10/10,z=z100/100,rn=k=>{const q=Math.sin((z100+1)*12.9898+k*78.233+u*.013)*43758.5453;return q-Math.floor(q)},H0=h010/10,Ho=H10/10,seed=Math.floor(rn(3)*255);let P=[];for(let i=0;i<h[11].length;i+=2)P.push([x+h[11][i]/10,y+h[11][i+1]/10]);let ar=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];ar+=p[0]*q[1]-q[0]*p[1]}if(ar<0){P.reverse();ar=-ar}ar/=2;let zb=1e9,zt=-1e9;for(const p of P){const q=T.H(p[0],p[1]);zb=Math.min(zb,q);zt=Math.max(zt,q)}zb+=Math.min(1.2,(zt-zb)*.35);
   let F=a===5?TURM[Math.floor(z*7.99)]:a===6?HALLE[Math.floor(z*4.99)]:S[0][Math.floor((a===4?rn(3):z)*.999*S[0].length)],G=dach?S[1][Math.floor(rn(1)*.999*S[1].length)]:FLACHD[Math.floor(rn(2)*2.99)];const hl=.94+rn(8)*.1;F=[Math.min(255,F[0]*hl),Math.min(255,F[1]*hl),Math.min(255,F[2]*hl)];G=[G[0]*(.92+rn(9)*.16),G[1]*(.92+rn(9)*.16),G[2]*(.92+rn(9)*.16)];const hochteil=H0>24,art=a===5||hochteil?3:a===6?4:a===4?2:a===2||a===9||a===12||a===11?0:1,Q=dreh(x,y,ro);if(hochteil)F=TURM[Math.floor(z*7.99)];
   if(a===12){const r=Math.max(1.2,Math.min(w,d)/2);fu([[x-r,y-r],[x+r,y-r],[x+r,y+r],[x-r,y+r]],zb,zb+Ho+2);n.s(x,y,zb-2,zb+Ho,r*1.1,r*.8,10,[206,202,196]);n.s(x,y,zb+Ho*.8,zb+Ho*.87,r*.92,r*.88,10,[186,62,52]);n.s(x,y,zb+Ho*.94,zb+Ho*1.005,r*.86,r*.84,10,[186,62,52]);T.rot.push([x,y,zb+Ho+1,z]);T.rauch.push([x,y,zb+Ho,2.2,1]);continue}
   if(a===3){const t=Math.min(11,d*.3);for(const[ax,ay,l,q]of[[0,d/2-t/2,w,0],[0,-d/2+t/2,w,0],[w/2-t/2,0,d-t,1],[-w/2+t/2,0,d-t,1]]){const c=Q(ax,ay);giebel(dreh(c[0],c[1],ro+(q?1.5708:0)),l/2,t/2,zb,Ho,F,S[1][Math.floor(rn(1)*2.99)],0,seed,1,{tuer:q?-1:0})}continue}
@@ -313,6 +422,7 @@ Welt3.prototype.haeuser=function*(){const D=this.D,S=STIL[D.r]||STIL.mittel,n=th
   if(!nah||a===2)continue;const{q2,X,Y,g,rr}=gr,kx=X*(.25+rn(12)*.3);if(a<2||a===10){const k=[[-.4,-.4],[.4,-.4],[.4,.4],[-.4,.4]].map(p=>q2(kx+p[0],Y*.18+p[1])),z0=g.z1+g.rh*.5,z1=g.zf+.8;for(let i=0;i<4;i++)n.v([...k[i].slice(0,2),z0],[...k[(i+1)%4].slice(0,2),z0],[...k[(i+1)%4].slice(0,2),z1],[...k[i].slice(0,2),z1],[158,120,104]);n.v([...k[0].slice(0,2),z1],[...k[1].slice(0,2),z1],[...k[2].slice(0,2),z1],[...k[3].slice(0,2),z1],[70,64,62]);if(rn(14)<.45&&Math.hypot(x,y)<330)T.rauch.push([...q2(kx,Y*.18,z1),.9,0])}
   /* Sonnenkollektoren auf der Sonnenseite */
   if(rn(15)<.24&&dach===1&&X>3.5&&Y>2.6&&/mittel|frank|brit|austral|amerika|japan|medi|nord/.test(D.r)){const ny=-Math.cos(rr)*1,sd=ny*sued>=0?-1:1,seite=(Math.cos(rr)*sd)*sued>0?sd:-sd,f=(e,k)=>q2(e,seite*Y*(1-k),g.z1+g.rh*k+.12),l=Math.min(X*.8,5.5),A=[f(-l*seite*-1*-1,.18),f(l*seite*-1*-1,.18),f(l*seite*-1*-1,.86),f(-l*seite*-1*-1,.86)],le=Math.hypot(Y,g.rh)*.68;if(seite<0)n.v(A[1],A[0],A[3],A[2],[26,40,80],12,0,[[0,0],[2*l,0],[2*l,le],[0,le]]);else n.v(A[1],A[0],A[3],A[2],[26,40,80],12,0,[[0,0],[2*l,0],[2*l,le],[0,le]])}}
+ if(this.leicht){while(sek<11){sek++;this.hs.push(n.n)}this.hs.push(n.n)}
  for(const p of this.portale){const Q=dreh(p.x,p.y,p.w),z=q=>{const o=Q(q[0],q[1]);return[o[0],o[1],T.H(p.x,p.y)+q[2]]},kasten=(x0,x1,y0,y1,z0,z1,F)=>{const b=new Netz(36);b.k(x0,x1,y0,y1,z0,z1,F);for(let i=0;i<b.n;i+=3){const g=j=>{const o=(i+j)*8;return z([b.f[o],b.f[o+1],b.f[o+2]])};n.d(g(0),g(1),g(2),[b.u[i*32+24],b.u[i*32+25],b.u[i*32+26]])}},M=[176,174,168];const a=p.a0;kasten(a+1.5,a+p.l+.9,p.li,p.li+.45,-1,1.0,M);kasten(a+1.5,a+p.l+.9,-p.re-.45,-p.re,-1,1.0,M);kasten(a+p.l,a+p.l+.9,-p.re-.45,p.li+.45,-1,1.35,[160,158,152])}
  yield;yield*this.felder();yield;this.lampen=this.lampen.filter(l=>Math.hypot(l[0],l[1])>470||this.hausab(l[0],l[1])>.35&&this.bahn(l[0],l[1])<2);
  /* Laternenmasten */
@@ -335,39 +445,51 @@ const baumNetz=(t,s)=>{const n=new Netz(300),G=[96,78,62],W=[255,255,255];if(t==
  else if(t==="zypresse"){n.o(0,0,4.6,.95,.95,4.7,6,5,W,30)}else if(t==="busch"){n.o(0,0,.6,1.3,1.2,.9,6,4,W,30)}
  else if(t==="akazie"){n.s(0,0,-.3,3.6,.2,.14,4,G);for(let i=0;i<4;i++){const w=i*1.57;n.d([0,.08,2.6],[0,-.08,2.6],[Math.cos(w)*2,Math.sin(w)*2,4.6],G)}n.o(0,0,5,3.4,3.2,.9,8,4,W,30)}
  else{n.s(0,0,-.3,2.6,.24,.18,4,G);n.o(-.9,.3,4.2,1.9,1.8,1.8,6,4,W,30);n.o(1,-.3,4.4,1.8,1.9,1.7,6,4,W,30);n.o(.1,.2,6.1,2.0,2.0,1.9,6,4,W,30)}return n};
+/* dieselben Bäume mit wenigen Dreiecken */
+const baumLeicht=(t,s)=>{const n=new Netz(120),G=[96,78,62],W=[255,255,255],st=(h,r,F,a=0)=>{n.d([-r,0,-.4],[r,0,-.4],[0,0,h],F,a);n.d([0,r,-.4],[0,-r,-.4],[0,0,h],F,a)};if(t==="tanne"){for(const[z,r,h]of[[.8,2.4,5.2],[4.2,1.7,5.8]])n.s(0,0,z,z+h,r,.001,5,W,30)}
+ else if(t==="kahl"){st(8.6,.30,W,31);let q=s*7+3;const R=()=>{q=(q*16807)%2147483647;return q/2147483647};for(let i=0;i<11;i++){const w=i*2.4+R(),e=.55+R()*.6,l=3.6-i*.12,z=2.4+i*.34,x=Math.cos(w)*Math.cos(e)*l,y=Math.sin(w)*Math.cos(e)*l,p=[-Math.sin(w)*.17,Math.cos(w)*.17];n.d([p[0],p[1],z],[-p[0],-p[1],z],[x,y,z+Math.sin(e)*l],W,31)}}
+ else if(t==="palme"){st(8.4,.34,[134,110,84]);for(let i=0;i<9;i++){const w=i/9*6.2832,c=Math.cos(w),q=Math.sin(w),z=8.2,b=[c*1.7-q*.42,q*1.7+c*.42,z+.7],d=[c*1.7+q*.42,q*1.7-c*.42,z+.7],e=[c*3.3,q*3.3,z-.6];n.d([0,0,z],d,b,W,30);n.d(b,d,e,W,30)}}
+ else if(t==="zypresse")n.o(0,0,4.6,.95,.95,4.7,5,4,W,30);else if(t==="busch")n.o(0,0,.6,1.3,1.2,.9,5,3,W,30);
+ else if(t==="akazie"){st(5,.3,G);n.o(0,0,5,3.4,3.2,.9,7,3,W,30)}
+ else{st(5,.34,G);n.o(-.7,.3,4.5,2.1,2.0,2.0,5,3,W,30);n.o(.7,-.2,5.6,2.1,2.1,2.2,5,3,W,30)}return n};
 Welt3.prototype.baeume=function(){const T=this,D=this.D,art=this.kl.art,A={},R=rng(31),hoch=this.kl.hoch||20,setz=(x,y,h,k)=>{if(Math.abs(x)<470&&Math.abs(y)<470){if(T.hausab(x,y)<1.5||T.bahn(x,y))return;T.baumda(x,y)}const s=R(),t=art(s,k),v=R();let n=t;if(t==="kahl")n="kahl"+Math.floor(v*3);const L=A[n]=A[n]||[],z=T.H(x,y);const f=t==="tanne"?[(38+v*16)*1.25/255,(76+v*20)*1.25/255,(52+v*8)*1.25/255]:t==="kahl"?[(112+v*18)/255,(96+v*14)/255,(84+v*10)/255]:t==="palme"?[.40,.58,.31]:t==="zypresse"?[.20,.34,.22]:t==="busch"?[(98+v*20)/255,(112+v*16)/255,.27]:t==="akazie"?[(108+v*20)/255,(128+v*14)/255,.27]:k?[(62+v*24)/255,(106+v*22)/255,(52+v*10)/255]:[(86+v*40)/255,(130+v*26)/255,(60+v*12)/255];const mass={tanne:10,palme:9,zypresse:9.3,busch:1.6,akazie:6,laub:8}[t]||7.4;L.push(x,y,z,Math.min(k?h:h,t==="busch"?2.2:h)/mass,R()*6.28,f[0],f[1],f[2])};
  /* Wald */
  const st=[[0,420,8],[420,1060,14]];for(const[r0,r1,d]of st)for(let y=-r1;y<r1;y+=d)for(let x=-r1;x<r1;x+=d){const a=x+(R()-.5)*d*.9,b=y+(R()-.5)*d*.9,r=Math.hypot(a,b);if(r<r0||r>=r1)continue;const k=T.klasse(a,b);if(k===10)setz(a,b,hoch*(.62+R()*.5)*(d>10?1.15:1),1);else if(k===150&&R()<.35)setz(a,b,4+R()*2,0);else if((k===120||k===140)&&R()<(k===120?.10:.05))setz(a,b,6+R()*8,0);else if((k===30||k===0)&&R()<.004)setz(a,b,8+R()*7,0);else if((k===80)&&R()<.012)setz(a,b,6+R()*6,0)}
  /* Gärten und Alleen */
  for(const h of D.H){if(!h[10])continue;const x=h[5]/10,y=h[6]/10;if(Math.hypot(x,y)>560||h[0]===5||h[0]===6)continue;const k=h[0]===4||h[0]===10?1:3;for(let j=0;j<k;j++){if(R()>this.kl.garten*.85)continue;const w=R()*6.28,q=h[8]/20+3+R()*9,a=x+Math.cos(w)*q,b=y+Math.sin(w)*q,c=T.klasse(a,b);if(c===210||c===220||c===40)continue;setz(a,b,R()<.35?2.2+R()*1.6:4+R()*6,0)}}
  if(this.dicht>.12)for(const l of this.lampen){const x=l[0]+(l[0]-l[3])*.25,y=l[1]+(l[1]-l[4])*.25;if(R()<.45*this.kl.garten*1.6&&Math.hypot(x,y)<600&&T.klasse(x+3,y+3)!==220)setz(x+2,y+2,6+R()*4,0)}
+ if(this.leicht){/* höchstens 3600 Bäume, die nächsten; geordnet wie die Häuser */let B=[];for(const[t,L]of Object.entries(A))for(let i=0;i<L.length;i+=8)B.push([Math.hypot(L[i],L[i+1]),t,L.slice(i,i+8)]);B.sort((a,b)=>a[0]-b[0]);B=B.slice(0,3600);
+  this.bn=Object.keys(A).map(t=>{const Q=B.filter(b=>b[1]===t).map(b=>[b[0]<SEKNAH?-1:sektor(b[2][0],b[2][1]),b[2]]).sort((a,b)=>a[0]-b[0]),L=new Float32Array(Q.length*8),hs=[];let k=-1;Q.forEach((q,i)=>{while(k<q[0]){k++;hs.push(i)}L.set(q[1],i*8)});while(k<11){k++;hs.push(Q.length)}hs.push(Q.length);return{n:baumLeicht(t.replace(/\d$/,""),+(/\d$/.exec(t)||[0])[0]),L,z:Q.length,hs}}).filter(b=>b.z);return}
  this.bn=Object.entries(A).map(([t,L])=>({n:baumNetz(t.replace(/\d$/,""),+(/\d$/.exec(t)||[0])[0]),L:new Float32Array(L),z:L.length/8}))};
 /* ---------- Gelände: feines Gitter um den Ort, dann Ringe bis zum Horizont ---------- */
 Welt3.prototype.gelaende=function*(){const D=this.D,n=this.nb=new Netz(26000),g=D.NG,d=D.DG,m=(g-1)/2,T=this,hz=(i,j)=>D.hg[Math.max(0,Math.min(g-1,j))*g+Math.max(0,Math.min(g-1,i))]/10,E=(i,j)=>{const nx=-(hz(i+1,j)-hz(i-1,j))/(2*d),ny=-(hz(i,j+1)-hz(i,j-1))/(2*d),l=Math.hypot(nx,ny,1);n.e((i-m)*d,(j-m)*d,hz(i,j),nx/l,ny/l,1/l,0,0,[120,140,90],0)};for(let j=0;j<g-1;j++)for(let i=0;i<g-1;i++){E(i,j);E(i+1,j);E(i+1,j+1);E(i,j);E(i+1,j+1);E(i,j+1)}
  yield;const f=this.nf=new Netz(170000),R=D.ringe,S=D.NS,h=(k,a)=>D.fh[k*S+(a+S)%S],P=(k,a)=>{const w=a/S*6.283185;return[Math.sin(w)*R[k],Math.cos(w)*R[k],h(k,a)-R[k]*R[k]/12742000*.87]},bg=waldgrenze(D.la);const FE=[],NO=[];for(let k=0;k<R.length;k++)for(let a=0;a<S;a++){if(!a&&k%20===19)yield;const kl=D.fk[k*S+a],q=kl&15,mz=h(k,a)+D.h;let F;if(R[k]>5000){const wa=1-sst(bg-260,bg+160,mz);F=q===4?[104,130,148]:q===5||wa<.5?[150,150,152]:q===1?T.farbe(1):mix(T.farbe(q,kl>>4),[86,116,84],.35*sst(5000,20000,R[k]))}else F=q===4?[88,122,146]:T.farbe(q,kl>>4);FE.push(F);const o=P(Math.min(R.length-1,k+1),a),i=P(Math.max(0,k-1),a),l=P(k,a-1),r=P(k,a+1),ax=o[0]-i[0],ay=o[1]-i[1],az=o[2]-i[2],bx=r[0]-l[0],by=r[1]-l[1],bz=r[2]-l[2];let nx=by*az-bz*ay,ny=bz*ax-bx*az,nz=bx*ay-by*ax;const m=Math.hypot(nx,ny,nz)||1;NO.push([nx/m,ny/m,nz/m])}
- yield;const weich=(k,a)=>{const f=[0,0,0];let n=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const q=k+i;if(q<0||q>=R.length)continue;const w=i||j?1:3,c=FE[q*S+(a+j+S)%S];f[0]+=c[0]*w;f[1]+=c[1]*w;f[2]+=c[2]*w;n+=w}return[f[0]/n,f[1]/n,f[2]/n]},FW=FE.map((_,i)=>weich(Math.floor(i/S),i%S)),e=(k,a)=>{a=(a+S)%S;const p=P(k,a),i=k*S+a,n=NO[i];f.e(p[0],p[1],p[2],n[0],n[1],n[2],0,0,FW[i],0)};yield;for(let k=0;k<R.length-1;k++)for(let a=0;a<S;a++){if(!a&&k%20===19)yield;e(k,a);e(k,a+1);e(k+1,a+1);e(k,a);e(k+1,a+1);e(k+1,a)}};
+ yield;const weich=(k,a)=>{const f=[0,0,0];let n=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const q=k+i;if(q<0||q>=R.length)continue;const w=i||j?1:3,c=FE[q*S+(a+j+S)%S];f[0]+=c[0]*w;f[1]+=c[1]*w;f[2]+=c[2]*w;n+=w}return[f[0]/n,f[1]/n,f[2]/n]},FW=FE.map((_,i)=>weich(Math.floor(i/S),i%S)),e=(k,a)=>{a=(a+S)%S;const p=P(k,a),i=k*S+a,n=NO[i];f.e(p[0],p[1],p[2],n[0],n[1],n[2],0,0,FW[i],0)};yield;if(this.leicht){/* nach Himmelsrichtung geordnet, damit nur das Blickfeld gezeichnet wird; weit draußen reicht jeder zweite Ring */this.fs=[];const V=24,RK=[];for(let k=0;k<R.length-1;){const q=Math.min(R.length-1,k+(R[k]>6000?2:1));RK.push([k,q]);k=q}for(let v=0;v<V;v++){if(v%6===5)yield;this.fs.push(f.n);for(const[k,q]of RK)for(let a=Math.floor(v*S/V);a<Math.floor((v+1)*S/V);a++){e(k,a);e(k,a+1);e(q,a+1);e(k,a);e(q,a+1);e(q,a)}}this.fs.push(f.n);return}
+ for(let k=0;k<R.length-1;k++)for(let a=0;a<S;a++){if(!a&&k%20===19)yield;e(k,a);e(k,a+1);e(k+1,a+1);e(k,a);e(k+1,a+1);e(k+1,a)}};
 /* ---------- Zeichnen ---------- */
 class Bild3{
  constructor(cv,w){this.cv=cv;this.w=w;this.g=cv.getContext("webgl2",{alpha:true,antialias:true,premultipliedAlpha:true,depth:true});if(!this.g)throw new Error("kein WebGL 2")}
  /* in Schritten bauen; „warte“ heißt: die Grafikeinheit übersetzt noch die Programme */
  *bauen(){const g=this.g,w=this.w,PX=g.getExtension("KHR_parallel_shader_compile"),AL=[];
   const pr=(v,f,D=[])=>{const d=q=>q.replace("#version 300 es\n","#version 300 es\n"+D.map(x=>"#define "+x+"\n").join("")),p=g.createProgram(),S=[[g.VERTEX_SHADER,v],[g.FRAGMENT_SHADER,f]].map(([t,q])=>{const s=g.createShader(t);g.shaderSource(s,d(q));g.compileShader(s);g.attachShader(p,s);return s});g.linkProgram(p);const o={p,u:{},S};AL.push(o);return o};
-  this.pn=pr(VS3,FS3,["BODEN","NAH"]);this.pf=pr(VS3,FS3,["BODEN","FERN"]);this.ph=pr(VS3,FS3);this.pb=pr(VS3,FS3,["INST"]);this.pm=pr(VS3,FS3,["MOD"]);this.ps=pr(VSS,FSS);this.psi=pr(VSS,FSS,["INST"]);this.pp=pr(VSP,FSP);
+  const le=this.leicht=w.leicht;
+  if(le){this.pn=pr(VSL,FSL,["BODEN"]);this.pf=pr(VSL,FSL,["FERN"]);this.ph=pr(VSL,FSL,["HAUS"]);this.pb=pr(VSL,FSL,["INST"]);this.pm=pr(VSL,FSL,["MOD"])}
+  else{this.pn=pr(VS3,FS3,["BODEN","NAH"]);this.pf=pr(VS3,FS3,["BODEN","FERN"]);this.ph=pr(VS3,FS3);this.pb=pr(VS3,FS3,["INST"]);this.pm=pr(VS3,FS3,["MOD"]);this.ps=pr(VSS,FSS);this.psi=pr(VSS,FSS,["INST"])}this.pp=pr(VSP,FSP);
   if(PX)for(let k=0;k<1500&&!g.isContextLost()&&AL.some(o=>!g.getProgramParameter(o.p,PX.COMPLETION_STATUS_KHR));k++)yield"warte";
   for(const o of AL){if(!g.getProgramParameter(o.p,g.LINK_STATUS))throw new Error("Grafik: "+(o.S.map(s=>g.getShaderInfoLog(s)).join(" ")+" "+g.getProgramInfoLog(o.p)).trim().slice(0,300));for(let i=0;i<g.getProgramParameter(o.p,g.ACTIVE_UNIFORMS);i++){const n=g.getActiveUniform(o.p,i).name;o.u[n]=g.getUniformLocation(o.p,n)}o.S.forEach(s=>g.deleteShader(s));o.S=null;yield}
   this.dreiecke=(w.nh.n+w.nb.n+w.nf.n+w.bn.reduce((s,b)=>s+b.n.n*b.z,0))/3;
   /* was in der Grafikeinheit liegt, braucht der Arbeitsspeicher nicht noch einmal */
   const leer=n=>{n.b=n.f=n.i=n.u=null},weg=c=>{c.width=c.height=0};
-  this.vh=this.netz(w.nh);leer(w.nh);yield;this.vb=this.netz(w.nb);leer(w.nb);this.vf=this.netz(w.nf);leer(w.nf);yield;this.vt=w.bn.map(b=>{const v=this.netz(b.n),q=g.createBuffer();leer(b.n);g.bindVertexArray(v.a);g.bindBuffer(g.ARRAY_BUFFER,q);g.bufferData(g.ARRAY_BUFFER,b.L,g.STATIC_DRAW);for(const[l,o]of[[5,0],[6,16]]){g.enableVertexAttribArray(l);g.vertexAttribPointer(l,4,g.FLOAT,false,32,o);g.vertexAttribDivisor(l,1)}v.z=b.z;b.L=null;return v});yield;
+  this.vh=this.netz(w.nh);leer(w.nh);yield;this.vb=this.netz(w.nb);leer(w.nb);this.vf=this.netz(w.nf);leer(w.nf);yield;this.vt=w.bn.map(b=>{const v=this.netz(b.n),q=v.q=g.createBuffer();leer(b.n);v.hs=b.hs;g.bindVertexArray(v.a);g.bindBuffer(g.ARRAY_BUFFER,q);g.bufferData(g.ARRAY_BUFFER,b.L,g.STATIC_DRAW);for(const[l,o]of[[5,0],[6,16]]){g.enableVertexAttribArray(l);g.vertexAttribPointer(l,4,g.FLOAT,false,32,o);g.vertexAttribDivisor(l,1)}v.z=b.z;b.L=null;return v});yield;
   for(const[n,G]of[["tB",w.g1],["tB2",w.g2]]){this[n]=this.tex(G.cv);weg(G.cv);yield;this[n==="tB"?"tM":"tM2"]=this.tex(G.mv);weg(G.mv);yield}w.g1=w.g2=null;
   const N=new Uint8Array(65536);for(let i=0;i<65536;i++)N[i]=Math.max(0,Math.min(255,(NOI[i]-.5)*430+128));this.tN=g.createTexture();g.bindTexture(g.TEXTURE_2D,this.tN);g.texImage2D(g.TEXTURE_2D,0,g.R8,256,256,0,g.RED,g.UNSIGNED_BYTE,N);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
   this.fr=new Uint8Array(512*512);this.tF=g.createTexture();g.bindTexture(g.TEXTURE_2D,this.tF);g.texImage2D(g.TEXTURE_2D,0,g.R8,512,512,0,g.RED,g.UNSIGNED_BYTE,this.fr);for(const[a,b]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,a,b);
-  this.tS=g.createTexture();g.bindTexture(g.TEXTURE_2D,this.tS);g.texStorage2D(g.TEXTURE_2D,1,g.DEPTH_COMPONENT24,2048,2048);for(const[a,b]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE],[g.TEXTURE_COMPARE_FUNC,g.LEQUAL]])g.texParameteri(g.TEXTURE_2D,a,b);this.fS=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,this.fS);g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,this.tS,0);g.bindFramebuffer(g.FRAMEBUFFER,null);this.sk="";
+  if(!le){this.tS=g.createTexture();g.bindTexture(g.TEXTURE_2D,this.tS);g.texStorage2D(g.TEXTURE_2D,1,g.DEPTH_COMPONENT24,2048,2048);for(const[a,b]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE],[g.TEXTURE_COMPARE_FUNC,g.LEQUAL]])g.texParameteri(g.TEXTURE_2D,a,b);this.fS=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,this.fS);g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,this.tS,0);g.bindFramebuffer(g.FRAMEBUFFER,null)}this.sk="";
   this.mo={};this.pv=g.createVertexArray();g.bindVertexArray(this.pv);const e=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,e);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);this.pq=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,this.pq);for(const l of[1,2,3]){g.enableVertexAttribArray(l);g.vertexAttribPointer(l,4,g.FLOAT,false,48,(l-1)*16);g.vertexAttribDivisor(l,1)}g.bindVertexArray(null)}
  netz(n){const g=this.g,a=g.createVertexArray(),b=g.createBuffer();g.bindVertexArray(a);g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Uint8Array(n.b,0,n.n*32),g.STATIC_DRAW);for(const[l,z,t,o,nr]of[[0,3,g.FLOAT,0,0],[1,3,g.BYTE,12,1],[2,2,g.FLOAT,16,0],[3,4,g.UNSIGNED_BYTE,24,1],[4,4,g.UNSIGNED_BYTE,28,1]]){g.enableVertexAttribArray(l);g.vertexAttribPointer(l,z,t,!!nr,32,o)}g.bindVertexArray(null);return{a,b,n:n.n}}
  /* Ampeln und geparkte Autos: ein festes Netz, wird wie die Häuser gezeichnet */
  zusatz(n){this.vm=n&&n.n?this.netz(n):null;this.sk=""}
- tex(c){const g=this.g,t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,c);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);const x=g.getExtension("EXT_texture_filter_anisotropic");if(x)g.texParameterf(g.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,g.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));return t}
+ tex(c){const g=this.g,t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,c);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);const x=this.leicht?null:g.getExtension("EXT_texture_filter_anisotropic");if(x)g.texParameterf(g.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,g.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));return t}
  /* geräumte Straße: weicher Fleck in die Karte */
  raeume(x,y,r,w=255){const k=512/(2*W3S),cx=(x+W3S)*k,cy=(W3S-y)*k,q=r*k;for(let j=Math.max(0,Math.floor(cy-q-1));j<=Math.min(511,cy+q+1);j++)for(let i=Math.max(0,Math.floor(cx-q-1));i<=Math.min(511,cx+q+1);i++){const a=Math.max(0,Math.min(1,q+.5-Math.hypot(i-cx,j-cy)))*w;if(a>this.fr[j*512+i])this.fr[j*512+i]=a}this.frn=1}
  kamera(k,W,H){const ca=Math.cos(k.az),sa=Math.sin(k.az),cp=Math.cos(k.ne),sp=Math.sin(k.ne),f=[sa*cp,ca*cp,-sp],r=[ca,-sa,0],u=[sa*sp,ca*sp,cp],c=[k.x-f[0]*k.d,k.y-f[1]*k.d,k.z-f[2]*k.d],mi=this.w.H(c[0],c[1])+6;if(c[2]<mi)c[2]=mi;const F=k.F,n=Math.max(2,k.d*.02),fr=260000,V=new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-(r[0]*c[0]+r[1]*c[1]+r[2]*c[2]),-(u[0]*c[0]+u[1]*c[1]+u[2]*c[2]),f[0]*c[0]+f[1]*c[1]+f[2]*c[2],1]),P=new Float32Array([2*F/W,0,0,0,0,2*F/H,0,0,-(2*k.cx/W-1),-(1-2*k.cy/H),-(fr+n)/(fr-n),-1,0,0,-2*fr*n/(fr-n),0]);this.VP=mal4(P,V);this.c=c;this.re=r;this.ho=u;this.W=W;this.Hh=H;return this.VP}
@@ -375,13 +497,21 @@ class Bild3{
  punkt(x,y,z){const m=this.VP,w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<=.1)return null;return[(( m[0]*x+m[4]*y+m[8]*z+m[12])/w*.5+.5)*this.W,(.5-(m[1]*x+m[5]*y+m[9]*z+m[13])/w*.5)*this.Hh,w]}
  schatten(k,s){const g=this.g,R=k.d*1.05+60,x=Math.round(k.x/20)*20,y=Math.round(k.y/20)*20,z=k.z,l=Math.hypot(s[0],s[1])||1,r=[s[1]/l,-s[0]/l,0],u=[r[1]*s[2]*-1,r[0]*s[2],0];u[0]=s[1]*r[2]-s[2]*r[1];u[1]=s[2]*r[0]-s[0]*r[2];u[2]=s[0]*r[1]-s[1]*r[0];const Z=900,L=new Float32Array([r[0]/R,u[0]/R,-s[0]/Z,0,r[1]/R,u[1]/R,-s[1]/Z,0,r[2]/R,u[2]/R,-s[2]/Z,0,-(r[0]*x+r[1]*y+r[2]*z)/R,-(u[0]*x+u[1]*y+u[2]*z)/R,(s[0]*x+s[1]*y+s[2]*z)/Z,1]),key=[x,y,Math.round(R/25),s.map(v=>v.toFixed(3))].join();this.LP=L;if(key===this.sk)return;this.sk=key;g.bindFramebuffer(g.FRAMEBUFFER,this.fS);g.viewport(0,0,2048,2048);g.clear(g.DEPTH_BUFFER_BIT);g.enable(g.POLYGON_OFFSET_FILL);g.polygonOffset(1.6,3);g.useProgram(this.ps.p);g.uniformMatrix4fv(this.ps.u.LP,false,L);for(const v of[this.vh,this.vm])if(v){g.bindVertexArray(v.a);g.drawArrays(g.TRIANGLES,0,v.n)}g.useProgram(this.psi.p);g.uniformMatrix4fv(this.psi.u.LP,false,L);for(const v of this.vt){g.bindVertexArray(v.a);g.drawArraysInstanced(g.TRIANGLES,0,v.n,v.z)}g.disable(g.POLYGON_OFFSET_FILL);g.bindFramebuffer(g.FRAMEBUFFER,null)}
  /* L: Licht und Wetter; dy: {modelle: [[Name, Matrix, Lack, blau, licht, innen]], punkte: Float32Array, n} */
- zeichne(k,L,dy){L.nahD=k.d*.44;const g=this.g,w=this.cv.width,h=this.cv.height;g.enable(g.DEPTH_TEST);g.disable(g.BLEND);g.depthMask(true);this.kamera(k,k.W,k.H);if(L.schatten>.02)this.schatten(k,L.sonne);else this.LP=this.LP||new Float32Array(16);
+ zeichne(k,L,dy){L.nahD=k.d*.44;const g=this.g,w=this.cv.width,h=this.cv.height;g.enable(g.DEPTH_TEST);g.disable(g.BLEND);g.depthMask(true);this.kamera(k,k.W,k.H);if(L.schatten>.02&&!this.leicht)this.schatten(k,L.sonne);else this.LP=this.LP||new Float32Array(16);
   if(this.frn){this.frn=0;g.bindTexture(g.TEXTURE_2D,this.tF);g.pixelStorei(g.UNPACK_ALIGNMENT,1);g.texSubImage2D(g.TEXTURE_2D,0,0,0,512,512,g.RED,g.UNSIGNED_BYTE,this.fr);g.pixelStorei(g.UNPACK_ALIGNMENT,4)}
-  g.viewport(0,0,w,h);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);[this.tB,this.tM,this.tB2,this.tM2,this.tN,this.tF,this.tS].forEach((t,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,t)});g.activeTexture(g.TEXTURE0);
+  g.viewport(0,0,w,h);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);[this.tB,this.tM,this.tB2,this.tM2,this.tN,this.tF,this.tS].forEach((t,i)=>{if(!t)return;g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,t)});g.activeTexture(g.TEXTURE0);
   const setz=q=>{const u=q.u;g.useProgram(q.p);if(u.VP)g.uniformMatrix4fv(u.VP,false,this.VP);if(u.LP)g.uniformMatrix4fv(u.LP,false,this.LP);["tB","tM","tB2","tM2","tN","tF","tS"].forEach((n,i)=>{if(u[n])g.uniform1i(u[n],i)});if(u.aug)g.uniform3fv(u.aug,this.c);for(const n of["sonne","sonL","p3","p10","licht","dst","himmel","warm"])if(u[n])g.uniform3fv(u[n],L[n]);for(const n of["V","tag","nacht","schnee","nass","t","an","schatten","wolk","nebT","dunkel","blitz","sgr","la","nahD","saum"])if(u[n])g.uniform1f(u[n],L[n]||0);if(u.zug)g.uniform2fv(u.zug,L.zug);if(u.ziel)g.uniform4fv(u.ziel,L.ziel||[0,0,0,0]);if(u.modell)g.uniform1f(u.modell,0);return u};
-  setz(this.pf);g.bindVertexArray(this.vf.a);g.drawArrays(g.TRIANGLES,0,this.vf.n);setz(this.pn);g.bindVertexArray(this.vb.a);g.drawArrays(g.TRIANGLES,0,this.vb.n);setz(this.ph);for(const v of[this.vh,this.vm])if(v){g.bindVertexArray(v.a);g.drawArrays(g.TRIANGLES,0,v.n)}setz(this.pb);for(const v of this.vt){g.bindVertexArray(v.a);g.drawArraysInstanced(g.TRIANGLES,0,v.n,v.z)}
+  if(this.leicht)this.teile(k,setz);else{setz(this.pf);g.bindVertexArray(this.vf.a);g.drawArrays(g.TRIANGLES,0,this.vf.n);setz(this.pn);g.bindVertexArray(this.vb.a);g.drawArrays(g.TRIANGLES,0,this.vb.n);setz(this.ph);for(const v of[this.vh,this.vm])if(v){g.bindVertexArray(v.a);g.drawArrays(g.TRIANGLES,0,v.n)}setz(this.pb);for(const v of this.vt){g.bindVertexArray(v.a);g.drawArraysInstanced(g.TRIANGLES,0,v.n,v.z)}}
   if(!dy)return;const pk=(A,add)=>{if(!A.length)return;g.useProgram(this.pp.p);g.uniformMatrix4fv(this.pp.u.VP,false,this.VP);g.uniform3fv(this.pp.u.re,this.re);g.uniform3fv(this.pp.u.ho,this.ho);g.uniform1f(this.pp.u.saum,L.saum||0);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);g.bindVertexArray(this.pv);g.bindBuffer(g.ARRAY_BUFFER,this.pq);g.bufferData(g.ARRAY_BUFFER,new Float32Array(A),g.DYNAMIC_DRAW);if(add)g.enable(g.POLYGON_OFFSET_FILL),g.polygonOffset(-2,-4);g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,A.length/12);g.disable(g.POLYGON_OFFSET_FILL);g.disable(g.BLEND);g.depthMask(true)};
   pk(dy.boden,1);if(dy.modelle.length){const u=setz(this.pm);g.uniform1f(u.modell,1);for(const m of dy.modelle){const v=this.mo[m[0]]||(this.mo[m[0]]=this.netz(modell(m[0])));g.uniformMatrix4fv(u.M,false,m[1]);g.uniform3fv(u.lack,m[2]);if(u.blau)g.uniform1f(u.blau,m[3]);if(u.scheinw)g.uniform1f(u.scheinw,m[4]);if(u.innen)g.uniform1f(u.innen,m[5]||0);g.bindVertexArray(v.a);g.drawArrays(g.TRIANGLES,0,v.n)}}pk(dy.luft,0)}
+ /* leichte Fassung: von vorne nach hinten und nur die Kreisausschnitte um den Ort, die im Blickfeld liegen (geprüft an Punkten darin, mit Zugabe in Metern) */
+ proben(V,R,q,z){const L=[];for(let v=0;v<V;v++){const P=[];for(let i=0;i<=360/V/5;i++){const a=(v*360/V+i*5)/57.29578;for(const r of R){const x=Math.sin(a)*r,y=Math.cos(a)*r,h=this.w.H(x,y);P.push(x,y,h,r*q+z);if(r<1100)P.push(x,y,h+22,r*q+z)}}L.push(P)}return L}
+ sichtbar(L,k){const m=this.VP,a=2*k.F/k.W,b=2*k.F/k.H,O=[];L.forEach((P,v)=>{for(let i=0;i<P.length;i+=4){const x=P[i],y=P[i+1],z=P[i+2],p=P[i+3],w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w>-p&&Math.abs(m[0]*x+m[4]*y+m[8]*z+m[12])<Math.max(0,w)+p*a&&Math.abs(m[1]*x+m[5]*y+m[9]*z+m[13])<Math.max(0,w)+p*b){O.push(v);return}}});return O}
+ teile(k,setz){const g=this.g,w=this.w,H=w.hs,lauf=(L,H,f)=>{/* benachbarte Stücke zusammenfassen */for(let i=0;i<L.length;i++){const a=L[i];let e=a;while(i+1<L.length&&L[i+1]===e+1){e++;i++}if(H[e+1]>H[a])f(H[a],H[e+1]-H[a])}};let z=0;const mal=(a,n)=>{if(n>0){g.drawArrays(g.TRIANGLES,a,n);z+=n}};
+  if(!this.pnah){this.pnah=this.proben(12,[SEKNAH,260,380,540,740,980],.09,30);this.pfern=this.proben(24,[960,1400,2300,4000,8000,20000,50000],.05,60)}const N=this.sichtbar(this.pnah,k);
+  setz(this.ph);g.bindVertexArray(this.vh.a);mal(0,H[0]);lauf(N,H,mal);mal(H[12],this.vh.n-H[12]);if(this.vm){g.bindVertexArray(this.vm.a);mal(0,this.vm.n)}
+  setz(this.pb);for(const v of this.vt){g.bindVertexArray(v.a);g.bindBuffer(g.ARRAY_BUFFER,v.q);const ab=(a,n)=>{g.vertexAttribPointer(5,4,g.FLOAT,false,32,a*32);g.vertexAttribPointer(6,4,g.FLOAT,false,32,a*32+16);g.drawArraysInstanced(g.TRIANGLES,0,v.n,n);z+=v.n*n};if(v.hs[0])ab(0,v.hs[0]);lauf(N,v.hs,ab)}
+  setz(this.pf);g.bindVertexArray(this.vf.a);lauf(this.sichtbar(this.pfern,k),w.fs,mal);setz(this.pn);g.bindVertexArray(this.vb.a);mal(0,this.vb.n);this.gez=z/3}
  frei(){try{const e=this.g.getExtension("WEBGL_lose_context");if(e)e.loseContext()}catch(e){}}
 }
 
@@ -392,8 +522,9 @@ Welt3.prototype.sicht=function(x,y,z,az,ne,d,ab=0){const w=d*Math.cos(ne),dx=-Ma
  for(const b of T.kasten){const px=b[0]-x,py=b[1]-y,q=(px*dx+py*dy)/(w*w);if(q<-.2||q>1||Math.abs(px*dy-py*dx)>b[6]*w)continue;const u=-(px*b[2]+py*b[3]),v=px*b[3]-py*b[2],ux=dx*b[2]+dy*b[3],vx=-dx*b[3]+dy*b[2];let a=0,e=1;for(const[p,r,g]of[[u,ux,b[4]],[v,vx,b[5]]]){if(Math.abs(r)<1e-6){if(Math.abs(p)>g)e=-1;continue}const m=(-g-p)/r,k=(g-p)/r;a=Math.max(a,Math.min(m,k));e=Math.min(e,Math.max(m,k))}if(e<=a||a>.62||e<ab)continue;if(a<ab)a=ab;if(z+dz*a<b[7]&&z+dz*e>b[8])n+=1+Math.min(1,(b[7]-z-dz*a)/12)}return n};
 /* beste Richtung, um einen Punkt zu sehen: möglichst wenig drehen, möglichst flach */
 Welt3.prototype.hin=function(x,y,d,az,n0){let b=null;const z=this.H(x,y)+1.6;for(let j=0;j<8;j++){const ne=n0+j*.085;for(let i=0;i<24;i++){const da=(i%2?1:-1)*Math.ceil(i/2)*.2618,k=Math.abs(da)*.20+j*.22;if(b&&k>=b.k)continue;let v=0;for(const q of[[0,0],[5,0],[-5,0],[0,5],[0,-5]])v+=Math.min(2,this.sicht(x+q[0],y+q[1],z,az+da,ne,d));const g=k+v*.30;if(!b||g<b.k)b={k:g,az:az+da,ne}}}return b};
-Welt3.prototype.blick=function(){const T=this,hh=[];for(const h of this.D.H)if(Math.hypot(h[5],h[6])<2200)hh.push([(h[3]+(h[1]?25:5))/10,h[8]*h[9]]);hh.sort((a,b)=>a[0]-b[0]);const S=hh.reduce((s,h)=>s+h[1],0);let q=0,hoch=6;for(const h of hh){q+=h[1];if(q>S*.72){hoch=h[0];break}}
- const d=Math.min(660,232+Math.max(0,hoch-8)*4.2),n0=.335,zh=Math.min(60,Math.max(0,hoch-8)*.35),z0=T.H(0,0)+3+zh,mx=hoch>24?.46:.86,N=[];
+/* n0: flachste Neigung, fd: Abstand (Weitblick: flacher und weiter weg) */
+Welt3.prototype.blick=function(n0=.335,fd=1){const T=this,hh=[];for(const h of this.D.H)if(Math.hypot(h[5],h[6])<2200)hh.push([(h[3]+(h[1]?25:5))/10,h[8]*h[9]]);hh.sort((a,b)=>a[0]-b[0]);const S=hh.reduce((s,h)=>s+h[1],0);let q=0,hoch=6;for(const h of hh){q+=h[1];if(q>S*.72){hoch=h[0];break}}
+ const d=Math.min(660,232+Math.max(0,hoch-8)*4.2)*fd,zh=Math.min(60,Math.max(0,hoch-8)*.35),z0=T.H(0,0)+3+zh,mx=hoch>24?.46:.86,N=[];
  for(let i=0;i<36;i++){const a=i/36*6.283185;let ne=n0;for(;ne<mx;ne+=.045){let v=0;for(const l of[-14,0,14])v+=T.sicht(Math.cos(a)*l,-Math.sin(a)*l,z0,a,ne,d,.17)>0;if(v<2)break}N.push(ne)}
  const um=(A,r)=>A.map((_,i)=>{let m=0;for(let j=-r;j<=r;j++)m=Math.max(m,A[(i+j+36)%36]);return m}),M=um(N,1),G=M.map((_,i)=>[-2,-1,0,1,2].reduce((s,j)=>s+M[(i+j+36)%36],0)/5),ne=a=>{const w=((a/6.283185%1)+1)%1*36,i=w|0,f=w-i;return G[i%36]*(1-f)+G[(i+1)%36]*f};
  /* Wo man nur steil hinunterschauen könnte (Hang, Hochhaus), pendelt die Kamera im guten Bereich, sonst dreht sie ganz herum. */
@@ -559,11 +690,11 @@ class Leben3{
 
  /* sieht die Kamera diese Stelle gerade? rand = so viele Meter dazu */
  sichtbar(x,y,rand=14,weit=1150){const k=this.kam;if(!k)return Math.hypot(x-this.mx,y-this.my)<430;const dx=x-k.x,dy=y-k.y,f=dx*k.s+dy*k.c;return f>-8&&f<weit&&Math.abs(dx*k.c-dy*k.s)<f*k.tan+rand}
- ziel(){const L=this.licht||{},g=this.w.dicht>.2?58:this.w.dicht>.10?42:26;return Math.round(Math.min(g,2+this.laenge/130)*(1-.45*(L.nacht||0)))}
+ ziel(){const L=this.licht||{},g=this.w.dicht>.2?58:this.w.dicht>.10?42:26;return Math.round(Math.min(g,2+this.laenge/130)*(1-.45*(L.nacht||0))*(this.w.leicht?.5:1))}
  fuelle(erst){const n=this.ziel();let z=0,w=0;for(const v of this.A)if(!v.dienst&&!v.parkt)z++;
   while(z<n&&w++<(erst?600:16)){const t=this.art(),g=wagen(t).g,T=this.topf[g];if(!T.S)continue;const a=this.R()*T.S;let i=0,j=T.C.length-1;while(i<j){const m=(i+j)>>1;T.C[m]<a?i=m+1:j=m}const s=T.L[i],l=this.geo(s,g),u=this.R()*Math.min(l.L-Math.min(14,l.L*.5),l.L-this.nahbei(s,0,g)-1),p=u<this.nahbei(s,1,g)?[1e4,1e4]:aufLinie(l,u),r=Math.hypot(p[0]-this.mx,p[1]-this.my);const im=s.e.tu&&Math.min((s.r>0?s.e.pa:s.e.pb)?u:99,(s.r>0?s.e.pb:s.e.pa)?s.L-u:99)>34;if(r>(erst?540:640)||!erst&&!im&&this.sichtbar(p[0],p[1],g?28:18))continue;if(this.A.some(v=>Math.hypot(v.x-p[0],v.y-p[1])<(g||v.W.g?26:15)))continue;const v=this.fz(t,s,u,{lack:this.lackVon(t)});v.v=V3[s.c]*.6;z++}
   /* Fußgänger: tauchen auch nur außerhalb des Bildes auf */
-  const m=this.w.dicht>.15?22:11;w=0;while(this.P.length<m&&this.geh.length&&w++<(erst?300:20)){const e=this.geh[Math.floor(this.R()*this.geh.length)],s=this.R()*e.L,r=this.R()<.5?1:-1,sd=this.R()<.5?1:-1,p={e,s,r,sd,v:1+this.R()*.6,lack:BUNT[Math.floor(this.R()*BUNT.length)],ph:this.R()*6},q=this.gehweg(p);if(!q||Math.hypot(q[0]-this.mx,q[1]-this.my)>280||!erst&&this.sichtbar(q[0],q[1],8))continue;p.x=q[0];p.y=q[1];p.w=q[2];this.P.push(p)}}
+  const m=(this.w.dicht>.15?22:11)*(this.w.leicht?.4:1);w=0;while(this.P.length<m&&this.geh.length&&w++<(erst?300:20)){const e=this.geh[Math.floor(this.R()*this.geh.length)],s=this.R()*e.L,r=this.R()<.5?1:-1,sd=this.R()<.5?1:-1,p={e,s,r,sd,v:1+this.R()*.6,lack:BUNT[Math.floor(this.R()*BUNT.length)],ph:this.R()*6},q=this.gehweg(p);if(!q||Math.hypot(q[0]-this.mx,q[1]-this.my)>280||!erst&&this.sichtbar(q[0],q[1],8))continue;p.x=q[0];p.y=q[1];p.w=q[2];this.P.push(p)}}
  /* Gehweg neben der Straße, nie im Haus: notfalls näher an der Fahrbahn */
  gehweg(p){for(let o=p.e.w/2+1.1;o>.3;o-=.4){const q=this.auf(p.e,p.s,p.r,p.sd*o);if(this.w.hausab(q[0],q[1])>.45)return q}return null}
 
@@ -644,7 +775,7 @@ class Leben3{
   for(const a of this.amp){n.s(a.x,a.y,a.z-.4,a.z+3.5,.08,.07,5,[70,74,82]);const k=new Netz(72);k.k(-.14,.14,-.17,.17,2.65,3.65,[34,38,44]);k.k(-.17,-.13,-.23,.23,2.6,3.7,[60,64,72]);setze3(n,k,a.x,a.y,a.z,a.w,1.15,LK)}
   const T=["klein","kombi","limo","suv","kombi","klein","van","pickup"],M={},da=[],neu=(x,y,w)=>{let t=T[Math.floor(R()*(W.dicht<.1?8:7))];const m=M[t]||(M[t]=modell(t)),q=wagen(t),z0=H(x-Math.cos(w)*1.5,y-Math.sin(w)*1.5),z1=H(x+Math.cos(w)*1.5,y+Math.sin(w)*1.5);setze3(n,m,x,y,(z0+z1)/2+.03,w,q.s,this.lackVon(t),(z1-z0)/3);da.push([x,y])};this.geparkt=da;
   /* am Straßenrand */
-  const max=W.dicht>.1?90:55,p=W.dicht>.2?.40:W.dicht>.1?.30:.10,E=this.e.filter(e=>!e.tu&&e.c===3&&e.L>26&&Math.min(this.n[e.a].r,this.n[e.b].r)<270).sort((a,b)=>Math.min(this.n[a.a].r,this.n[a.b].r)-Math.min(this.n[b.a].r,this.n[b.b].r));
+  const max=W.leicht?14:W.dicht>.1?90:55,p=W.dicht>.2?.40:W.dicht>.1?.30:.10,E=this.e.filter(e=>!e.tu&&e.c===3&&e.L>26&&Math.min(this.n[e.a].r,this.n[e.b].r)<270).sort((a,b)=>Math.min(this.n[a.a].r,this.n[a.b].r)-Math.min(this.n[b.a].r,this.n[b.b].r));
   for(const e of E){if(da.length>max*.6)break;if(e.sp[0]&&e.sp[0].eng||e.sp[1]&&e.sp[1].eng)continue;for(const r of[1,-1])for(let s=11;s<e.L-11;s+=6.8){if(R()>p)continue;const o=(e.ow?1.2:Math.max(1.38,e.w*.25)+1.15)+1.45,q=this.auf(e,s,r,Math.max(o,e.w/2+1.1)*this.links);if(frei(q[0],q[1],q[2],2.9,1.05)&&W.beimHaus(q[0],q[1]))neu(q[0],q[1],q[2])}}
   /* neben den Häusern */
   for(const f of W.fuss){if(da.length>max)break;if(Math.hypot(f.a,f.b)>300||f.P.length!==4||R()>.34)continue;const i=Math.floor(R()*4),A=f.P[i],B=f.P[(i+1)%4],l=Math.hypot(B[0]-A[0],B[1]-A[1]);if(l<5)continue;const w=Math.atan2(B[1]-A[1],B[0]-A[0]);for(const s of[1,-1]){const t=.3+R()*.4,x=A[0]+(B[0]-A[0])*t+Math.sin(w)*1.75*s,y=A[1]+(B[1]-A[1])*t-Math.cos(w)*1.75*s,k=W.klasse(x,y);if(k===10||k===40||k===20||!frei(x,y,w,2.7,1.05)||da.some(d=>Math.hypot(d[0]-x,d[1]-y)<6)||!this.geh.some(e=>{const m=e.P[e.P.length>>1];return Math.hypot(m[0]-x,m[1]-y)<40}))continue;neu(x,y,w+(R()<.5?3.141593:0));break}}
@@ -775,6 +906,8 @@ Leben3.prototype.bilder=function(L,k){const M=[],B=[],U=[],H=this.w.H,n=L.nacht|
   else if((T*.9+f.nr*.4)%1<.10)leucht(f.x,f.y,f.z+3*s,(f.t==="airliner"?16:3)*(1+n),[1,1,1],.9);if(f.t==="ballon"&&((T*.23)%1<.22||f.sm<1.45))leucht(f.x,f.y,f.z+2.6*s,3+6*n,[1,.62,.2],.55+.4*n);if(f.spurN){const c=Math.cos(f.w),q=Math.sin(f.w),N=f.t==="jet"?16:30,d=f.t==="jet"?9:62;for(let i=1;i<N;i++){const a=(1-i/N)*(f.t==="jet"?.34:.55);U.push(f.x-c*(i*d+6*s),f.y-q*(i*d+6*s),f.z+1.7*s,(f.t==="jet"?1.6:15)*(1+i*.10),0,0,0,1,.96*(1-n*.6),.97*(1-n*.6),1*(1-n*.45),a*(1-n*.5))}}}
  for(const p of this.T){const f=p.t/p.d,g=p.g+(p.g2-p.g)*Math.sqrt(f),a=p.a*Math.min(1,p.t*8)*(1-f)*(1-f*.4),q=p.k?1-.62*n:1;U.push(p.x,p.y,p.z,g,0,0,0,p.k?1:0,p.c[0]*q,p.c[1]*q,p.c[2]*Math.min(1,q+.06),a)}
  if(n>.15&&this.strom>.5){for(const l of this.w.lampen)if(l[5])leucht(l[5][0],l[5][1],l[5][2],1.5,[1,.80,.50],.62*n)}if((T%2.2)<1.1)for(const r of this.w.rot)leucht(r[0],r[1],r[2],4,[1,.12,.08],.35+.5*n);
+ /* leichte Fassung: höchstens 20 Teile, die nächsten zur Bildmitte */
+ if(this.w.leicht&&M.length>20){const d=q=>Math.hypot(q[1][12]-this.mx,q[1][13]-this.my);M.sort((a,b)=>d(a)-d(b)).length=20}
  return{modelle:M,boden:B,luft:U}};
 /* ---------- Steuerung ---------- */
 const GRAD = Math.PI / 180, ruhe = matchMedia("(prefers-reduced-motion: reduce)"), pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -827,7 +960,9 @@ const rechne = (la, lo) => new Promise((ja, nein) => {
 });
 
 /* ---------- Zustand ---------- */
-let O = null, art = "kopf", U = null, HI = null, fest = false, nr = 0, soll = null, qual = 1, spar = 0, lahm = 0, qs = 0, qn = 0, verl = 0, rg = 1, sichtbar = true, nacht = 0, letzte = null, wd = null;
+let O = null, art = "kopf", U = null, HI = null, fest = false, nr = 0, soll = null, qual = 1, spar = 0, lahm = 0, qs = 0, qn = 0, verl = 0, rg = 1, sichtbar = true, nacht = 0, letzte = null, wd = null, zeitv = null, weitb = false;
+/* Stufe: 0 voll, 1 leicht (weniger Dreiecke, kein Schattenwurf, höchstens 20 Bilder je Sekunde), 2 ruhig (Standbilder, die weich ineinander übergehen) */
+let stufe = 0;
 /* Größe: BB × BH Einheiten, MS Pixel je Einheit, CX/CY: hier liegt der Ort im Bild, BF Brennweite, BU Unterkante des Himmels */
 let BB = 390, BH = 520, MS = 1, CX = 195, CY = 370, BF = 620, BU = 200;
 const buehne = document.createElement("div"), cHim = document.createElement("canvas"), cVor = document.createElement("canvas"); buehne.className = "umgb"; cHim.className = "umgh"; cVor.className = "umgv0"; buehne.append(cHim, cVor);
@@ -863,9 +998,9 @@ const mass = () => {
   const s = Math.min(w / 390, h / 480), dp = window.devicePixelRatio || 1; MS = s; BB = w / s; BH = h / s; BF = Math.max(620, Math.min(BB, BH * 2.1) * 0.84); CX = BB / 2; CY = BH * 0.56;
   if (art === "kopf") { const f = O.fen.getBoundingClientRect(), b = buehne.getBoundingClientRect(); if (f.height > 20) { CY = Math.max(BH * 0.42, Math.min(BH * 0.86, (f.top - b.top + f.height * 0.56) / s)); if (w > 760) CX = Math.min(BB * 0.68, BB / 2 + 170); O.box.style.setProperty("--uf", Math.round(f.top - b.top) + "px"); } }
   else if (art === "wand") { const r = O.wfrei ? O.wfrei() : null; if (r) { CX = (r[0] + r[2]) / 2 / s; CY = Math.max(BH * 0.4, Math.min(BH * 0.7, (r[1] + (r[3] - r[1]) * 0.52) / s)); } else { CX = BB * 0.62; CY = BH * 0.5; } }
-  const d = Math.min(2, dp) * qual, set = (c, q) => { const x = Math.max(2, Math.round(w * q)), y = Math.max(2, Math.round(h * q)); if (c.width !== x || c.height !== y) { c.width = x; c.height = y; } };
-  if (U) set(U.cv, d); set(cVor, Math.min(1.5, d)); cVor.d = cVor.width / BB; rg = 0;
-  const n0 = U ? U.bl.n0 : 0.335, bu = Math.round(Math.max(90, Math.min(BH, CY - Math.tan(n0) * BF + 46))); if (!HI || HI.m !== [Math.round(BB), Math.round(BH), bu, s.toFixed(3)].join()) { if (HI) HI.frei(); BU = bu; HI = new Himmel(cHim, BB, BH, BU, s * Math.min(1.5, dp)); HI.m = [Math.round(BB), Math.round(BH), bu, s.toFixed(3)].join(); cHim.style.height = Math.min(BH, BU + 4) * s + "px"; K.ht = -1e9; }
+  const d = Math.min(2, dp) * (stufe === 2 ? (still2() ? 0.85 : 0.5) : qual), set = (c, q) => { const x = Math.max(2, Math.round(w * q)), y = Math.max(2, Math.round(h * q)); if (c.width !== x || c.height !== y) { c.width = x; c.height = y; } };
+  if (U) set(U.cv, d); set(cVor, stufe ? Math.min(0.75, d) : Math.min(1.5, d)); cVor.d = cVor.width / BB; rg = 0; stehNeu(0);
+  const n0 = weitb && art === "kopf" ? 0.15 : U ? U.bl.n0 : 0.335, bu = Math.round(Math.max(90, Math.min(BH, CY - Math.tan(n0) * BF + 46))); if (!HI || HI.m !== [Math.round(BB), Math.round(BH), bu, s.toFixed(3), stufe === 1].join()) { if (HI) HI.frei(); BU = bu; HI = new Himmel(cHim, BB, BH, BU, s * Math.min(stufe === 1 ? 1 : 1.5, dp), stufe === 1); HI.m = [Math.round(BB), Math.round(BH), bu, s.toFixed(3), stufe === 1].join(); cHim.style.height = Math.min(BH, BU + 4) * s + "px"; K.ht = -1e9; }
 };
 
 /* ---------- Licht ---------- */
@@ -875,13 +1010,13 @@ const licht = (z, S, tt, s) => {
   const dst = z.neb ? mix(mix(P[3], P[5], 0.35), P[4], 0.25) : mix(mix(P2[3], P2[5], Math.max(wo, tr) * 0.8), P2[2], 0.12), f = (v) => v.map((x) => x / 255), na = { niesel: 0.4, regen: 0.85, stark: 1, gewitter: 1 }[z.art] || 0, L = U.l;
   const lg = 1 - Math.exp(-s * 1.2); K.sn = (K.sn ?? z.sn) + (z.sn - (K.sn ?? z.sn)) * lg; K.na = (K.na ?? na) + (na - (K.na ?? na)) * lg; const hz = U.hz[Math.round(S.az) % 360] || 0, zu = (z.wd + 180) * GRAD, wv = 2 + z.wi * 0.22; K.zx = (K.zx || 0) + Math.sin(zu) * wv * s; K.zy = (K.zy || 0) + Math.cos(zu) * wv * s;
   return { sonne: strahl(S.az, Math.max(0.6, al)), sonL: strahl(S.az, Math.max(34, al)), p3: f(P2[3]), p10: f(P2[10]), licht: f(grau(mix([255, 255, 255], P[7], 0.85), 0.78 * tr)), dst: f(dst), himmel: f(mix(P2[2], P2[5], Math.max(wo, tr) * 0.6)), warm: [1, 0.72, 0.40], V: art !== "kopf" ? Math.exp(z.si) : Math.min(4200, Math.exp(z.si)),
-    tag: 1 - nc, nacht: nc, schnee: K.sn, nass: K.na, t: K.t % 1000, an: L.strom * (tt >= 23 || tt < 5.3 ? (U.bl.hoch > 24 ? 0.66 : 0.36) : tt < 7 ? 0.8 : 1), la: L.strom, schatten: spar ? 0 : klar * sst(-0.4, 4, al - hz * 0.8), wolk: z.de > 0.2 && z.de < 0.85 && !z.neb ? z.de : 0, nebT: z.neb ? Math.max(60, z.to - U.D.h) : 0, neb: z.neb, dunkel: dk, blitz: Math.max(L.blitz || 0, HI.hell || 0),
+    tag: 1 - nc, nacht: nc, schnee: K.sn, nass: K.na, t: K.t % 1000, an: L.strom * (tt >= 23 || tt < 5.3 ? (U.bl.hoch > 24 ? 0.66 : 0.36) : tt < 7 ? 0.8 : 1), la: L.strom, schatten: spar && !stufe ? 0 : klar * sst(-0.4, 4, al - hz * 0.8), wolk: z.de > 0.2 && z.de < 0.85 && !z.neb ? z.de : 0, nebT: z.neb ? Math.max(60, z.to - U.D.h) : 0, neb: z.neb, dunkel: dk, blitz: Math.max(L.blitz || 0, HI.hell || 0),
     sgr: z.sl - U.D.h, zug: [-K.zx, -K.zy], wind: z.wi, wolken: z.de, schneit: z.art === "schnee" ? 1 : 0, kalt: z.T < 12 ? 1 : 0, saum: art === "kopf" ? Math.min(120, BH * 0.2) * MS * (U.cv.height / Math.max(1, BH * MS)) : 0 };
 };
 
 /* ---------- Ein Bild ---------- */
 const bild = (t, dt) => {
-  const s = Math.min(0.12, dt / 1000), k = K, u = U, D = u.D, still = ruhe.matches && art === "kopf", jetzt = Date.now(); k.t += s;
+  const s = Math.min(0.12, dt / 1000), k = K, u = U, D = u.D, steht = still2(), still = steht || ruhe.matches && art === "kopf", jetzt = zeitv == null ? Date.now() : zeitv; k.t += s;
   if (!u.S || jetzt - u.St > 4000 || jetzt < u.St) { u.S = gestirn(jetzt, D.la, D.lo); u.St = jetzt; } const S = u.S, z = gleite(soll || lage({ k: S.al > 0 ? "sun" : "moon" }, D), rg ? dt : 1e9); rg = 1;
   z.al = S.al; const tt = (((jetzt / 36e5 + z.off / 3600) % 24) + 24) % 24;
   /* langsam weiterdrehen; wo Häuser oder ein Hang im Weg stehen, im freien Bereich hin und her */
@@ -890,45 +1025,78 @@ const bild = (t, dt) => {
   const az0 = k.az; k.dr += (zi - k.dr) * Math.min(1, s * 1.4); k.az += (k.dr + k.sw) * s; k.sw *= Math.exp(-s * 3.2);
   /* von selbst zusehen, wenn etwas passiert */
   if (!k.folge && art !== "gross" && k.ruhe <= 0 || !k.folge && k.ruhe <= -9) { const m = u.l.meld; if (m && m !== k.mg && u.l.t - m.t < 4 && AMBODEN.includes(m.e.art)) { k.mg = m; folge(m.e, 1); } } else if (k.ruhe <= 0) k.ruhe -= s;
-  let nz = u.bl.ne(k.az); if (k.folge) { const e = k.folge, b = AMBODEN.includes(e.art); if (e.aus && (k.fz = (k.fz || 0) + s) > 3 || k.fs && e.t > 42) loslassen(); else if (b && e.x != null) { k.tx = e.x; k.ty = e.y; if (!k.hand) { if (k.t - k.zt > (e.art === "unfall" || e.art === "feuer" || e.art === "h_rettung" ? 6 : 1.6)) { k.zt = k.t; k.zi = u.w.hin(e.x, e.y, u.bl.d * k.tz, k.az, 0.42); } const o = winkel(k.zi.az + Math.sin(k.t * 0.16) * 0.07 - k.az); k.az += o * (1 - Math.exp(-s * 1.1)); } nz = k.zi ? k.zi.ne : nz; } }
+  /* Weitblick: flach über den Ort bis zum Horizont, mit viel Himmel; bei Ereignissen geht die Kamera wie sonst hin */
+  const wb = weitb && art === "kopf" && !k.folge, wo = k.wb || 0; if (weitb && !u.bw) u.bw = u.w.blick(0.15, 1.45); k.wb = wo + ((wb ? 1 : 0) - wo) * (1 - Math.exp(-s * 2.2)); if (Math.abs(k.wb - (wb ? 1 : 0)) < 0.002) k.wb = wb ? 1 : 0;
+  let nz = k.wb && u.bw ? lin(u.bl.ne(k.az), u.bw.ne(k.az), k.wb) : u.bl.ne(k.az); if (k.folge) { const e = k.folge, b = AMBODEN.includes(e.art); if (e.aus && (k.fz = (k.fz || 0) + s) > 3 || k.fs && e.t > 42) loslassen(); else if (b && e.x != null) { k.tx = e.x; k.ty = e.y; if (!k.hand) { if (k.t - k.zt > (e.art === "unfall" || e.art === "feuer" || e.art === "h_rettung" ? 6 : 1.6)) { k.zt = k.t; k.zi = u.w.hin(e.x, e.y, u.bl.d * k.tz, k.az, 0.42); } const o = winkel(k.zi.az + Math.sin(k.t * 0.16) * 0.07 - k.az); k.az += o * (1 - Math.exp(-s * 1.1)); } nz = k.zi ? k.zi.ne : nz; } }
   const g = 1 - Math.exp(-s * 1.7); k.x += (k.tx - k.x) * g; k.y += (k.ty - k.y) * g; k.zo += (k.tz - k.zo) * g; k.ne3 = k.ne3 == null ? nz : k.ne3 + (nz - k.ne3) * (1 - Math.exp(-s * 1.3));
-  const cam = { az: k.az, ne: Math.max(0.13, Math.min(1.35, k.ne3 + k.nx + Math.sin(k.t * 0.09) * 0.012)), d: u.bl.d * k.zo, x: k.x, y: k.y, z: u.w.H(k.x, k.y) + 3 + u.bl.zh * Math.min(1, k.zo * 1.4 - 0.4), F: BF, cx: CX, cy: CY, W: BB, H: BH }, L = licht(z, S, tt, s);
+  const cam = { az: k.az, ne: Math.max(0.13, Math.min(1.35, k.ne3 + k.nx + Math.sin(k.t * 0.09) * 0.012)), d: (k.wb && u.bw ? lin(u.bl.d, u.bw.d, k.wb) : u.bl.d) * k.zo, x: k.x, y: k.y, z: u.w.H(k.x, k.y) + 3 + u.bl.zh * Math.min(1, k.zo * 1.4 - 0.4), F: BF, cx: CX, cy: CY, W: BB, H: BH }, L = licht(z, S, tt, s);
   k.zw = (k.zw || 0) + ((k.folge && AMBODEN.includes(k.folge.art) && !k.hand ? 1 : 0) - (k.zw || 0)) * (1 - Math.exp(-s * 1.6)); L.ziel = [k.x, k.y, u.w.H(k.x, k.y) + 1.5, k.zw]; u.b.kamera(cam, BB, BH);
   z.s3 = u.b.richtung(strahl(S.az, S.al)); z.still = still; z.saum = art === "kopf" ? Math.min(120, BH * 0.2) : 0;
   if (S.mal > (u.hz[Math.round(S.maz) % 360] || 0) - 1) { const m = strahl(S.maz, S.mal), so = strahl(S.az, S.al), q = m[0] * so[0] + m[1] * so[1] + m[2] * so[2], e = so.map((v, i) => v - m[i] * q), r = u.b.re, o = u.b.ho; z.m3 = u.b.richtung(m); z.mf = S.mf; z.mw = Math.atan2(-(e[0] * o[0] + e[1] * o[1] + e[2] * o[2]), e[0] * r[0] + e[1] * r[1] + e[2] * r[2]); } else z.m3 = null;
   /* Wind quer zum Bild: treibt Wolken und Tropfen nach links oder rechts */
   const quer = Math.sin((z.wd + 180) * GRAD - k.az); k.wq = (k.wq ?? quer) + (quer - (k.wq ?? quer)) * (1 - Math.exp(-s * 1.5)); z.wq = k.wq; k.zu -= s * (0.35 + z.wi * 0.085) * (Math.sign(k.wq) * (0.25 + 0.75 * Math.abs(k.wq))) - winkel(k.az - az0) * 380; z.zugx = k.zu; u.l.windw = Math.atan2(Math.cos((z.wd + 180) * GRAD), Math.sin((z.wd + 180) * GRAD));
-  if (t - k.ht > 62 || HI.hell > 0.02 || k.ruhe > 0 || t < k.ht) { k.ht = t; HI.zeichne(t, z); }
-  if (!still) for (let q = s; q > 0; q -= 0.045) u.l.schritt(Math.min(0.045, q), L, cam); u.b.zeichne(cam, L, u.l.bilder(L, cam));
-  if (z.art && !still) { HI.niederschlag(cVor, cVor.d, t, z); u.reg = 1; } else if (u.reg) { u.reg = 0; const c = cVor.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cVor.width, cVor.height); }
+  if (t - k.ht > (stufe ? 420 : 62) || steht || HI.hell > 0.02 || k.ruhe > 0 || t < k.ht) { k.ht = t; HI.zeichne(t, z); }
+  if (!still) for (let q = s, w = stufe ? 0.065 : 0.045; q > 0; q -= w) u.l.schritt(Math.min(w, q), L, cam); k.L = L; k.cam = cam; u.b.zeichne(cam, L, u.l.bilder(L, cam));
+  if (z.art && (!still || steht)) { HI.niederschlag(cVor, cVor.d, t, z); u.reg = 1; } else if (u.reg) { u.reg = 0; const c = cVor.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cVor.width, cVor.height); }
 };
 
 /* ---------- Taktgeber ---------- */
-let raf = 0, vor = 0, zeitg = 0; const laeuft = () => !!U && !!O && !document.hidden && nacht !== 1 && (art !== "kopf" || sichtbar) && !U.b.g.isContextLost();
-const takt = () => (ruhe.matches && art === "kopf" ? 0.05 : nacht === 2 ? 8 : K.ruhe > 0 || art === "gross" ? 60 : spar ? 20 : 30);
+let raf = 0, vor = 0, zeitg = 0; const laeuft = () => !!U && !!O && !umbau && !document.hidden && nacht !== 1 && (art !== "kopf" || sichtbar) && !U.b.g.isContextLost();
+const takt = () => (ruhe.matches && art === "kopf" ? 0.05 : nacht === 2 ? 8 : K.ruhe > 0 || art === "gross" ? (stufe ? 30 : 60) : spar || stufe ? 20 : 30);
+
+/* ---------- Ruhiges Bild (Stufe 2) für Geräte, denen auch die leichte Fassung zu viel ist ----------
+   Alle paar Sekunden entsteht ein neues Standbild aus etwas anderer Richtung und wird weich über das alte geblendet; dazwischen fahren nur
+   die Autos unsichtbar weiter, und Regen oder Schnee fällt. Beim Drehen mit dem Finger und im großen Bild wird wie sonst gezeichnet. */
+const cSt = [0, 1].map(() => { const c = document.createElement("canvas"); c.className = "umgs"; return c; }); let stehT = 0, stehB = 0, stehA = 0, stehD = 0, stehG = 0, stehL = 0, tropf = 0, rollT = 0;
+const still2 = () => stufe === 2 && art !== "gross" && !(K.ruhe > 0);
+/* bald ein neues Standbild: ms = Dauer der Überblendung (0: gleich) */
+const stehNeu = (ms) => { if (stufe === 2) { stehT = 0; stehD = ms; } };
+const stehbild = (t) => {
+  const jetzt = performance.now(), k = K, ab = art === "wand" ? 9000 : 12000, an = still2(); if (buehne.classList.contains("umgst") !== an) { buehne.classList.toggle("umgst", an); stehT = 0; stehD = 0; if (an) mass(); }
+  if (!an) return false;
+  /* höchstens alle 0,7 Sekunden (Zeitraffer), und nicht mitten im Weiterscrollen */
+  const alt = !stehT, warte = alt ? 700 : ab * (nacht === 2 ? 4 : 1); if (jetzt - stehL > warte && (alt || jetzt - rollT > 1200) || !stehL) {
+    const erst = !stehL, dauer = erst || !cSt[stehB].width ? 0 : alt ? stehD : 2600; if (!alt && !erst) { const z = U.bl.zone; if (z && Math.abs(winkel(k.az + 0.11 * k.ri - z[0] - z[1] / 2)) > z[1] / 2 - 0.06) k.ri = -k.ri; k.az += 0.11 * k.ri; }
+    stehT = stehL = jetzt; k.folge = null; k.x = k.tx = k.y = k.ty = 0; k.zo = k.tz = 1; k.nx = k.sw = k.dr = 0; k.ne3 = null; k.zw = 0; rg = 0; k.wb = weitb && art === "kopf" ? 1 : 0;
+    bild(t, 40); const c = cSt[stehB ^= 1], a = cSt[stehB ^ 1], g = c.getContext("2d"), w = U.cv.width, h = U.cv.height; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } g.clearRect(0, 0, w, h); g.drawImage(cHim, 0, 0, w, Math.min(BH, BU + 4) * h / BH); g.drawImage(U.cv, 0, 0);
+    c.style.transition = "none"; c.style.opacity = dauer ? 0 : 1; c.style.zIndex = 1; a.style.zIndex = 0; if (dauer) { void c.offsetWidth; c.style.transition = "opacity " + dauer + "ms ease-in-out"; c.style.opacity = 1; } clearTimeout(stehA); stehA = setTimeout(() => { a.style.opacity = 0; }, dauer + 80);
+    /* dauert selbst ein Standbild ewig, bleibt der gezeichnete Himmel */
+    requestAnimationFrame(() => { const d = performance.now() - jetzt; bz += (Math.min(d, 4000) - bz) * 0.3; bn++; if (!fest && d > 3500 && ++stehG > 2) aufgeben("langsam"); });
+    return true;
+  }
+  /* dazwischen: Verkehr weiterrechnen und Niederschlag, der höchstens ein Fünftel der Zeit kosten darf */
+  if (k.L) { const a = performance.now(); if (t - (k.st || 0) > 90) { k.st = t; U.l.schritt(0.065, k.L, k.cam); } const z = wd; if (z && z.art && tropf < 18) { K.t += 0.05; HI.niederschlag(cVor, cVor.d, t, z); } tropf += (performance.now() - a - tropf) * 0.1; }
+  return true;
+};
+addEventListener("scroll", () => { rollT = performance.now(); }, { passive: true });
 const lauf = (t) => {
   raf = 0; if (!laeuft()) return; const f = takt(); if (f < 1) { bild(t, 33); clearTimeout(zeitg); zeitg = setTimeout(weiter, 20000); return; }
-  raf = requestAnimationFrame(lauf); if (vor && t - vor < 1000 / f - 4) return; const dt = vor ? t - vor : 33; vor = t; try { bild(t, Math.min(100, dt)); } catch (e) { console.error(e); if (++fehler > 3) return aufgeben("Fehler: " + (e && e.message)); }
-  /* zu langsam (unter etwa 22 Bildern je Sekunde)? Erst gröber zeichnen, dann ohne Schatten und seltener, und wenn das nicht reicht, zurück zum alten Himmel. Läuft es wieder gut, einmal versuchsweise feiner.
+  raf = requestAnimationFrame(lauf); if (vor && t - vor < 1000 / (still2() ? 12 : f) - 4) return; const dt = vor ? t - vor : 33; vor = t; try { if (stufe === 2 && stehbild(t)) return; bild(t, Math.min(100, dt)); } catch (e) { console.error(e); if (++fehler > 3) return aufgeben("Fehler: " + (e && e.message)); }
+  /* zu langsam (unter etwa 22 Bildern je Sekunde)? Erst gröber zeichnen, dann ohne Schatten und seltener, und wenn das nicht reicht, eine Fassung leichter (leichter). Läuft es wieder gut, einmal versuchsweise feiner.
      Die ersten Sekunden (die App lädt noch) und einzelne Aussetzer zählen nicht */
-  bz += (Math.min(dt, 400) - bz) * 0.03; bn++; if (fest || K.t < 6 || dt > 400) return; qs += dt; qn++; if (qn < 45 && (qs < 2500 || qn < 8)) return; const m = qs / qn; qs = qn = 0;
-  if (m > Math.max(46, 1400 / f)) { gut = 0; if (hoch) hoch = 2; if (qual > 0.5) { qual = Math.max(0.5, qual * Math.max(0.65, Math.min(0.84, Math.sqrt(36 / m)))); mass(); } else if (!spar) spar = 1; else if (m > 95 && ++lahm > 3) aufgeben("langsam"); }
-  else { lahm = 0; if (++gut > 16 && (qual < 1 || spar) && hoch < 2) { gut = 0; hoch = 1; if (spar) spar = 0; else { qual = Math.min(1, qual / 0.8); mass(); } } }
+  bz += (Math.min(dt, 400) - bz) * 0.03; bn++; if (fest || t - lz < 4500) return; if (dt > 400) { if (stufe < 2 && ++hak > 5) leichter(); return; } hak = 0; qs += dt; qn++; if (qn < 45 && (qs < 2500 || qn < 8)) return; const m = qs / qn; qs = qn = 0; if (stufe === 2) return;
+  /* deutlich zu langsam (unter 14 Bildern): gleich auf die leichte Fassung; ist die leichte Fassung am unteren Ende immer noch unter 10 Bildern: Standbilder */
+  if (m > 72 && !stufe && ++sehr > 1) return leichter();
+  if (m > Math.max(stufe ? 66 : 46, 1400 / f)) { gut = 0; if (hoch) hoch = 2; if (qual > (stufe ? 0.42 : 0.5)) { qual = Math.max(stufe ? 0.42 : 0.5, qual * Math.max(0.65, Math.min(0.84, Math.sqrt(36 / m)))); mass(); bild(t, 1); } else if (stufe) { if (m > 100 && ++lahm > 1) leichter(); } else if (!spar) spar = 1; else if (m > 60 && ++lahm > 1) leichter(); }
+  else { lahm = 0; if (++gut > 16 && (qual < 1 || spar) && hoch < 2) { gut = 0; hoch = 1; if (spar) spar = 0; else { qual = Math.min(1, qual / 0.8); mass(); bild(t, 1); } } }
 };
-let fehler = 0, gut = 0, hoch = 0, bz = 33, bn = 0, bau = 0, neuT = 0; const weiter = () => { if (!raf && laeuft()) { vor = 0; raf = requestAnimationFrame(lauf); } };
+/* eine Stufe leichter; die App merkt sie sich (O.stufeNeu), damit das Gerät beim nächsten Öffnen gleich richtig anfängt.
+   Leicht: die Welt wird neu gebaut, bis dahin bleibt das letzte Bild stehen. Ruhig: dieselbe leichte Welt, nur anders gezeigt */
+const leichter = () => { stufe++; lahm = sehr = gut = hoch = 0; spar = hak = 0; lz = performance.now(); if (O && O.stufeNeu) O.stufeNeu(stufe); if (stufe === 1) { qual = 0.7; const u = U; umbau = true; cancelAnimationFrame(raf); raf = 0; auf(u.txt, ++nr).then(() => { umbau = false; }, (e) => { umbau = false; meldung(e); }); } else { stehL = 0; mass(); } };
+let umbau = false, sehr = 0, hak = 0, lz = 0, fehler = 0, gut = 0, hoch = 0, bz = 33, bn = 0, bau = 0, neuT = 0; const weiter = () => { if (!raf && laeuft()) { vor = 0; raf = requestAnimationFrame(lauf); } };
 const aufgeben = (grund) => { const o = O; ab(); if (o && o.aus) o.aus(grund); };
 
 /* ---------- Aufbauen ---------- */
 const ABBRUCH = "anderer Ort", inRuhe = async (G, n) => { for (;;) { const t = performance.now(); let r; do r = G.next(); while (!r.done && r.value !== "warte" && performance.now() - t < 7); if (n !== nr) throw new Error(ABBRUCH); if (r.done) return; await (r.value === "warte" ? pause(16) : luft()); if (n !== nr) throw new Error(ABBRUCH); } };
 const wegmit = (u) => { if (!u) return; if (u.cv.parentNode) u.cv.remove(); u.weg = 1; if (u.b) u.b.frei(); u.cv.width = u.cv.height = 1; };
 const baue = async (txt, n) => {
-  const D = await ladeWelt(JSON.parse(txt)); if (n !== nr) throw new Error(ABBRUCH); await luft(); const kl = klimaVon(D, monat()), w = new Welt3(D, kl); await inRuhe(w.bauen(), n); const bl = w.blick(); await luft(); if (n !== nr) throw new Error(ABBRUCH);
+  const D = await ladeWelt(JSON.parse(txt)); if (n !== nr) throw new Error(ABBRUCH); await luft(); const kl = klimaVon(D, monat()), w = new Welt3(D, kl, stufe > 0); await inRuhe(w.bauen(), n); const bl = w.blick(); await luft(); if (n !== nr) throw new Error(ABBRUCH);
   const u = { D, w, bl, hz: horizont(D), cv: document.createElement("canvas"), txt }; u.cv.className = "umgw0"; u.cv.width = u.cv.height = 2;
   try { u.b = new Bild3(u.cv, w); u.b.g.getExtension("WEBGL_lose_context"); await inRuhe(u.b.bauen(), n); u.l = new Leben3(w, u.b); await inRuhe(u.l.bauen(), n); } catch (e) { wegmit(u); throw e; }
   return u;
 };
 const zeige = (u) => {
-  const alt = U; U = u; wegmit(alt); buehne.insertBefore(u.cv, cVor); soll = letzte ? lage(letzte, u.D) : null; wd = null; K.sn = K.na = undefined; fehler = 0;
+  const alt = U; umbau = false; U = u; wegmit(alt); stehL = 0; lz = performance.now(); hak = qs = qn = 0; buehne.insertBefore(u.cv, cVor); if (stufe && !cSt[0].parentNode) cSt.forEach((c) => buehne.insertBefore(c, cVor)); soll = letzte ? lage(letzte, u.D) : null; wd = null; K.sn = K.na = undefined; fehler = 0;
   Object.assign(K, { x: 0, y: 0, tx: 0, ty: 0, tz: 1, zo: 1, nx: 0, sw: 0, folge: null, mg: null, ne3: null, ri: 1, t: 0, zw: 0, zi: null, hand: 0 }); K.az = mitte((u.D.th || 0) * GRAD); u.l.pz = [22, 34]; u.l.naechst = 14 + Math.random() * 12;
   /* das Handy hat den Grafikspeicher geholt: neu aufbauen, sobald man wieder da ist */
   u.cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (u.weg) return; const neu = () => { if (u.weg || U !== u || !O) return; if (document.hidden) return document.addEventListener("visibilitychange", neu, { once: true }); if (++verl > 4) return aufgeben("Grafik"); auf(u.txt, ++nr).catch(meldung); }; setTimeout(neu, 400); });
@@ -989,25 +1157,35 @@ const gross = (an) => {
 };
 
 /* ---------- Anschluss an die App ---------- */
+let wetterK = "";
 let RO = null, IO = null, rt = 0; const nachmessen = () => { clearTimeout(rt); rt = setTimeout(() => { if (!O) return; mass(); if (U && laeuft()) { cancelAnimationFrame(raf); raf = 0; bild(performance.now(), 16); } weiter(); }, 90); };
 document.addEventListener("visibilitychange", weiter); document.addEventListener("keydown", (e) => { if (e.key === "Escape" && art === "gross") gross(false); }); ruhe.addEventListener && ruhe.addEventListener("change", weiter);
 /* geht es auf diesem Gerät überhaupt? */
-const kann = () => { try { if (!window.Worker || !window.indexedDB || typeof DecompressionStream === "undefined" || typeof ResizeObserver === "undefined") return false; new DecompressionStream("deflate-raw"); const c = document.createElement("canvas"), g = c.getContext("webgl2"); if (!g) return false; const e = g.getExtension("WEBGL_lose_context"), ok = g.getParameter(g.MAX_TEXTURE_SIZE) >= 2048; if (e) e.loseContext(); return ok; } catch (e) { return false; } };
+const kann = () => { try { if (!window.Worker || !window.indexedDB || typeof ResizeObserver === "undefined") return false; const c = document.createElement("canvas"), g = c.getContext("webgl2"); if (!g) return false; const e = g.getExtension("WEBGL_lose_context"), ok = g.getParameter(g.MAX_TEXTURE_SIZE) >= 2048; if (e) e.loseContext(); return ok; } catch (e) { return false; } };
 const ab = () => { if (!O) return; if (art === "gross") gross(false); nr++; wkAus("aus"); clearTimeout(wdh); cancelAnimationFrame(raf); raf = 0; if (U) { wegmit(U); U = null; } buehne.remove(); if (RO) RO.disconnect(); if (IO) IO.disconnect(); if (HI) { HI.frei(); HI = null; } const o = O; O = null; wo = null; lade = null; art = "kopf"; if (o.da) o.da(false); };
 return {
   v: 1, kann,
   /* o: box (Platz im Kopf), fen (freies Fenster darin), da(an), aus(grund), titel() -> [Ort, Zeile darunter], wfrei() -> freier Bereich der Wandanzeige [x0, y0, x1, y1] */
-  start(o) { if (O) return; O = o; art = "kopf"; o.box.prepend(buehne); if (!o.fen.umg) { o.fen.umg = 1; griff(o.fen); } RO = new ResizeObserver(nachmessen); RO.observe(buehne); RO.observe(o.fen); if (window.IntersectionObserver) { IO = new IntersectionObserver((e) => { sichtbar = e[e.length - 1].isIntersecting; weiter(); }, { rootMargin: "-40px 0px 0px 0px" }); IO.observe(o.box); } mass(); },
+  start(o) { if (O) return; O = o; art = "kopf"; stufe = Math.max(0, Math.min(2, o.stufe | 0)); qual = stufe ? 0.7 : 1; spar = lahm = sehr = stehG = stehL = 0; umbau = false; buehne.classList.remove("umgst"); o.box.prepend(buehne); const gr = o.griff || o.fen; if (!gr.umg) { gr.umg = 1; griff(gr); } RO = new ResizeObserver(nachmessen); RO.observe(buehne); RO.observe(o.fen); if (window.IntersectionObserver) { IO = new IntersectionObserver((e) => { sichtbar = e[e.length - 1].isIntersecting; weiter(); }, { rootMargin: "-40px 0px 0px 0px" }); IO.observe(o.box); } mass(); },
   ort, ab, gross,
-  wetter(d) { letzte = d; if (U) { soll = lage(d, U.D); if (ruhe.matches) { cancelAnimationFrame(raf); raf = 0; weiter(); } } if (art === "gross") kopfzeile(); },
+  wetter(d) { const k = JSON.stringify(d); letzte = d; if (U) { soll = lage(d, U.D); if (k !== wetterK) stehNeu(1800); wetterK = k; if (ruhe.matches) { cancelAnimationFrame(raf); raf = 0; weiter(); } } if (art === "gross") kopfzeile(); },
+  /* andere Uhrzeit zeigen (Stundenleiste, Zeitraffer): Zeitpunkt in ms, null: jetzt */
+  zeit(t) { zeitv = t == null ? null : +t; stehNeu(500); if (ruhe.matches) { cancelAnimationFrame(raf); raf = 0; } weiter(); },
+  /* Weitblick im Kopf der Startseite an oder aus */
+  weit(an) { weitb = !!an; K.ruhe = 0; K.az = U ? mitte(K.az) : K.az; mass(); if (ruhe.matches && U) { K.wb = weitb ? 1 : 0; K.ne3 = null; cancelAnimationFrame(raf); raf = 0; } if (laeuft()) bild(performance.now(), 1); weiter(); return weitb; },
+  /* das Bild, wie es gerade zu sehen ist, als eine Zeichenfläche (zum Teilen), dazu die Stelle des Orts darin */
+  foto() { if (!U || !HI) return null; bild(performance.now(), 16); const q = U.cv, c = document.createElement("canvas"), k = q.height / BH; c.width = q.width; c.height = q.height; const g = c.getContext("2d"); g.drawImage(cHim, 0, 0, c.width, Math.min(BH, BU + 4) * k); g.drawImage(q, 0, 0); g.drawImage(cVor, 0, 0, c.width, c.height); return { c, x: CX / BB * c.width, y: CY / BH * c.height }; },
+  /* Horizont rundum am Ort (Grad je Himmelsrichtung, 0 = Norden) oder null, solange kein Bild da ist */
+  get horizont() { return U ? U.hz : null; }, berg,
   /* Wandanzeige: el = Hintergrund der Wandanzeige oder null */
   wand(el) { if (!O) return; if (art === "gross") gross(false); if (el) { if (!el.umg) { el.umg = 1; griff(el); } setz("wand", el); if (U) U.l.pz = [35, 60]; } else if (art === "wand") { setz("kopf", O.box); if (U) U.l.pz = [22, 34]; } },
   /* 1: Nachtanzeige (steht still), 2: gedimmt (langsam), 0: normal */
   nacht(n) { nacht = +n || 0; weiter(); }, neumessen: nachmessen,
   get da() { return !!U; }, get art() { return art; },
   /* wie flüssig läuft es: ms je Bild im Mittel, Zahl der Bilder, Feinheit, sparsam, Aufbau in ms, Dreiecke in Tausend */
-  mess: () => ({ ms: Math.round(bz), n: bn, q: +qual.toFixed(2), sp: spar, bau, d: U ? Math.round(U.b.dreiecke / 1000) : 0, v: verl }),
+  get stufe() { return stufe; },
+  mess: () => ({ st: stufe, ms: Math.round(bz), n: bn, q: +qual.toFixed(2), sp: spar, bau, d: U ? Math.round((U.b.gez || U.b.dreiecke) / 1000) : 0, v: verl }),
   /* für Tests */
-  fest(n) { fest = !!n; }, pruef: () => ({ U, K, HI, BB, BH, MS, CX, CY, BF, BU, qual, spar, wd, soll, takt: takt(), lauf: !!raf }), bild: (t, dt) => bild(t, dt), lage, gestirn
+  fest(n) { fest = !!n; }, leichter: () => leichter(), pruef: () => ({ U, K, HI, BB, BH, MS, CX, CY, BF, BU, qual, spar, wd, soll, takt: takt(), lauf: !!raf }), bild: (t, dt) => bild(t, dt), lage, gestirn
 };
 })();
