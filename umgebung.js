@@ -90,8 +90,9 @@ function Himmel(cv, BB, BH, BU, dpr, leicht) {
   this.zeichne = function (t, z) {
     var al = z.al, P = pal(al), nacht = 1 - sst(-7, 3, al), neb = z.neb, cov = neb ? 0 : z.de, zug = z.zugx, tr = z.trueb, dk = z.dunkel, g, i, klar = (1 - tr) * (1 - z.ci * 0.55) * (1 - sst(0.55, 0.97, cov)) * (neb ? 0.15 : 1);
     if (z.art === "gewitter" && !z.still) { if (t > nextB) { blitz = neuBlitz(); blitz.t = t; nextB = t + 1500 + R() * 4600; } var b = blitz ? t - blitz.t : 9e9; hell = b < 60 ? 1 : b < 110 ? 0.25 : b < 190 ? 0.9 : b < 640 ? 0.9 * (1 - (b - 190) / 450) : 0; } else hell = 0;
-    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalAlpha = 1; var grau = Math.max(tr * 0.7, sst(0.7, 1, cov) * 0.55), O = mix(P[1], P[5], grau), M = mix(P[2], P[5], grau), U = mix(P[3], P[5], grau * 0.8), HO = BU - 34;
-    g = c.createLinearGradient(0, 0, 0, BU); g.addColorStop(0, css(O)); g.addColorStop(0.52, css(M)); g.addColorStop(1, css(U)); c.fillStyle = g; c.fillRect(0, 0, BB, BU + 4);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalAlpha = 1; var grau = Math.max(tr * 0.7, sst(0.7, 1, cov) * 0.55), O = mix(P[1], P[5], grau), M = mix(P[2], P[5], grau), U = mix(P[3], P[5], grau * 0.8), GU = z.hor == null ? BU : Math.max(70, Math.min(BU, z.hor + 6)), HO = Math.min(BU - 34, GU);
+    /* GU: wo der Horizont im Bild wirklich liegt; dort muss der Himmel dieselbe Farbe haben wie der Dunst über flachem Land */
+    g = c.createLinearGradient(0, 0, 0, GU); g.addColorStop(0, css(O)); g.addColorStop(0.52, css(M)); g.addColorStop(1, css(U)); c.fillStyle = g; c.fillRect(0, 0, BB, BU + 4);
     if (nacht > 0.05 && klar > 0.05) ST.forEach(function (s) { c.fillStyle = "rgba(255,255,255," + (nacht * klar * (0.52 + 0.4 * Math.sin(t / 900 + s[3])) * (1 - s[1] / (BU + 60))).toFixed(3) + ")"; c.beginPath(); c.arc(s[0], s[1], s[2], 0, 6.29); c.fill(); });
     /* Sonne und Mond stehen dort, wo sie in echt gerade sind (s3, m3: Stelle im Bild) */
     var sx = z.s3[0], sy = z.s3[1];
@@ -102,7 +103,9 @@ function Himmel(cv, BB, BH, BU, dpr, leicht) {
     /* Sternschnuppe */
     if (nacht > 0.6 && klar > 0.75 && !z.still) { var sn = (t % 19000) / 700; if (sn < 1) { var s0 = [BB * 0.38 + (Math.floor(t / 19000) * 71) % (BB * 0.42), 46 + (Math.floor(t / 19000) * 37) % 60]; g = c.createLinearGradient(s0[0] + 90 * sn, s0[1] + 34 * sn, s0[0] + 90 * sn - 46, s0[1] + 34 * sn - 17); g.addColorStop(0, "rgba(255,255,255," + 0.95 * Math.sin(sn * 3.14) + ")"); g.addColorStop(1, "rgba(255,255,255,0)"); c.strokeStyle = g; c.lineWidth = 1.6; c.beginPath(); c.moveTo(s0[0] + 90 * sn, s0[1] + 34 * sn); c.lineTo(s0[0] + 90 * sn - 46, s0[1] + 34 * sn - 17); c.stroke(); } }
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
-    if (cov > 0.03) { wolken(P, nacht, zug, sx > -900 ? sx / BB : 0.5, dk, cov); c.drawImage(off, 0, 0, BB, BU - 30); if (cov > 0.6) { c.fillStyle = css(mix(P[5], P[3], 0.35), sst(0.6, 1, cov) * 0.9); c.fillRect(0, BU - 31, BB, 35); } }
+    if (cov > 0.03) { wolken(P, nacht, zug, sx > -900 ? sx / BB : 0.5, dk, cov); c.drawImage(off, 0, 0, BB, BU - 30); if (cov > 0.6) { c.fillStyle = css(mix(P[5], P[3], 0.35), sst(0.6, 1, cov) * 0.9); c.fillRect(0, Math.min(BU - 31, GU), BB, BU + 4 - Math.min(BU - 31, GU)); } }
+    /* unter Wolken: zum Horizont hin in den Dunst über dem Land übergehen */
+    if (z.dst && cov > 0.2 && !neb) { var hd = sst(0.2, 0.7, cov); g = c.createLinearGradient(0, GU - 58, 0, GU); g.addColorStop(0, css(z.dst, 0)); g.addColorStop(1, css(z.dst, 0.96 * hd)); c.fillStyle = g; c.fillRect(0, GU - 58, BB, BU + 62 - GU); }
     if (neb) { c.fillStyle = css(mix(mix(P[3], P[5], 0.35), P[4], 0.25), 0.86); c.fillRect(0, 0, BB, BU + 4); }
     if (hell > 0.05 && blitz) { c.save(); c.lineCap = c.lineJoin = "round"; [[10, 0.15], [4, 0.42], [1.8, 1]].forEach(function (s) { c.strokeStyle = "rgba(228,234,255," + s[1] * hell + ")"; [blitz.P].concat(blitz.Z).forEach(function (q, k) { c.lineWidth = s[0] * (k ? 0.55 : 1); c.beginPath(); q.forEach(function (p, m) { m ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke(); }); }); c.restore(); c.fillStyle = "rgba(196,208,255," + 0.24 * hell + ")"; c.fillRect(0, 0, BB, BU + 4); }
     this.hell = hell;
@@ -334,7 +337,7 @@ if(saum>0.)aus*=smoothstep(0.,1.,gl_FragCoord.y/saum);}`;
 /* Lichtscheine, Rauch, Wasser: Quadrate zum Betrachter; Art 0 leuchtet, 1 Rauch, 2 dunkler Fleck am Boden, 3 Lichtkegel am Boden */
 const VSP=`#version 300 es
 precision highp float;layout(location=0)in vec2 e;layout(location=1)in vec4 a;layout(location=2)in vec4 b;layout(location=3)in vec4 f;uniform mat4 VP;uniform vec3 re,ho;out vec2 q;out vec4 F;flat out float ar;void main(){q=e;F=f;ar=b.w;vec3 p=a.xyz;if(b.w<1.5)p+=(re*e.x+ho*e.y)*a.w;else{float s=sin(b.x),o=cos(b.x);vec2 r=e*vec2(a.w,b.y);p.xy+=vec2(r.x*o-r.y*s,r.x*s+r.y*o);p.z+=b.z*e.x*a.w;}gl_Position=VP*vec4(p,1.);}`,FSP=`#version 300 es
-precision highp float;in vec2 q;in vec4 F;flat in float ar;uniform float saum;out vec4 aus;void main(){float r=length(q),a;if(ar<.5)a=exp(-r*r*5.)-.0067;else if(ar<1.5)a=smoothstep(1.,.25,r);else if(ar<2.5)a=smoothstep(1.,.45,max(abs(q.x),abs(q.y)))*.9;else{float x=q.x*.5+.5;a=smoothstep(0.,.12,x)*pow(1.-x,1.3)*smoothstep(1.,.2,abs(q.y)/(.25+.75*x))*1.2;}a=clamp(a*F.a,0.,1.);aus=vec4(F.rgb*a,ar<.5||ar>2.5?0.:a);}`;
+precision highp float;in vec2 q;in vec4 F;flat in float ar;uniform float saum;out vec4 aus;void main(){float r=length(q),a;if(ar<.5)a=exp(-r*r*5.)-.0067;else if(ar<1.5)a=smoothstep(1.,.25,r);else if(ar<2.5)a=smoothstep(1.,.45,max(abs(q.x),abs(q.y)))*.9;else{float x=q.x*.5+.5;a=smoothstep(0.,.12,x)*pow(1.-x,1.3)*smoothstep(1.,.2,abs(q.y)/(.25+.75*x))*1.2;}a=clamp(a*F.a,0.,1.);if(saum>0.)a*=smoothstep(0.,1.,gl_FragCoord.y/saum);aus=vec4(F.rgb*a,ar<.5||ar>2.5?0.:a);}`;
 const mal4=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o};
 /* Zufall je Zelle */
 const z3=(a,b,s=0)=>{let h=Math.imul(Math.round(a*10)|0,374761393)^Math.imul(Math.round(b*10)|0,668265263)^Math.imul(s+11,1442695041);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return(h>>>0)/4294967296};
@@ -785,7 +788,7 @@ class Leben3{
 }
 /* ---------- Ereignisse, Flieger und was gerade zu zeichnen ist ----------
    Nichts taucht im Bild auf: Unfälle passieren mit Autos, die schon unterwegs sind, Einsatzfahrzeuge und Flieger kommen von außerhalb. */
-const EREIGNISSE={unfall:"Unfall",verfolgung:"Verfolgungsjagd",feuer:"Feuer",h_rettung:"Rettungshubschrauber",h_kampf:"Kampfhubschrauber",jet:"Kampfjets",pflug:"Schneepflug",muell:"Müllabfuhr",strom:"Stromausfall",flugzeug:"Flugzeug",ballon:"Heißluftballon",segler:"Segelflieger",zug:"Zug"};
+const EREIGNISSE={feuerwerk:"Feuerwerk",unfall:"Unfall",verfolgung:"Verfolgungsjagd",feuer:"Feuer",h_rettung:"Rettungshubschrauber",h_kampf:"Kampfhubschrauber",jet:"Kampfjets",pflug:"Schneepflug",muell:"Müllabfuhr",strom:"Stromausfall",flugzeug:"Flugzeug",ballon:"Heißluftballon",segler:"Segelflieger",zug:"Zug"};
 Object.assign(Leben3.prototype,{
  ereignis(art){const f=this["e_"+art];if(!f)return null;const e=f.call(this);if(!e)return null;e.art=art;e.t=0;this.E.push(e);this.meld={t:this.t,n:EREIGNISSE[art],e};return e},
  /* Leute neben der Straße, nie im Haus */
@@ -875,7 +878,7 @@ Leben3.prototype.loese=function(e){for(const v of[e.A,e.B,...(e.V||[])])if(v){th
 /* ---------- ein Schritt: dt Sekunden, L Licht und Wetter, k Kamera ---------- */
 Leben3.prototype.schritt=function(dt,L,k){this.licht=L;this.dt=dt;this.t+=dt;this.mx=k?k.x:0;this.my=k?k.y:0;this.az=k?k.az:0;this.w0x=0;this.w0y=0;this.hz=this.w.H(this.mx,this.my);this.kz=this.b&&this.b.c?this.b.c[2]:this.hz+85;
  if(k&&k.d){const s=Math.sin(k.az),c=Math.cos(k.az),r=Math.cos(k.ne)*k.d;this.kam={x:k.x-s*r,y:k.y-c*r,s,c,tan:Math.max(k.cx,k.W-k.cx)/k.F*1.05}}else this.kam=null;
- const wi=Math.max(.4,(L.wind||4)*.22);this.wx=Math.cos(this.windw||.4)*wi*1.5;this.wy=Math.sin(this.windw||.4)*wi*1.5;this.blitz=Math.max(0,(this.blitz||0)-dt*2.2);if((this.fz2=(this.fz2||0)+dt)>.5){this.fz2=0;this.fuelle()}this.fahre(dt);for(const e of this.E){e.t+=dt;if(!e.schritt(dt))e.aus=1;else if(e.t>300&&(e.A||e.V&&e.V.length))this.loese(e)}this.E=this.E.filter(e=>!e.aus);
+ const wi=Math.max(.4,(L.wind||4)*.22);this.wx=Math.cos(this.windw||.4)*wi*1.5;this.wy=Math.sin(this.windw||.4)*wi*1.5;this.blitz=Math.max(0,(this.blitz||0)-dt*2.2);if((this.fz2=(this.fz2||0)+dt)>.5){this.fz2=0;this.fuelle()}this.fahre(dt);this.fwSchritt(dt,L);for(const e of this.E){e.t+=dt;if(!e.schritt(dt))e.aus=1;else if(e.t>300&&(e.A||e.V&&e.V.length))this.loese(e)}this.E=this.E.filter(e=>!e.aus);
  for(const f of this.L){f.t2=(f.t2||0)+dt;f.rot+=dt*27;const w0=f.w;if(f.folgt){const d=Math.hypot(f.folgt.x-f.x,f.folgt.y-f.y);f.w+=klemm(wdiff(Math.atan2(f.folgt.y-f.y,f.folgt.x-f.x),f.w),-1.3*dt,1.3*dt)*(d>16?1:.2);const v=Math.min(38,Math.max(0,d-24)*.9);f.v+=(v-f.v)*Math.min(1,dt*1.5);f.x+=Math.cos(f.w)*f.v*dt;f.y+=Math.sin(f.w)*f.v*dt;let z=Math.max(this.w.H(f.x,f.y)+46,this.hoch(f)+16);for(let i=0;i<16;i++)z=Math.max(z,this.w.dach(f.x+Math.cos(i*.785)*(i<8?55:105),f.y+Math.sin(i*.785)*(i<8?55:105))+14);f.z+=klemm((z-f.z)*.8,-7,16)*dt;f.nei+=(-.010*f.v-f.nei)*Math.min(1,dt*2)}
   else if(f.kreis){const dx=f.x-f.kreis[0],dy=f.y-f.kreis[1],d=Math.hypot(dx,dy),R=f.kreis[2],runde=f.t2>30&&(f.wi=(f.wi||0)+f.v*dt/R)>9.4;const z=runde?w0:Math.atan2(dy,dx)+1.5708+klemm((d-R)/70,-1.2,1.45);f.w+=klemm(wdiff(z,f.w),-.42*dt,.42*dt);f.x+=Math.cos(f.w)*f.v*dt;f.y+=Math.sin(f.w)*f.v*dt;f.z+=dt*.35}
   else if(!f.hand){f.x+=Math.cos(f.w)*f.v*dt;f.y+=Math.sin(f.w)*f.v*dt;if(f.boden){const z=Math.max(f.z0??f.z,this.hoch(f)+15);f.z+=klemm(z-f.z,-6*dt,17*dt)}}
@@ -905,10 +908,77 @@ Leben3.prototype.bilder=function(L,k){const M=[],B=[],U=[],H=this.w.H,n=L.nacht|
  for(const f of this.L){const s=f.sm,h=f.t.startsWith("h_"),b=H(f.x,f.y);add(f.t,f.x,f.y,f.z,f.w,f.nei||0,f.ro||0,s,LK,1,Math.max(li,.4),n*.3);if(h){const c=Math.cos(f.w),q=Math.sin(f.w);M.push(["rotor",mat3d(f.x-c*.2*s,f.y-q*.2*s,f.z+3.6*s,f.rot,0,0,s),[.2,.2,.22],0,0,0]);M.push(["rotor",mat3d(f.x-c*.2*s,f.y-q*.2*s,f.z+3.58*s,f.rot+.39,0,0,s*.99),[.3,.3,.33],0,0,0]);const d=f.z-b;if(d<160)sch(f.x+(L.sonne[0]/Math.max(.35,L.sonne[2]))*-d*.5*(1-n),f.y+(L.sonne[1]/Math.max(.35,L.sonne[2]))*-d*.5*(1-n),b,5.4*s,f.w,2.4*s,0,.30*(1-.6*n));if((T*1.3+f.nr*.3)%1<.12)leucht(f.x-c*8*s,f.y-q*8*s,f.z+3.4*s,2.2,[1,.15,.1],.9);if(n>.3||f.t==="h_polizei"&&n>.15){leucht(f.x+c*3*s,f.y+q*3*s,f.z+1.2*s,2,[1,.96,.85],.8*n);if(f.folgt)B.push(f.folgt.x,f.folgt.y,H(f.folgt.x,f.folgt.y)+.3,9,0,9,0,3,1,.98,.9,.7*n)}}
   else if((T*.9+f.nr*.4)%1<.10)leucht(f.x,f.y,f.z+3*s,(f.t==="airliner"?16:3)*(1+n),[1,1,1],.9);if(f.t==="ballon"&&((T*.23)%1<.22||f.sm<1.45))leucht(f.x,f.y,f.z+2.6*s,3+6*n,[1,.62,.2],.55+.4*n);if(f.spurN){const c=Math.cos(f.w),q=Math.sin(f.w),N=f.t==="jet"?16:30,d=f.t==="jet"?9:62;for(let i=1;i<N;i++){const a=(1-i/N)*(f.t==="jet"?.34:.55);U.push(f.x-c*(i*d+6*s),f.y-q*(i*d+6*s),f.z+1.7*s,(f.t==="jet"?1.6:15)*(1+i*.10),0,0,0,1,.96*(1-n*.6),.97*(1-n*.6),1*(1-n*.45),a*(1-n*.5))}}}
  for(const p of this.T){const f=p.t/p.d,g=p.g+(p.g2-p.g)*Math.sqrt(f),a=p.a*Math.min(1,p.t*8)*(1-f)*(1-f*.4),q=p.k?1-.62*n:1;U.push(p.x,p.y,p.z,g,0,0,0,p.k?1:0,p.c[0]*q,p.c[1]*q,p.c[2]*Math.min(1,q+.06),a)}
+ this.fwBilder(U,L);
  if(n>.15&&this.strom>.5){for(const l of this.w.lampen)if(l[5])leucht(l[5][0],l[5][1],l[5][2],1.5,[1,.80,.50],.62*n)}if((T%2.2)<1.1)for(const r of this.w.rot)leucht(r[0],r[1],r[2],4,[1,.12,.08],.35+.5*n);
  /* leichte Fassung: höchstens 20 Teile, die nächsten zur Bildmitte */
  if(this.w.leicht&&M.length>20){const d=q=>Math.hypot(q[1][12]-this.mx,q[1][13]-this.my);M.sort((a,b)=>d(a)-d(b)).length=20}
  return{modelle:M,boden:B,luft:U}};
+/* ---------- Feuerwerk ----------
+   Zu Silvester über jedem bewohnten Ort der Welt, nach der Uhr dort: am 31. Dezember ab 17 Uhr vereinzelt, um Mitternacht das große
+   Feuerwerk, bis 2 Uhr klingt es aus. Im großen Bild lässt es sich jederzeit abspielen. Alles in 3D, Häuser verdecken es richtig. */
+/* wie viele Raketen je Sekunde zur Ortszeit ms (schon mit Zeitzone gerechnet) */
+const silvester = (ms) => {
+  const d = new Date(ms), mo = d.getUTCMonth(), t = d.getUTCDate(), m = d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60;
+  if (mo === 11 && t === 31) return m < 1020 ? 0 : m < 1410 ? lin(0.05, 0.22, (m - 1020) / 390) : lin(0.22, 0.8, (m - 1410) / 30);
+  if (mo === 0 && t === 1) return m < 12 ? 3.4 : m < 45 ? lin(3.4, 0.7, (m - 12) / 33) : m < 120 ? lin(0.7, 0.06, (m - 45) / 75) : 0;
+  return 0;
+};
+const FWF = [[1, 0.28, 0.22], [1, 0.72, 0.25], [0.35, 1, 0.45], [0.35, 0.62, 1], [0.86, 0.42, 1], [1, 0.45, 0.72], [0.55, 0.95, 1], [1, 0.92, 0.78]];
+Object.assign(Leben3.prototype, {
+  /* Startplatz: im Blickfeld, dort wo Häuser stehen */
+  fwPlatz() {
+    const k = this.kam, w = this.w, ma = (this.fwm = this.fwm || Math.max(1, Math.min(2.6, w.blick0 || 1)));
+    if (!w.beimHaus) return null; let g = null;
+    for (let i = 0; i < 14; i++) {
+      let x, y; if (k) { const f = (150 + Math.pow(this.R(), 1.4) * 520) * ma, q = (this.R() * 2 - 1) * f * k.tan * 0.86; x = k.x + k.s * f + k.c * q; y = k.y + k.c * f - k.s * q; } else { x = (this.R() - 0.5) * 700; y = (this.R() - 0.5) * 700; }
+      if (Math.hypot(x, y) > 1000 || !w.beimHaus(x, y)) continue; g = [x, y]; if (w.hausab(x, y) > 1.2 && !w.bahn(x, y)) break;
+    }
+    return g;
+  },
+  rakete() {
+    const F = this.fw || (this.fw = []), le = this.w.leicht; if (F.length >= (le ? 10 : 20)) return; const p = this.fwPlatz(); if (!p) return;
+    const R = this.R, ma = this.fwm, a = R(), art = a < 0.40 ? "kugel" : a < 0.56 ? "ring" : a < 0.76 ? "palme" : a < 0.92 ? "knister" : "fontaene", n = Math.round((le ? 36 : 62) * (art === "ring" ? 0.6 : art === "palme" ? 0.8 : 1)), S = new Float32Array(n * 4), f1 = FWF[Math.floor(R() * FWF.length)], f2 = R() < 0.45 ? FWF[Math.floor(R() * FWF.length)] : f1, sch = R() * 6.28, nei = 0.5 + R() * 0.7;
+    for (let i = 0; i < n; i++) {
+      let x, y, z; if (art === "ring") { const w = i / n * 6.283; x = Math.cos(w); y = Math.sin(w) * Math.cos(nei); z = Math.sin(w) * Math.sin(nei); const u = x * Math.cos(sch) - y * Math.sin(sch); y = x * Math.sin(sch) + y * Math.cos(sch); x = u; }
+      else if (art === "fontaene") { const w = R() * 6.283, q = R() * 0.35; x = Math.cos(w) * q; y = Math.sin(w) * q; z = 0.6 + R() * 0.5; }
+      else { z = 1 - 2 * (i + 0.5) / n; const w = i * 2.39996 + sch, q = Math.sqrt(1 - z * z), v = 0.86 + R() * 0.2; x = Math.cos(w) * q * v; y = Math.sin(w) * q * v; z *= v; }
+      S[i * 4] = x; S[i * 4 + 1] = y; S[i * 4 + 2] = z; S[i * 4 + 3] = R();
+    }
+    const z0 = this.w.H(p[0], p[1]) + 1, bo = art === "fontaene", h = bo ? 0 : (52 + R() * 52) * ma + Math.max(0, Math.min(110, this.w.dach(p[0], p[1]) - z0));
+    F.push({ x: p[0], y: p[1], z0, h, art, S, n, f1, f2: art === "palme" ? f1 : f2, gold: art === "palme" || bo, t: bo ? 0 : -(1 + R() * 0.5), d: art === "palme" ? 3.3 : bo ? 3.6 : art === "knister" ? 2.7 : 2.2, r: (bo ? 5 : (art === "palme" ? 40 : 30 + R() * 17) * ma), dx: (R() - 0.5) * 14 });
+  },
+  fwSchritt(dt, L) {
+    const n = L.fw || 0; if (n && !this.insel0) { this.fwz = (this.fwz || 0) + dt * n * (this.w.leicht ? 0.8 : 1); while (this.fwz > 1) { this.fwz -= 0.55 + this.R() * 0.9; this.rakete(); } }
+    let h = 0; if (this.fw && this.fw.length) {
+      for (const f of this.fw) { const a = f.t; f.t += dt; if (a < 0 && f.t >= 0 || f.art === "fontaene" && a === 0) { f.neu = 1; if (f.art !== "fontaene" && this.T.length < 380) for (let i = 0; i < (this.w.leicht ? 1 : 2); i++) this.teil(f.x + f.dx + (this.R() - 0.5) * 16, f.y + (this.R() - 0.5) * 16, f.z0 + f.h + (this.R() - 0.5) * 14, this.wx * 0.8, this.wy * 0.8, -0.3, 5.5, f.r * 0.45, f.r * 0.9, [0.62, 0.62, 0.70], 0.16); } if (f.t > 0 && !f.gold) h += Math.max(0, 1 - f.t / 0.9); }
+      this.fw = this.fw.filter((f) => f.t < f.d);
+    }
+    /* Schein auf Dächern und Straßen: sanft, kein Flackern */
+    this.fwhell = (this.fwhell || 0) + (Math.min(0.34, h * 0.11) - (this.fwhell || 0)) * (1 - Math.exp(-dt * 5));
+  },
+  fwBilder(U, L) {
+    if (!this.fw) return; const hz = (0.35 + 0.65 * (L.nacht || 0)) * (L.neb ? 0.45 : 1), ma = this.fwm || 1, T = this.t;
+    for (const f of this.fw) {
+      const zb = f.z0 + f.h, xb = f.x + f.dx, kam = this.b && this.b.c, ab = kam ? Math.hypot(xb - kam[0], f.y - kam[1], zb - kam[2]) : 300, px = ab * 0.0088;
+      if (f.t < 0) { /* steigt auf, mit kurzem Schweif */ for (let i = 0; i < (this.w.leicht ? 3 : 6); i++) { const q = Math.max(0, 1 + (f.t - i * 0.05) / 1.25), s = 1 - (1 - q) * (1 - q); U.push(f.x + f.dx * s, f.y, f.z0 + f.h * s, (1.3 - i * 0.14) * px, 0, 0, 0, 0, 1, 0.80, 0.50, (0.85 - i * 0.13) * hz); } continue; }
+      const t = f.t, q = t / f.d, gr = f.gold ? (f.art === "palme" ? 5.2 : 3.2) : 3.4, fr = f.art === "palme" ? 1.7 : 2.7, aus = (1 - q) * Math.min(1, 1.5 - q), S = f.S, blitz = Math.max(0, 1 - t / 0.35);
+      if (f.h) U.push(xb, f.y, zb, f.r * (1.7 + blitz), 0, 0, 0, 0, f.f1[0], f.f1[1], f.f1[2], (0.17 * aus + 0.34 * blitz) * hz * Math.min(1, ab / (f.r * 7)));
+      const sp = this.w.leicht ? 1 : f.gold ? 4 : 2;
+      for (let j = 0; j < sp; j++) {
+        const u = Math.max(0, t - j * (f.gold ? 0.09 : 0.06)), e = f.r * (1 - Math.exp(-fr * u)), fa = gr * u * u * ma, gl = (f.gold ? 0.95 : 1.12) * px * (1 - 0.15 * j) * (this.w.leicht ? 1.3 : 1) * Math.min(1, 0.22 + t * 3.2);
+        for (let i = 0; i < f.n; i++) {
+          const o = i * 4, z = S[o + 3]; let a = Math.min(1, aus * 1.25) * (1 - 0.26 * j) * Math.min(1, 0.12 + t * 2.6); if (f.art === "knister" && q > 0.35) a *= Math.sin(T * (17 + z * 9) + z * 40) > 0.25 ? 1.25 : 0.12; else if (q > 0.6) a *= 0.72 + 0.28 * Math.sin(T * 11 + z * 30); if (a < 0.02) continue;
+          const c = f.gold ? null : z < 0.5 ? f.f1 : f.f2, w = Math.max(0, 1 - t * 2.4), zz = zb + S[o + 2] * e - fa; if (zz < f.z0 - 1) continue;
+          U.push(xb + S[o] * e + this.wx * u * 0.3, f.y + S[o + 1] * e + this.wy * u * 0.3, zz, gl, 0, 0, 0, 0, c ? c[0] + (1 - c[0]) * w : 1, c ? c[1] + (1 - c[1]) * w : 0.74 - 0.22 * q, c ? c[2] + (1 - c[2]) * w : 0.34 - 0.2 * q, a * hz);
+        }
+      }
+    }
+  },
+  /* Standbild: ein paar Raketen, die gerade offen sind */
+  fwStand(L) { if (!((L && L.fw) > 0.5)) return; this.fw = []; for (let i = 0; i < Math.min(7, 2 + L.fw * 1.4); i++) this.rakete(); for (const f of this.fw) f.t = f.art === "fontaene" ? 1.5 : 0.35 + this.R() * 0.75; },
+  /* auf Knopfdruck im großen Bild */
+  e_feuerwerk() { const E = { x: this.mx, y: this.my }; if (!this.fwPlatz()) return null; for (let i = 0; i < 3; i++) this.rakete(); E.schritt = (dt) => { const t = E.t; this.fwz = (this.fwz || 0) + dt * (t < 18 ? 2.2 : t < 24 ? 5 : 0); if (this.fwz > 1) { this.fwz = 0; this.rakete(); } return t < 27; }; return E; }
+});
 /* ---------- Steuerung ---------- */
 const GRAD = Math.PI / 180, ruhe = matchMedia("(prefers-reduced-motion: reduce)"), pause = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Pause zwischen zwei Arbeitsschritten: erst weiter, wenn der Browser Zeit hat, spätestens nach 0,12 Sekunden */
@@ -993,6 +1063,8 @@ const monat = () => { const n = new Date(), t = n.getMonth() + (n.getDate() - 15
 const gleite = (z, dt) => { if (!wd) { wd = Object.assign({}, z); return wd; } const f = 1 - Math.exp(-dt / 420); for (const k in z) wd[k] = typeof z[k] === "number" && k !== "wd" && k !== "off" && k !== "neb" && k !== "dunkel" ? wd[k] + (z[k] - wd[k]) * f : z[k]; return wd; };
 
 /* ---------- Größe und Ausschnitt ---------- */
+/* flacher Blick bis zum Horizont: Weitblick, oder das große Feuerwerk läuft (dann auch an der Wand) */
+let fwan = false; const flach = () => weitb && art === "kopf" || fwan && art !== "gross";
 const mass = () => {
   if (!O) return; const w = buehne.clientWidth, h = buehne.clientHeight; if (w < 40 || h < 40) return;
   const s = Math.min(w / 390, h / 480), dp = window.devicePixelRatio || 1; MS = s; BB = w / s; BH = h / s; BF = Math.max(620, Math.min(BB, BH * 2.1) * 0.84); CX = BB / 2; CY = BH * 0.56;
@@ -1000,17 +1072,20 @@ const mass = () => {
   else if (art === "wand") { const r = O.wfrei ? O.wfrei() : null; if (r) { CX = (r[0] + r[2]) / 2 / s; CY = Math.max(BH * 0.4, Math.min(BH * 0.7, (r[1] + (r[3] - r[1]) * 0.52) / s)); } else { CX = BB * 0.62; CY = BH * 0.5; } }
   const d = Math.min(2, dp) * (stufe === 2 ? (still2() ? 0.85 : 0.5) : qual), set = (c, q) => { const x = Math.max(2, Math.round(w * q)), y = Math.max(2, Math.round(h * q)); if (c.width !== x || c.height !== y) { c.width = x; c.height = y; } };
   if (U) set(U.cv, d); set(cVor, stufe ? Math.min(0.75, d) : Math.min(1.5, d)); cVor.d = cVor.width / BB; rg = 0; stehNeu(0);
-  const n0 = weitb && art === "kopf" ? 0.15 : U ? U.bl.n0 : 0.335, bu = Math.round(Math.max(90, Math.min(BH, CY - Math.tan(n0) * BF + 46))); if (!HI || HI.m !== [Math.round(BB), Math.round(BH), bu, s.toFixed(3), stufe === 1].join()) { if (HI) HI.frei(); BU = bu; HI = new Himmel(cHim, BB, BH, BU, s * Math.min(stufe === 1 ? 1 : 1.5, dp), stufe === 1); HI.m = [Math.round(BB), Math.round(BH), bu, s.toFixed(3), stufe === 1].join(); cHim.style.height = Math.min(BH, BU + 4) * s + "px"; K.ht = -1e9; }
+  /* flachster Blick, der vorkommt: so weit muss der Himmel hinunterreichen (im großen Bild lässt sich die Kamera noch heben) */
+  const n0 = flach() ? 0.15 : Math.max(0.13, (U ? U.bl.n0 : 0.335) - (art === "gross" ? 0.3 : 0)), bu = Math.round(Math.max(90, Math.min(BH, CY - Math.tan(n0) * BF + 46))); if (!HI || HI.m !== [Math.round(BB), Math.round(BH), bu, s.toFixed(3), stufe === 1].join()) { if (HI) HI.frei(); BU = bu; HI = new Himmel(cHim, BB, BH, BU, s * Math.min(stufe === 1 ? 1 : 1.5, dp), stufe === 1); HI.m = [Math.round(BB), Math.round(BH), bu, s.toFixed(3), stufe === 1].join(); cHim.style.height = Math.min(BH, BU + 4) * s + "px"; K.ht = -1e9; }
 };
 
 /* ---------- Licht ---------- */
 const grau = (c, q) => { const m = c[0] * 0.30 + c[1] * 0.50 + c[2] * 0.20; return c.map((v) => v + (m - v) * q); };
+/* Silvester: Raketen je Sekunde zur gezeigten Uhrzeit am Ort */
+const D0 = (z) => (U.D.H.length > 5 ? silvester((zeitv == null ? Date.now() : zeitv) + (z.off || 0) * 1000) : 0);
 const licht = (z, S, tt, s) => {
   const al = S.al, P = pal(al), nc = 1 - sst(-7, 3, al), tr = z.trueb, dk = z.dunkel, wo = sst(0.55, 1, z.de), klar = (1 - tr) * (1 - z.ci * 0.5) * (1 - sst(0.55, 0.97, z.neb ? 0 : z.de)), P2 = dk ? P.map((x, k) => (k ? mix(x, [22, 28, 52], 0.42 * dk) : x)) : P;
   const dst = z.neb ? mix(mix(P[3], P[5], 0.35), P[4], 0.25) : mix(mix(P2[3], P2[5], Math.max(wo, tr) * 0.8), P2[2], 0.12), f = (v) => v.map((x) => x / 255), na = { niesel: 0.4, regen: 0.85, stark: 1, gewitter: 1 }[z.art] || 0, L = U.l;
   const lg = 1 - Math.exp(-s * 1.2); K.sn = (K.sn ?? z.sn) + (z.sn - (K.sn ?? z.sn)) * lg; K.na = (K.na ?? na) + (na - (K.na ?? na)) * lg; const hz = U.hz[Math.round(S.az) % 360] || 0, zu = (z.wd + 180) * GRAD, wv = 2 + z.wi * 0.22; K.zx = (K.zx || 0) + Math.sin(zu) * wv * s; K.zy = (K.zy || 0) + Math.cos(zu) * wv * s;
   return { sonne: strahl(S.az, Math.max(0.6, al)), sonL: strahl(S.az, Math.max(34, al)), p3: f(P2[3]), p10: f(P2[10]), licht: f(grau(mix([255, 255, 255], P[7], 0.85), 0.78 * tr)), dst: f(dst), himmel: f(mix(P2[2], P2[5], Math.max(wo, tr) * 0.6)), warm: [1, 0.72, 0.40], V: art !== "kopf" ? Math.exp(z.si) : Math.min(4200, Math.exp(z.si)),
-    tag: 1 - nc, nacht: nc, schnee: K.sn, nass: K.na, t: K.t % 1000, an: L.strom * (tt >= 23 || tt < 5.3 ? (U.bl.hoch > 24 ? 0.66 : 0.36) : tt < 7 ? 0.8 : 1), la: L.strom, schatten: spar && !stufe ? 0 : klar * sst(-0.4, 4, al - hz * 0.8), wolk: z.de > 0.2 && z.de < 0.85 && !z.neb ? z.de : 0, nebT: z.neb ? Math.max(60, z.to - U.D.h) : 0, neb: z.neb, dunkel: dk, blitz: Math.max(L.blitz || 0, HI.hell || 0),
+    tag: 1 - nc, nacht: nc, schnee: K.sn, nass: K.na, t: K.t % 1000, an: L.strom * (tt >= 23 || tt < 5.3 ? (U.bl.hoch > 24 ? 0.66 : 0.36) : tt < 7 ? 0.8 : 1), la: L.strom, schatten: spar && !stufe ? 0 : klar * sst(-0.4, 4, al - hz * 0.8), wolk: z.de > 0.2 && z.de < 0.85 && !z.neb ? z.de : 0, nebT: z.neb ? Math.max(60, z.to - U.D.h) : 0, neb: z.neb, dunkel: dk, blitz: Math.max(L.blitz || 0, HI.hell || 0, L.fwhell || 0), fw: D0(z),
     sgr: z.sl - U.D.h, zug: [-K.zx, -K.zy], wind: z.wi, wolken: z.de, schneit: z.art === "schnee" ? 1 : 0, kalt: z.T < 12 ? 1 : 0, saum: art === "kopf" ? Math.min(120, BH * 0.2) * MS * (U.cv.height / Math.max(1, BH * MS)) : 0 };
 };
 
@@ -1026,12 +1101,12 @@ const bild = (t, dt) => {
   /* von selbst zusehen, wenn etwas passiert */
   if (!k.folge && art !== "gross" && k.ruhe <= 0 || !k.folge && k.ruhe <= -9) { const m = u.l.meld; if (m && m !== k.mg && u.l.t - m.t < 4 && AMBODEN.includes(m.e.art)) { k.mg = m; folge(m.e, 1); } } else if (k.ruhe <= 0) k.ruhe -= s;
   /* Weitblick: flach über den Ort bis zum Horizont, mit viel Himmel; bei Ereignissen geht die Kamera wie sonst hin */
-  const wb = weitb && art === "kopf" && !k.folge, wo = k.wb || 0; if (weitb && !u.bw) u.bw = u.w.blick(0.15, 1.45); k.wb = wo + ((wb ? 1 : 0) - wo) * (1 - Math.exp(-s * 2.2)); if (Math.abs(k.wb - (wb ? 1 : 0)) < 0.002) k.wb = wb ? 1 : 0;
+  if (U && fwan !== D0(z) > 0.5) { fwan = !fwan; mass(); } const wb = flach() && !k.folge, wo = k.wb || 0; if (flach() && !u.bw) u.bw = u.w.blick(0.15, 1.45); k.wb = wo + ((wb ? 1 : 0) - wo) * (1 - Math.exp(-s * 2.2)); if (Math.abs(k.wb - (wb ? 1 : 0)) < 0.002) k.wb = wb ? 1 : 0;
   let nz = k.wb && u.bw ? lin(u.bl.ne(k.az), u.bw.ne(k.az), k.wb) : u.bl.ne(k.az); if (k.folge) { const e = k.folge, b = AMBODEN.includes(e.art); if (e.aus && (k.fz = (k.fz || 0) + s) > 3 || k.fs && e.t > 42) loslassen(); else if (b && e.x != null) { k.tx = e.x; k.ty = e.y; if (!k.hand) { if (k.t - k.zt > (e.art === "unfall" || e.art === "feuer" || e.art === "h_rettung" ? 6 : 1.6)) { k.zt = k.t; k.zi = u.w.hin(e.x, e.y, u.bl.d * k.tz, k.az, 0.42); } const o = winkel(k.zi.az + Math.sin(k.t * 0.16) * 0.07 - k.az); k.az += o * (1 - Math.exp(-s * 1.1)); } nz = k.zi ? k.zi.ne : nz; } }
   const g = 1 - Math.exp(-s * 1.7); k.x += (k.tx - k.x) * g; k.y += (k.ty - k.y) * g; k.zo += (k.tz - k.zo) * g; k.ne3 = k.ne3 == null ? nz : k.ne3 + (nz - k.ne3) * (1 - Math.exp(-s * 1.3));
   const cam = { az: k.az, ne: Math.max(0.13, Math.min(1.35, k.ne3 + k.nx + Math.sin(k.t * 0.09) * 0.012)), d: (k.wb && u.bw ? lin(u.bl.d, u.bw.d, k.wb) : u.bl.d) * k.zo, x: k.x, y: k.y, z: u.w.H(k.x, k.y) + 3 + u.bl.zh * Math.min(1, k.zo * 1.4 - 0.4), F: BF, cx: CX, cy: CY, W: BB, H: BH }, L = licht(z, S, tt, s);
   k.zw = (k.zw || 0) + ((k.folge && AMBODEN.includes(k.folge.art) && !k.hand ? 1 : 0) - (k.zw || 0)) * (1 - Math.exp(-s * 1.6)); L.ziel = [k.x, k.y, u.w.H(k.x, k.y) + 1.5, k.zw]; u.b.kamera(cam, BB, BH);
-  z.s3 = u.b.richtung(strahl(S.az, S.al)); z.still = still; z.saum = art === "kopf" ? Math.min(120, BH * 0.2) : 0;
+  z.s3 = u.b.richtung(strahl(S.az, S.al)); z.still = still; z.hor = CY - Math.tan(cam.ne) * BF; z.dst = L.dst.map((v) => v * 255); z.saum = art === "kopf" ? Math.min(120, BH * 0.2) : 0;
   if (S.mal > (u.hz[Math.round(S.maz) % 360] || 0) - 1) { const m = strahl(S.maz, S.mal), so = strahl(S.az, S.al), q = m[0] * so[0] + m[1] * so[1] + m[2] * so[2], e = so.map((v, i) => v - m[i] * q), r = u.b.re, o = u.b.ho; z.m3 = u.b.richtung(m); z.mf = S.mf; z.mw = Math.atan2(-(e[0] * o[0] + e[1] * o[1] + e[2] * o[2]), e[0] * r[0] + e[1] * r[1] + e[2] * r[2]); } else z.m3 = null;
   /* Wind quer zum Bild: treibt Wolken und Tropfen nach links oder rechts */
   const quer = Math.sin((z.wd + 180) * GRAD - k.az); k.wq = (k.wq ?? quer) + (quer - (k.wq ?? quer)) * (1 - Math.exp(-s * 1.5)); z.wq = k.wq; k.zu -= s * (0.35 + z.wi * 0.085) * (Math.sign(k.wq) * (0.25 + 0.75 * Math.abs(k.wq))) - winkel(k.az - az0) * 380; z.zugx = k.zu; u.l.windw = Math.atan2(Math.cos((z.wd + 180) * GRAD), Math.sin((z.wd + 180) * GRAD));
@@ -1052,13 +1127,13 @@ const still2 = () => stufe === 2 && art !== "gross" && !(K.ruhe > 0);
 /* bald ein neues Standbild: ms = Dauer der Überblendung (0: gleich) */
 const stehNeu = (ms) => { if (stufe === 2) { stehT = 0; stehD = ms; } };
 const stehbild = (t) => {
-  const jetzt = performance.now(), k = K, ab = art === "wand" ? 9000 : 12000, an = still2(); if (buehne.classList.contains("umgst") !== an) { buehne.classList.toggle("umgst", an); stehT = 0; stehD = 0; if (an) mass(); }
+  const jetzt = performance.now(), k = K, ab = k.L && k.L.fw > 0.5 ? 3600 : art === "wand" ? 9000 : 12000, an = still2(); if (buehne.classList.contains("umgst") !== an) { buehne.classList.toggle("umgst", an); stehT = 0; stehD = 0; if (an) mass(); }
   if (!an) return false;
   /* höchstens alle 0,7 Sekunden (Zeitraffer), und nicht mitten im Weiterscrollen */
   const alt = !stehT, warte = alt ? 700 : ab * (nacht === 2 ? 4 : 1); if (jetzt - stehL > warte && (alt || jetzt - rollT > 1200) || !stehL) {
     const erst = !stehL, dauer = erst || !cSt[stehB].width ? 0 : alt ? stehD : 2600; if (!alt && !erst) { const z = U.bl.zone; if (z && Math.abs(winkel(k.az + 0.11 * k.ri - z[0] - z[1] / 2)) > z[1] / 2 - 0.06) k.ri = -k.ri; k.az += 0.11 * k.ri; }
-    stehT = stehL = jetzt; k.folge = null; k.x = k.tx = k.y = k.ty = 0; k.zo = k.tz = 1; k.nx = k.sw = k.dr = 0; k.ne3 = null; k.zw = 0; rg = 0; k.wb = weitb && art === "kopf" ? 1 : 0;
-    bild(t, 40); const c = cSt[stehB ^= 1], a = cSt[stehB ^ 1], g = c.getContext("2d"), w = U.cv.width, h = U.cv.height; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } g.clearRect(0, 0, w, h); g.drawImage(cHim, 0, 0, w, Math.min(BH, BU + 4) * h / BH); g.drawImage(U.cv, 0, 0);
+    stehT = stehL = jetzt; k.folge = null; k.x = k.tx = k.y = k.ty = 0; k.zo = k.tz = 1; k.nx = k.sw = k.dr = 0; k.ne3 = null; k.zw = 0; rg = 0; k.wb = flach() ? 1 : 0; if (k.wb && !U.bw) U.bw = U.w.blick(0.15, 1.45);
+    U.l.fwStand(k.L); bild(t, 40); const c = cSt[stehB ^= 1], a = cSt[stehB ^ 1], g = c.getContext("2d"), w = U.cv.width, h = U.cv.height; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } g.clearRect(0, 0, w, h); g.drawImage(cHim, 0, 0, w, Math.min(BH, BU + 4) * h / BH); g.drawImage(U.cv, 0, 0);
     c.style.transition = "none"; c.style.opacity = dauer ? 0 : 1; c.style.zIndex = 1; a.style.zIndex = 0; if (dauer) { void c.offsetWidth; c.style.transition = "opacity " + dauer + "ms ease-in-out"; c.style.opacity = 1; } clearTimeout(stehA); stehA = setTimeout(() => { a.style.opacity = 0; }, dauer + 80);
     /* dauert selbst ein Standbild ewig, bleibt der gezeichnete Himmel */
     requestAnimationFrame(() => { const d = performance.now() - jetzt; bz += (Math.min(d, 4000) - bz) * 0.3; bn++; if (!fest && d > 3500 && ++stehG > 2) aufgeben("langsam"); });
@@ -1090,7 +1165,7 @@ const aufgeben = (grund) => { const o = O; ab(); if (o && o.aus) o.aus(grund); }
 const ABBRUCH = "anderer Ort", inRuhe = async (G, n) => { for (;;) { const t = performance.now(); let r; do r = G.next(); while (!r.done && r.value !== "warte" && performance.now() - t < 7); if (n !== nr) throw new Error(ABBRUCH); if (r.done) return; await (r.value === "warte" ? pause(16) : luft()); if (n !== nr) throw new Error(ABBRUCH); } };
 const wegmit = (u) => { if (!u) return; if (u.cv.parentNode) u.cv.remove(); u.weg = 1; if (u.b) u.b.frei(); u.cv.width = u.cv.height = 1; };
 const baue = async (txt, n) => {
-  const D = await ladeWelt(JSON.parse(txt)); if (n !== nr) throw new Error(ABBRUCH); await luft(); const kl = klimaVon(D, monat()), w = new Welt3(D, kl, stufe > 0); await inRuhe(w.bauen(), n); const bl = w.blick(); await luft(); if (n !== nr) throw new Error(ABBRUCH);
+  const D = await ladeWelt(JSON.parse(txt)); if (n !== nr) throw new Error(ABBRUCH); await luft(); const kl = klimaVon(D, monat()), w = new Welt3(D, kl, stufe > 0); await inRuhe(w.bauen(), n); const bl = w.blick(); w.blick0 = bl.d / 232; await luft(); if (n !== nr) throw new Error(ABBRUCH);
   const u = { D, w, bl, hz: horizont(D), cv: document.createElement("canvas"), txt }; u.cv.className = "umgw0"; u.cv.width = u.cv.height = 2;
   try { u.b = new Bild3(u.cv, w); u.b.g.getExtension("WEBGL_lose_context"); await inRuhe(u.b.bauen(), n); u.l = new Leben3(w, u.b); await inRuhe(u.l.bauen(), n); } catch (e) { wegmit(u); throw e; }
   return u;
