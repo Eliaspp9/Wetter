@@ -8,7 +8,7 @@
    dafür, dass der alte Speicher ganz gelöscht wird (siehe activate). */
 const APP="wetter-app-2",LIB="wetter-lib-1";
 /* eigene feste Dateien, die auch ohne Netz da sein sollen; alles andere holt der Browser direkt */
-const OWN=/^(borders\.json|hdf5\.min\.js|radar-at\.js|warn\/[a-z]+\.json)$/;
+const OWN=/^(borders\.json|hdf5\.min\.js|radar-at\.js|umgebung(-daten)?\.js|warn\/[a-z]+\.json)$/;
 const LIBS=/^https:\/\/(unpkg\.com\/leaflet@1\.9\.4\/|cdnjs\.cloudflare\.com\/ajax\/libs\/leaflet\/1\.9\.4\/)/;
 const STATIC=/\/(fonts\/[\w.-]+\.woff2|icons\/[\w.-]+\.png|manifest\.webmanifest)$/;
 const SCOPE=self.registration.scope,BASE=new URL(SCOPE).pathname;

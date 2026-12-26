@@ -28,6 +28,7 @@ for n, code in enumerate(scripts): check_js(code, "index.html, Skript %d" % (n +
 check_js((root / "sw.js").read_text(encoding="utf-8"), "sw.js")
 check_js((root / "radar-at.js").read_text(encoding="utf-8"), "radar-at.js")
 check_js((root / "login.js").read_text(encoding="utf-8"), "login.js")
+for n in ("umgebung.js", "umgebung-daten.js"): check_js((root / n).read_text(encoding="utf-8"), n)
 check_js((root / "site" / "worker.js").read_text(encoding="utf-8"), "site/worker.js", module=True)
 if not (root / "hdf5.min.js").exists(): sys.exit("FEHLER: hdf5.min.js fehlt (radar-at.js braucht es)")
 # derselbe Leser für den Server (site/pack.js bereitet dort die Radarbilder auf), als Modul
@@ -44,6 +45,7 @@ def lint():
         for n, code in enumerate(scripts):
             (dd / ("s%d.cjs" % n)).write_text(code, encoding="utf-8"); names["s%d.cjs" % n] = "index.html, Skript %d" % (n + 1)
         (dd / "sw.cjs").write_text((root / "sw.js").read_text(encoding="utf-8"), encoding="utf-8"); names["sw.cjs"] = "sw.js"
+        for n in ("umgebung", "umgebung-daten"): (dd / (n + ".cjs")).write_text((root / (n + ".js")).read_text(encoding="utf-8"), encoding="utf-8"); names[n + ".cjs"] = n + ".js"
         (dd / "worker.mjs").write_text((root / "worker" / "kachelmann-proxy.js").read_text(encoding="utf-8"), encoding="utf-8"); names["worker.mjs"] = "worker/kachelmann-proxy.js"
         shutil.copyfile(root / "tools" / "eslint.config.mjs", dd / "eslint.config.mjs")
         r = subprocess.run(["eslint", "-c", "eslint.config.mjs", "--format", "json", "."], cwd=d, capture_output=True, text=True)
@@ -63,8 +65,8 @@ for f in re.findall(r'"((?:fonts|icons)/[^"]+)"', (root / "sw.js").read_text(enc
 hashes = ["'sha256-%s'" % base64.b64encode(hashlib.sha256(x.encode("utf-8")).digest()).decode() for x in scripts]
 csp = "; ".join([
     "default-src 'none'",
-    # nur genau die Leaflet-Dateien, nicht ganze Paket-Server (dort könnte jeder fremde Skripte ablegen)
-    "script-src " + " ".join(hashes) + " https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js",
+    # nur genau die Leaflet-Dateien (und die eigene umgebung.js), nicht ganze Paket-Server (dort könnte jeder fremde Skripte ablegen)
+    "script-src " + " ".join(hashes) + " https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js https://wetter.elias-ziegler.workers.dev/umgebung.js",
     "style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css",
     "font-src 'self'",
     "img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp",

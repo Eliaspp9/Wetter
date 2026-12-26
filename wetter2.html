@@ -2,7 +2,7 @@
 <html lang="de" class="locked sky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-31WPW2Sox80AcgQZGK0jE/lOg3N/zLVehxa93X+lpMs=' 'sha256-dHocghuuJJrJMhMAS4MnkLDpQjXhjzEr8e1U1RszxOk=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-285fPEGby2/4TzKj3HOSc+oCkSuBOCI84QI8y2jN46U=' 'sha256-Fv141vLFc+sFLsBPdy1GI3whUd8iOSyblIWXNmTVlHA=' 'sha256-VFsdi4VPzmNgQ7wt1pjAqqcF+rdS9kYX1BlJ8PomOOQ=' 'sha256-0lPjILguXC9Knd7OtCaNyw0/oycT0Bq4UUT8Fp3sOUo=' 'sha256-RuxfNxmpjp4A0o44t73N+6O4m9ajjPnJ8Ah9hbvLASk=' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js https://wetter.elias-ziegler.workers.dev/umgebung.js; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css; font-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://tiles.maps.eox.at https://maps.dwd.de https://*.rainviewer.com https://librewxr.net https://*.librewxr.net https://view.eumetsat.int https://mesonet.agron.iastate.edu https://s3.amazonaws.com https://openwms.fmi.fi https://geoservices.knmi.nl https://opendata.chmi.cz https://geo.weather.gc.ca https://www.jma.go.jp; connect-src 'self' https://api.open-meteo.com https://previous-runs-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.rainviewer.com https://api.librewxr.net https://api.brightsky.dev https://warnungen.zamg.at https://api.bigdatacloud.net https://wetter-proxy.elias-ziegler.workers.dev https://air-quality-api.open-meteo.com https://dataset.api.hub.geosphere.at https://photon.komoot.io https://api.mymemory.translated.net https://api.weather.gov https://geo.weather.gc.ca https://www.jma.go.jp; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1767F0" id="themec">
@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
-<meta name="app-build" content="165">
+<meta name="app-build" content="166">
 <meta name="app-version" content="1.0">
-<meta name="app-notes" content="Oben steht jetzt, was gerade wirklich vom Himmel fällt: Die App nimmt dafür das Regenradar, alle Wettermodelle und die Messungen rundherum zusammen, weltweit auch von Flughäfen und in Österreich von den Niederschlagsmeldern. So erkennt sie auch feinen Nieselregen, den das Radar nicht sieht. Nieselregen hat ein eigenes Zeichen und einen eigenen Effekt. Ist es unsicher, steht das dabei. Neu ist auch: Die Hinweise auf Glätte und Frost in der Nacht kommen jetzt wirklich an, einmal am Abend ab 18 Uhr (ein Fehler hatte sie bisher verhindert), und bei Schnee, Eisregen und Sturmböen stimmt die genannte Uhrzeit (sie war eine Stunde zu spät).">
+<meta name="app-notes" content="Oben siehst du jetzt deinen echten Ort: mit seinen Häusern, Straßen, Wäldern, Bergen und Gewässern, schräg von oben, überall auf der Welt. Regen, Schnee, Nebel, Gewitter, Wolken, Sonne und Mond sind darin wie gerade in echt. Autos, Züge und Flugzeuge sind unterwegs, und ab und zu passiert etwas. Tippe auf das Bild, dann wird es groß: Dort kannst du drehen, zoomen und Ereignisse auslösen. Verkehr und Ereignisse sind nur gespielt. Auch die Wandanzeige hat das neue Bild, mit Uhr, Wetter, Stunden, Tagen und dem Regenradar. Ein neuer Ort lädt einmal 3 bis 6 MB, danach merkt ihn sich die App. Ausschalten kannst du das Bild ganz unten in der App bei „Lebendige Umgebung“.">
 <script>/* Umzug von GitHub (eliaspp9.github.io/Wetter) hierher: die alte Seite gibt Einstellungen und Lieblingsorte in der Adresse
    mit (#umzug=…). Übernommen wird nur, was hier noch nicht gesetzt ist; danach verschwindet der Zusatz aus der Adresse. */
 try{var mz=/^#umzug=([\w-]+)$/.exec(location.hash);if(mz){var mo=JSON.parse(decodeURIComponent(escape(atob(mz[1].replace(/-/g,"+").replace(/_/g,"/")))));
@@ -35,6 +35,8 @@ if(window.__redir)location.replace(location.pathname.replace(/wetter2\.html$/i,"
    2. Die Kartenbibliothek laden: mit Prüfsumme (SRI) von unpkg, bei Fehler dieselbe Datei von cdnjs (ebenfalls geprüft). */
 (function(){
  if(window.__redir)return;
+ /* war die lebendige Umgebung zuletzt da: ihren Platz im Kopf gleich freihalten, damit später nichts verrutscht */
+ try{if(localStorage.getItem("wetter-umg-da")==="1"&&localStorage.getItem("wetter-umg")!=="0")document.documentElement.classList.add("umgp")}catch(e){}
  try{
   var S=localStorage,tok=S.getItem("wetter-token")||sessionStorage.getItem("wetter-token"),P=JSON.parse(S.getItem("wetter-pre")||"null"),o=JSON.parse(S.getItem("wetter-ort")||"null");
   if(tok&&P&&P.u&&o&&P.k===(+o.lat).toFixed(3)+","+(+o.lon).toFixed(3)){
@@ -1037,6 +1039,126 @@ html.sky .res,html.sky .pksr,html.sky #err,html.sky .gpsmsg{background:var(--sur
 html.sky .foot,html.sky .qbtn{color:var(--muted)}
 @media (min-width:900px){html.sky .hero-body{max-width:1180px}}
 @media (prefers-reduced-motion:reduce){html.sky .tabs a{transition:none}}
+/* ---------- Lebendige Umgebung (umgebung.js): der echte Ort schräg von oben hinter dem Kopf ----------
+   .umgp: Platz dafür ist frei, .umgda: das Bild ist da, .umgnur: der alte gezeichnete Himmel ist ganz weg */
+.umg{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity 1s;pointer-events:none}
+.umgb{position:absolute;inset:0;overflow:hidden}
+.umgb canvas{position:absolute;left:0;top:0;width:100%;display:block}
+.umgb .umgw0,.umgb .umgv0{height:100%}
+.umg::after{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--uf,300px) + 40px);background:linear-gradient(90deg,rgba(9,16,44,.56),rgba(9,16,44,.4) 48%,rgba(9,16,44,.08) 90%);-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
+.scene,.deco,.fx{transition:opacity 1s}
+.umgda .umg{opacity:1}
+.umgda .hero .scene,.umgda .hero .deco,.umgda .hero .fx{opacity:0}
+.umgnur .scene,.umgnur .deco,.umgnur .hero .fx{display:none}
+.umgf{display:none}
+html.umgp:not(.wall) .umgf{display:block;position:relative;height:clamp(150px,24vh,250px);margin:6px -22px 0;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.umgda .umgf{cursor:grab}
+.umgx{position:absolute;right:16px;bottom:10px;width:46px;height:46px;border:1px solid rgba(255,255,255,.2);border-radius:23px;background:rgba(10,18,46,.52);color:#fff;display:grid;place-items:center;opacity:0;transition:opacity .6s}
+.umgda .umgx{opacity:1}
+.umgx svg{width:21px;height:21px}
+.umgf::after{content:"© OpenStreetMap";position:absolute;left:22px;bottom:4px;font-size:10px;line-height:14px;color:#fff;opacity:0;text-shadow:0 0 4px rgba(6,12,34,.9);transition:opacity .6s}
+.umgda .umgf::after{opacity:.72}
+html.umgda:not(.wall) .nowrow .hicon{visibility:hidden}
+html.umgda .hero .place,html.umgda .hero .when,html.umgda .hero .temp,html.umgda .hero .deg,html.umgda .hero .cond,html.umgda .hero .range,html.umgda .hero .hobs{text-shadow:0 1px 12px rgba(6,12,38,.62)}
+html.umgda .hero .when,html.umgda .hero .range,html.umgda .hero .hobs{opacity:1}
+html.umgda .hero .st,html.umgda .hero .hok:not(.warn),html.umgda .hero .favs button:not(.on),html.umgda .hero .srcbtn{background:rgba(10,18,46,.55);border-color:rgba(255,255,255,.16);color:#fff}
+html.umgda .bar input,html.umgda .bar .iconbtn{background:rgba(10,18,46,.42);border-color:rgba(255,255,255,.22)}
+/* großes Bild mit den Ereignissen */
+.umgg{position:fixed;inset:0;z-index:3460;background:#070C1C;color:#fff;overflow:hidden}
+.umgg[hidden]{display:none}
+.umggb{position:absolute;inset:0;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.umggo{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 34px 20px;background:linear-gradient(rgba(9,16,44,.6),rgba(9,16,44,0));pointer-events:none;text-shadow:0 1px 10px rgba(8,16,48,.7)}
+.umggo b{display:block;font-size:21px;line-height:27px;font-weight:600}.umggo span{font-size:15px;line-height:20px}
+.umggo .iconbtn{pointer-events:auto;border-radius:22px;background:rgba(10,18,46,.52)}
+.umggu{position:absolute;left:0;right:0;bottom:0;padding:30px 0 calc(env(safe-area-inset-bottom,0px) + 12px);background:linear-gradient(rgba(9,16,44,0),rgba(9,16,44,.74) 34%);pointer-events:none}
+.umggu p{margin:0;padding:0 18px 10px;font-size:15px;line-height:21px;text-shadow:0 1px 8px rgba(8,16,48,.8)}.umggu p b{font-size:18px;font-weight:600}
+.umggk{display:flex;gap:8px;padding:0 16px;overflow-x:auto;scrollbar-width:none;pointer-events:auto}.umggk::-webkit-scrollbar{display:none}
+.umggk button{flex:none;height:46px;padding:0 17px;border:0;border-radius:23px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:15.5px;font-weight:600;white-space:nowrap}
+.umggk button[aria-pressed=true]{background:linear-gradient(160deg,#FFC75A,#FF8A5B);color:#2A1300}
+.umggu small{display:block;padding:10px 18px 0;font-size:11px;line-height:14px;opacity:.8}
+.umgwand{display:none}
+/* Wandanzeige mit dem Bild als Hintergrund: links Uhr und Wetter, unten Stunden und Tage, rechts unten das Regenradar (Knopf: groß) */
+html.wall.umgwa .umgwand{display:block;position:fixed;inset:0;z-index:0;pointer-events:auto;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+html.wall.umgwa .umgwand::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(7,12,34,.72),rgba(7,12,34,.46) 27%,rgba(7,12,34,0) 54%),linear-gradient(0deg,rgba(7,12,34,.64),rgba(7,12,34,0) 38%)}
+html.wall.umgwa body{--wr:clamp(230px,31vw,500px);--wp:clamp(12px,1.6vw,22px);display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top,0px) + var(--wp)) calc(env(safe-area-inset-right,0px) + var(--wp)) calc(env(safe-area-inset-bottom,0px) + var(--wp)) calc(env(safe-area-inset-left,0px) + var(--wp));pointer-events:none}
+html.wall.umgwa .hero,html.wall.umgwa main .card,html.wall.umgwa #alarm{pointer-events:auto;position:relative;z-index:1}
+html.wall.umgwa #alarm{flex:none;margin:0 calc(var(--wr) + 12px) 0 0;z-index:3}html.umgrg.wall.umgwa #alarm{margin-right:62vw}
+html.wall.umgwa .hero{flex:1 1 auto;min-height:0;align-self:flex-start;width:56vw;background:none;border-radius:0;overflow:visible;padding:0 0 0 10px;pointer-events:none}
+html.wall.umgwa .hero button{pointer-events:auto}
+html.wall.umgwa .hero .umg,html.wall.umgwa .hero .umgf{display:none}
+html.wall.umgwa .hero-body{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(10px,1.4vw,20px);justify-items:start;align-items:center;padding:0;margin:0;max-width:none;text-align:left}
+html.wall.umgwa .hero-body>*{grid-area:auto/1/auto/3;justify-self:start}
+html.wall.umgwa .hero-body>.wclock{grid-row:1}html.wall.umgwa .hero-body>.place{grid-row:2}html.wall.umgwa .hero-body>.when{grid-row:3}html.wall.umgwa .hero-body>#hobs{grid-row:6}html.wall.umgwa .hero-body>#hrr{grid-row:7}html.wall.umgwa .hero-body>#hsn{grid-row:8}html.wall.umgwa .hero-body>.hstats{grid-row:9}html.wall.umgwa .hero-body>.wchips{grid-row:10}html.wall.umgwa .hero-body>.wbar{grid-row:11}
+html.wall.umgwa .wclock{font-size:min(20vh,14.5vw);line-height:1;font-weight:400;letter-spacing:-.045em;margin:-.06em 0 0 -.04em;text-shadow:0 2px 20px rgba(6,12,38,.5)}
+html.wall.umgwa .place{font-size:clamp(17px,3.1vh,28px);margin:0}
+html.wall.umgwa .when{font-size:clamp(12px,1.9vh,17px);margin-top:0}
+html.wall.umgwa .nowrow{grid-area:4/1/6/2;margin:1vh 0 0;align-items:flex-start}
+html.wall.umgwa .nowrow .hicon{display:none}
+html.wall.umgwa .temp{font-size:min(15vh,11vw);line-height:.95;font-weight:400;letter-spacing:-.05em;margin:0 0 0 -.05em}
+html.wall.umgwa .deg{font-size:min(7vh,5vw);margin-top:.1em}
+html.wall.umgwa .cond{grid-area:4/2/5/3;align-self:end;font-size:clamp(17px,3.3vh,30px);line-height:1.2;margin:0}
+html.wall.umgwa .range{grid-area:5/2/6/3;align-self:start;font-size:clamp(14px,2.2vh,20px);margin:2px 0 0}
+html.wall.umgwa .hobs{font-size:clamp(12px,1.8vh,15px);margin-top:3px}
+html.wall.umgwa .hstats{justify-content:flex-start;margin-top:1.2vh}
+html.wall.umgwa .hok{display:none}
+html.wall.umgwa .wchips{margin:1vh 0 0;max-width:420px}
+html.wall.umgwa .wchips .ww{background:rgba(10,18,46,.62)}
+html.wall.umgwa .wchips .wok{align-self:flex-start;background:rgba(10,18,46,.55)}
+html.wall.umgwa .wbar{position:fixed;z-index:2;right:calc(env(safe-area-inset-right,0px) + var(--wp,18px));top:calc(env(safe-area-inset-top,0px) + var(--wp,18px));margin:0;opacity:1;justify-content:flex-end;max-width:60vw}
+html.wall.umgwa .wbar button{background:rgba(10,18,46,.55);padding:.6em 1em;border-radius:1.3em;font-size:clamp(11.5px,1.7vh,14px)}
+html.wall.umgwa .grid>.s-days,html.wall.umgwa .grid>.s-hours{flex:none;margin-right:calc(var(--wr) + 12px);background:rgba(10,18,46,.55);border-color:rgba(255,255,255,.12);-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:20px;padding:10px 12px}
+html.wall.umgwa .grid>.s-hours .ch,html.wall.umgwa .grid>.s-days .ch{display:none}
+html.wall.umgwa .grid>.s-radar{position:fixed;z-index:2;right:calc(env(safe-area-inset-right,0px) + var(--wp));bottom:calc(env(safe-area-inset-bottom,0px) + var(--wp));top:auto;width:var(--wr);height:min(calc(var(--wr) * .98),62vh);padding:0;border-radius:22px;overflow:hidden;background:#16233F;box-shadow:0 8px 30px rgba(5,9,28,.45)}
+html.wall.umgwa .s-radar .mapwrap{position:absolute;inset:0;border-radius:inherit;margin:0;height:auto}
+html.wall.umgwa .s-radar .ch{position:absolute;left:14px;top:9px;z-index:650;margin:0;pointer-events:none;text-shadow:0 1px 6px rgba(6,12,34,.95),0 0 2px rgba(6,12,34,.9)}
+html.wall.umgwa .s-radar .ch h2{padding:0;font-size:17px;color:#fff}html.wall.umgwa .s-radar .ch h2::after{display:none}
+html.wall.umgwa:not(.umgrg) .s-radar .legend,html.wall.umgwa:not(.umgrg) .s-radar .lay,html.wall.umgwa:not(.umgrg) .s-radar .mctl,html.wall.umgwa:not(.umgrg) .s-radar .rail,html.wall.umgwa:not(.umgrg) .s-radar .leaflet-control-zoom,html.wall.umgwa:not(.umgrg) .s-radar .gbtn:not(.umgr),html.wall.umgwa:not(.umgrg) .s-radar .stepseg,html.wall.umgwa:not(.umgrg) .s-radar .daybar{display:none!important}
+html.wall.umgwa .mapwrap.calm .scrub{opacity:1;pointer-events:auto}html.wall.umgwa .mapwrap.calm .scrub *{pointer-events:auto}
+/* kleine Karte: Antippen macht sie groß (durchsichtiger Knopf über der ganzen Karte), groß: Knopf oben rechts macht sie wieder klein */
+.umgr,.umgr .u2{display:none}
+html.wall.umgwa .umgr{display:block;position:absolute;inset:0 0 76px;z-index:700;margin:0;padding:0;border:0;background:none;box-shadow:none;border-radius:22px;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.wall.umgwa .umgr svg{position:absolute;right:10px;top:10px;width:42px;height:42px;padding:11px;border-radius:21px;background:rgba(10,18,46,.66);color:#fff}
+html.umgrg.wall.umgwa .umgr{inset:10px 10px auto auto;width:42px;height:42px}html.umgrg.wall.umgwa .umgr svg{right:0;top:0}
+.umgrg .umgr .u1{display:none}.umgrg .umgr .u2{display:block}
+html.umgrg.wall.umgwa .grid>.s-radar{width:60vw;height:auto;top:calc(env(safe-area-inset-top,0px) + var(--wp))}
+html.umgrg.wall.umgwa .hero{width:36vw}
+html.umgrg.wall.umgwa .wclock{font-size:min(17vh,11vw)}
+html.umgrg.wall.umgwa .grid>.s-hours,html.umgrg.wall.umgwa .grid>.s-days,html.umgrg.wall.umgwa .wbar{display:none}
+html.umgrg.wall.umgwa .s-radar .ch{display:none}html.umgrg.wall.umgwa .s-radar .rail{top:62px}
+html.umgrg.wall.umgwa .s-radar .legend{position:absolute;left:10px;top:62px;width:min(330px,calc(100% - 82px));z-index:600;margin:0;padding:8px 12px;border-radius:14px;background:rgba(10,18,46,.62);color:#fff;gap:4px 12px;pointer-events:none}
+html.umgrg.wall.umgwa .s-radar .legend .lgn,html.umgrg.wall.umgwa .s-radar .legend .lgu{display:none}
+html.wall.umgwa:not(.umgrg) .s-radar .scrub{left:8px;right:8px;bottom:30px;gap:8px;padding:4px 10px 4px 5px;border-radius:14px;font-size:13px}
+html.wall.umgwa:not(.umgrg) .s-radar .scrub>button{width:34px;height:34px;flex:none}html.wall.umgwa:not(.umgrg) .s-radar #ts{font-size:12px;max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.wall.umgwa .s-radar .leaflet-control-attribution{font-size:8px;line-height:10px;background:rgba(10,18,46,.55);color:#DCE6FF}html.wall.umgwa .s-radar .leaflet-control-attribution a{color:#BFD6FF}
+html.wall.umgwa:not(.umgrg) .s-radar .leaflet-control-attribution{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:var(--wr)}
+html.wall.umgwa .s-hours .hstrip{padding-bottom:0}
+html.wall.umgwa #days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+html.wall.umgwa #days .dw{border:0;padding:0;margin:0}
+html.wall.umgwa #days .day{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;gap:0 7px;padding:0;font-size:15px}
+html.wall.umgwa #days .day .dn,html.wall.umgwa #days .day>div:nth-child(2),html.wall.umgwa #days .day .dp{grid-column:1/3;text-align:center}
+html.wall.umgwa #days .day .dn span,html.wall.umgwa #days .day .dp small,html.wall.umgwa #days .day .dbar,html.wall.umgwa #days .day .dch{display:none}
+html.wall.umgwa #days .day .dp{order:5;min-height:16px;font-size:12px}
+html.wall.umgwa #days .day .dhi{order:3;font-weight:600}html.wall.umgwa #days .day .dlo{order:4}
+@media (min-width:1600px) and (min-height:900px){html.wall.umgwa .grid>.s-hours,html.wall.umgwa .grid>.s-days,html.wall.umgwa .hstats,html.wall.umgwa .wchips{zoom:1.35}html.wall.umgwa .grid>.s-days,html.wall.umgwa .grid>.s-hours{margin-right:calc((var(--wr) + 12px) / 1.35)}}
+@media (max-height:640px) and (orientation:landscape){html.wall.umgwa .grid>.s-days,html.wall.umgwa .hobs,html.wall.umgwa .hstats{display:none!important}}
+@media (max-height:460px) and (orientation:landscape){html.wall.umgwa .when{display:none}html.wall.umgwa .wclock{font-size:min(19vh,14.5vw)}html.wall.umgwa .grid>.s-hours{padding:7px 9px}html.wall.umgwa .wchips{margin-top:3px}html.wall.umgwa .hc{min-height:0}
+ html.umgrg.wall.umgwa .s-radar .rail,html.umgrg.wall.umgwa .s-radar .stepseg,html.umgrg.wall.umgwa .s-radar .leaflet-control-zoom,html.umgrg.wall.umgwa .s-radar .mctl,html.umgrg.wall.umgwa .s-radar #ctr,html.umgrg.wall.umgwa .s-radar .daybar{display:none!important}html.umgrg.wall.umgwa .s-radar .legend{top:10px}html.umgrg.wall.umgwa .s-radar .scrub{bottom:18px}}
+@media (orientation:portrait){
+ html.wall.umgwa body{--wr:calc(100vw - 2 * var(--wp))}
+ html.wall.umgwa .hero{width:auto;align-self:stretch}
+ html.wall.umgwa .umgwand::after{background:linear-gradient(180deg,rgba(7,12,34,.66),rgba(7,12,34,.4) 26%,rgba(7,12,34,0) 46%),linear-gradient(0deg,rgba(7,12,34,.6),rgba(7,12,34,0) 44%)}
+ html.wall.umgwa .grid>.s-days,html.wall.umgwa .grid>.s-hours,html.wall.umgwa #alarm,html.umgrg.wall.umgwa #alarm{margin-right:0}
+ html.wall.umgwa .wbar{position:static;max-width:none;justify-content:flex-start;margin-top:8px}
+ html.wall.umgwa .wclock{font-size:min(15vh,24vw)}html.wall.umgwa .temp{font-size:min(10vh,17vw)}html.wall.umgwa .deg{font-size:min(5vh,8vw)}
+ html.wall.umgwa .grid>.s-radar{height:30vh}
+ html.wall.umgwa main{display:contents}
+ html.wall.umgwa .grid>.s-hours{order:2}html.wall.umgwa .grid>.s-days{order:3}
+ html.wall.umgwa body::after{content:"";order:4;flex:none;height:30vh}
+ html.umgrg.wall.umgwa .grid>.s-radar{width:var(--wr);height:62vh;top:auto}
+ html.umgrg.wall.umgwa .hero{width:auto}
+}
+@media (orientation:portrait) and (max-height:1000px){html.wall.umgwa .grid>.s-days{display:none!important}
+ html.umgrg.wall.umgwa .s-radar .leaflet-control-zoom,html.umgrg.wall.umgwa .s-radar #ctr{display:none!important}}
 </style>
 </head>
 <body>
@@ -1056,6 +1178,7 @@ html.sky .foot,html.sky .qbtn{color:var(--muted)}
  <div class="deco" aria-hidden="true"><i class="d1"></i><i class="d2"></i></div>
  <div class="scene" id="scene" aria-hidden="true"></div>
  <div class="fx" aria-hidden="true"><i></i></div>
+ <div class="umg" id="umg" aria-hidden="true"></div>
  <div class="bar">
   <div class="search">
    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
@@ -1078,6 +1201,7 @@ html.sky .foot,html.sky .qbtn{color:var(--muted)}
   <p class="hobs" id="hobs" hidden></p>
   <p class="hobs" id="hrr" hidden></p>
   <p class="hobs" id="hsn" hidden></p>
+  <div class="umgf" id="umgf"><button type="button" class="umgx" id="umgx" aria-label="Umgebung groß ansehen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button></div>
   <div class="hstats" id="hstats"></div>
   <button type="button" class="hok" id="hok" hidden></button>
   <button type="button" class="srcbtn" aria-label="Quellen der Daten zeigen oder verbergen">Quelle</button><p class="hsrc srcf" id="hsrc"></p>
@@ -1125,6 +1249,7 @@ html.sky .foot,html.sky .qbtn{color:var(--muted)}
      <div class="seg" id="lblseg"><button type="button" id="cld" aria-pressed="false">Wolken</button><button type="button" id="fgl" aria-pressed="false">Nebel</button><button type="button" id="glt" aria-pressed="false">Glätte</button><button type="button" id="lbl" class="on" aria-pressed="true">Grenzen &amp; Orte</button><button type="button" id="wrn" aria-pressed="false">Warnungen</button><button type="button" id="blz" class="on" aria-pressed="true">Blitze</button></div>
     </div>
     <button class="gbtn" id="ctr" type="button" aria-label="Auf meinen Ort zentrieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+    <button class="gbtn umgr" id="umgr" type="button" aria-label="Regenradar größer" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="u1" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="u2" d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg></button>
     <button class="gbtn lockb" id="lock" type="button">Karte bewegen: aus</button>
     <button class="gbtn fsx" id="fsx" type="button">Schließen</button>
     <div class="scrub" id="play">
@@ -1264,12 +1389,14 @@ html.sky .foot,html.sky .qbtn{color:var(--muted)}
  <div id="qlist"></div>
  <h3>Alle Datenquellen</h3>
  <p>Daten: Europäisches Zentrum für mittelfristige Wettervorhersage ECMWF (Vorhersage mit dem Modell IFS und KI-Modell AIFS, auch als Ensembles, über Open-Meteo), Open-Meteo (CC BY 4.0; Vorhersage aus den Modellen von Deutschem Wetterdienst einschließlich KI-Modell AICON, GeoSphere Austria, MeteoSchweiz, ČHMÚ, ItaliaMeteo, NOAA, Météo-France, Met Office, Umweltministerium Kanada, JMA und CMA; dazu Radar-Prognose, UV-Index und ICON-D2 des Deutschen Wetterdienstes), KachelmannWetter (stündliche Prognose für freigeschaltete Orte), LibreWXR (Radar weltweit, in Europa mit EUMETNET OPERA, teils NOAA Enterprise Rain Rate), EUMETNET OPERA (Europa-Radar für Österreich und die eigene Kurzvorhersage, direkt, CC BY 4.0), RainViewer (Ersatz-Radar), Deutscher Wetterdienst (RADOLAN-Radar mit Radar-Vorhersage, Messwerte und Warnungen über Bright Sky), GeoSphere Austria (Warnungen und Messwerte), KI-Vorhersage WeatherNext von Google über Open-Meteo (fließt in die Mischung ab übermorgen ein; © 2024-6 Google LLC, laut Google nur für Modellversuche gedacht und kein Ersatz für amtliche Warnungen), Copernicus CAMS über Open-Meteo (Luft und Pollen), BigDataCloud (Ortsname), EUMETSAT (Blitze vom Wettersatelliten MTG), Messwerte für die Treffer-Statistik von GeoSphere Austria, vom DWD und von den Flughäfen der Welt (NOAA Aviation Weather Center, Iowa Environmental Mesonet der Iowa State University). Temperatur- und Windkarte sowie Bergwetter: ECMWF IFS über Open-Meteo. Nullgrad- und Schneefallgrenze sowie die Vorhersage für die nächsten 2 Stunden: ICON des Deutschen Wetterdienstes über Open-Meteo. Zugbahnen von Gewittern: aus den Bildern des DWD-Radars und dem Nowcast von GeoSphere Austria berechnet. Radar „Österreich“: GeoSphere Austria (INCA-Nowcast, CC BY 4.0). Schneehöhe am Berg: GeoSphere Austria (SNOWGRID, CC BY 4.0). Warnungen anderer Länder: MeteoAlarm (EUMETNET, Regionsgrenzen CC BY 4.0, © EuroGeographics) und National Weather Service (USA), Übersetzung: MyMemory. Radar USA: NOAA NEXRAD über Iowa Environmental Mesonet. Radar Finnland: Ilmatieteen laitos (FMI, CC BY 4.0). Radar Niederlande: KNMI (CC BY 4.0). Radar Tschechien: ČHMÚ. Radar Kanada: Environment and Climate Change Canada (MSC GeoMet). Radar Japan: Japan Meteorological Agency.</p>
+ <p>Lebendige Umgebung: Karte © OpenStreetMap-Mitwirkende, © OpenMapTiles, über OpenFreeMap; Höhen © Mapterhorn; Klima Open-Meteo (CC BY 4.0). Verkehr und Ereignisse sind erfunden.</p>
  <p>Karten und Bilder: © OpenStreetMap-Mitwirkende, Esri, Maxar, Earthstar Geographics, Sentinel-2 cloudless von EOX. Grenzen und Ortsnamen: Esri, Garmin, HERE. Wolken: Meteosat (EUMETSAT) über den Deutschen Wetterdienst.</p>
  </div>
  <p>Version <span id="ver"></span></p>
  <p id="login-info"></p>
- <p><a href="#" id="wall-link">Wandanzeige</a> · <a href="#" id="upd-chk">Nach Updates suchen</a> · <a href="#" id="logout">Abmelden</a></p>
+ <p><a href="#" id="umg-link">Lebendige Umgebung: an</a> · <a href="#" id="wall-link">Wandanzeige</a> · <a href="#" id="upd-chk">Nach Updates suchen</a> · <a href="#" id="logout">Abmelden</a></p>
 </footer>
+<div class="umgwand" id="umgw" aria-hidden="true"></div>
 <div class="wdim" id="wdim" aria-hidden="true"></div>
 <div class="nightv" id="nightv" aria-hidden="true"><div class="nv-in" id="nv-in"><p class="nv-c" id="nv-c"></p><p class="nv-d" id="nv-d"></p><div class="nv-w"><span class="nv-i" id="nv-i"></span><span class="nv-t" id="nv-t"></span><span class="nv-s" id="nv-s"></span></div><p class="nv-r" id="nv-r"></p><p class="nv-a" id="nv-a"></p></div><p class="nv-h">Antippen zeigt alles</p></div>
 <div class="shr" id="shr" role="dialog" aria-modal="true" aria-labelledby="shr-t" hidden><div class="shr-in"><b id="shr-t">Wetter teilen</b><img id="shr-img" alt="Vorschau des Wetterbilds"><p class="shr-h" id="shr-h"></p><div class="row"><button type="button" id="shr-x">Schließen</button><button type="button" class="pri" id="shr-go">Teilen</button></div></div></div>
@@ -1524,8 +1651,9 @@ function heroScene(){
  const wd=c.wind_direction_10m!=null?+c.wind_direction_10m:270,east=Math.sin(wd*Math.PI/180)<=0;
  const code=+c.weather_code||0,it=k0==="dz"?"d":[65,67,82,95,96,99].includes(code)?"h":(code>=51&&code<=57)||code===61||code===80?"l":"m";
  top.dataset.wind=east?"e":"w";top.dataset.int=it;top.dataset.fx=k==="rain"||k==="storm"?"rain":k==="snow"?"snow":"";
+ umgWetter();if(!umgT&&lastJ)umgT=setTimeout(umgStart,1500);
  const sig=[k,sky,east?1:0,wq].join("|");
- if(sig===scSig)return;scSig=sig;
+ if(sig===scSig||root.classList.contains("umgnur"))return;scSig=sig;
  const warm=sky==="dawn"||sky==="dusk",night=sky==="clear-night"||sky==="cloud-night"||k==="moon"||k==="pcn";
  const col=k==="rain"?"rain":k==="storm"?"storm":k==="snow"||k==="fog"?"grey":warm?"warm":night?"night":"day";
  /* Wolken weit hinten / vorne */
@@ -1570,6 +1698,7 @@ function tcol(t){
 let place={name:"Wien",lat:48.2082,lon:16.3738},follow=true;
 let lastJ=null,lastJK="",kcDaily={},openDays=new Set();
 let warnList=[],warnOk=false,alarmKey="",iceState=null,wallOn=false,skill=null;
+let umgSt=0,umgT=0,umgT2=0,umgRg=false;  /* lebendige Umgebung (siehe umgStart): 0 nicht geladen, 1 lädt, 2 bereit, -1 geht nicht */
 let map,marker,mode="rv",frames=[],layers=[],idx=0,timer=null,host="",pastCount=0;
 
 /* ============ Wetter laden und anzeigen ============ */
@@ -2086,6 +2215,7 @@ async function loadWeather(auto){
  if(!auto){showErr("");ncState=null;ncLast=null;preStart();if(snapPK!==PK()){snapSave();snapRestore()}}
  $("pname").textContent=place.name;
  document.body.classList.toggle("follow",follow);
+ if(!auto)umgOrt();
  /* Sofortanzeige beim Start: der letzte Stand für diesen Ort (höchstens 12 Stunden alt, z. B. vom Vorabend) steht da, bevor das Netz antwortet.
     Die frischen Daten ersetzen ihn gleich darauf; oben steht solange die Uhrzeit des alten Stands. */
  if(!auto&&(!lastJ||lastJK!==PK())){
@@ -6621,13 +6751,13 @@ function useGPS(manual,quiet){
   if(manual)showErr("");
   /* noch am selben Ort: nur neu laden, wenn das letzte Laden schon länger her ist (beim Öffnen läuft es gerade; ein zweites
      Laden von vorn würde die schon unterwegs befindlichen Daten verwerfen und alles noch einmal holen) */
-  if(!manual&&place.gps&&km(place.lat,place.lon,lat,lon)<1.5){done();if(!quiet&&Date.now()-lwAt>60000)loadWeather();return}
+  if(!manual&&place.gps&&km(place.lat,place.lon,lat,lon)<1.5){done();umgGps(lat,lon,p.coords.accuracy);if(!quiet&&Date.now()-lwAt>60000)loadWeather();return}
   const np={name:"Mein Standort",lat,lon,gps:true};
   try{const r=await getJ("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="+lat+"&longitude="+lon+"&localityLanguage=de");np.name=r.locality||r.city||np.name}catch(e){}
   done();
   if(!follow)return;
   if(manual)gpsMsg("ok","Standort: "+np.name);
-  place=np;saveState();loadWeather();
+  place=np;umgGps(null);saveState();loadWeather();
  };
  const fail=(err,second)=>{
   const c=err&&err.code;
@@ -7687,7 +7817,7 @@ async function loadSnowNow(){
  /* für die Karte „Glätte, Frost und Schnee“ merken (gleicher Wert dort) und sie bei einer Änderung neu zeichnen */
  if(cm!=null){const old=snowNow&&snowNow.pk===PK()?Math.round(snowNow.cm):null;
   snowNow={pk:PK(),at:Date.now(),cm,src,ratio:snRatio,short:/gemessen/.test(src)?"gemessen":/Schneemodell/.test(src)?"Schneemodell":/abgeglichen/.test(src)?"Modelle + Messung":/berechnet/.test(src)?"berechnet":"Modelle"};
-  if(old!==Math.round(cm)&&$("sec-ice")&&!$("sec-ice").hidden)loadIce();rr0Show()}
+  if(old!==Math.round(cm)&&$("sec-ice")&&!$("sec-ice").hidden)loadIce();rr0Show();umgWetter()}
  if(cm==null||(!snowing&&cm<1)){el.hidden=true;q.done();return}
  el.textContent="Schnee liegt: "+(cm<1?"unter 1 cm":Math.round(cm)+" cm")+" ("+src+")";el.hidden=false;q.done();
 }
@@ -9118,7 +9248,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("shr").hidden)cl
 const meta=n=>{const m=document.querySelector('meta[name="'+n+'"]');return m?m.content:""};
 /* app-build zählt seit jeher einfach hoch; daran erkennen auch ältere Geräte ein Update (sie vergleichen diese Zahl).
    Angezeigt wird der Build seit Version 1.0: Build 1 ist app-build 57. */
-const BUILD=+meta("app-build")||0,BUILD0=164,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
+const BUILD=+meta("app-build")||0,BUILD0=165,verText=b=>meta("app-version")+" (Build "+(b-BUILD0)+")";
 let remote=null,lastChk=0;
 $("ver").textContent=verText(BUILD);
 /* Anmeldung: bis wann sie gilt und ob sie sich von selbst verlängert */
@@ -9231,7 +9361,7 @@ addEventListener("pageshow",e=>{if(e.persisted&&Date.now()-lastAuto>60000)autoRe
  document.body.appendChild(ind);
  let y0=null,x0=0,pull=false,d=0,busy=false;
  const reset=()=>{ind.style.transition="transform .2s,opacity .2s";ind.style.transform="";ind.style.opacity="";setTimeout(()=>{ind.style.transition=""},220)};
- addEventListener("touchstart",e=>{y0=null;if(busy||window.scrollY>0||fsOn||wallOn||e.touches.length!==1||(e.target.closest&&e.target.closest(".mapwrap,.hstrip,input,.res,.upd,#gate")))return;y0=e.touches[0].clientY;x0=e.touches[0].clientX;pull=false;d=0},{passive:true});
+ addEventListener("touchstart",e=>{y0=null;if(busy||window.scrollY>0||fsOn||wallOn||e.touches.length!==1||(e.target.closest&&e.target.closest(".mapwrap,.hstrip,input,.res,.upd,#gate,.umgg")))return;y0=e.touches[0].clientY;x0=e.touches[0].clientX;pull=false;d=0},{passive:true});
  addEventListener("touchmove",e=>{
   if(y0==null)return;
   const dy=e.touches[0].clientY-y0,dx=e.touches[0].clientX-x0;
@@ -9248,6 +9378,100 @@ addEventListener("pageshow",e=>{if(e.persisted&&Date.now()-lastAuto>60000)autoRe
   setTimeout(()=>{ind.classList.remove("spin");reset();busy=false},1400);
  },{passive:true});
 })();
+
+/* ============ Lebendige Umgebung ============
+   Oben auf der Startseite und als Hintergrund der Wandanzeige: der echte Ort schräg von oben, mit dem Wetter, der Sonne und dem Mond
+   von jetzt (umgebung.js; dort steht auch, woher die Daten kommen). Geladen wird sie erst, wenn die App steht. Bis dahin, ohne Netz
+   an einem neuen Ort und auf Geräten, die es nicht können, bleibt der gezeichnete Himmel. Ausschalten: ganz unten in der App.
+   localStorage: wetter-umg („0“ = aus), wetter-umg-da (Platz im Kopf gleich freihalten), wetter-umg-lahm (Gerät war zu langsam, seit wann) */
+const umgAn=()=>{try{return localStorage.getItem("wetter-umg")!=="0"}catch(e){return true}};
+const umgLahm=()=>{try{return Date.now()-(+localStorage.getItem("wetter-umg-lahm")||0)<14*864e5}catch(e){return false}};
+/* Wetter oben, wie es gerade dasteht, für das Bild */
+function umgDaten(){
+ const j=lastJ;if(!j||!j.current||lastJK!==PK())return null;
+ const c=j.current,H=j.hourly||{time:[]},i=Math.max(0,H.time.findIndex(t=>t>=c.time.slice(0,13)+":00")),g=tnT(),at=k=>H[k]?H[k][i]:null,n=ncState&&ncState.pk===PK()?ncState:null;
+ return{k:$("hicon").dataset.k||"cloud",it:$("top").dataset.int||"m",T:g?g.T:c.temperature_2m,wi:c.wind_speed_10m,wd:c.wind_direction_10m,cc:c.cloud_cover!=null?c.cloud_cover:at("cloud_cover"),lo:at("cloud_cover_low"),mi:at("cloud_cover_mid"),hi:at("cloud_cover_high"),
+  mm:n&&n.wet0&&n.q&&n.q[0]?n.q[0].mm*4:at("precipitation"),cm:snowNow&&snowNow.pk===PK()?snowNow.cm:null,off:+j.utc_offset_seconds||0};
+}
+function umgWetter(){if(umgSt===2)try{const d=umgDaten();if(d)UMG.wetter(d)}catch(e){console.error(e)}}
+/* Genauer Standort nur für das Bild: fürs Wetter wechselt der Ort erst ab 1,5 km, im Bild sieht man schon viel früher, dass man
+   woanders steht. Ungenaue Ortungen (WLAN, Mobilfunk) zählen nicht. Steht am Gerät (wetter-umg-gps), damit beim Öffnen gleich das richtige Bild kommt. */
+let umgG=null;try{umgG=JSON.parse(localStorage.getItem("wetter-umg-gps"))}catch(e){}
+const umgWo=()=>follow&&place.gps&&Array.isArray(umgG)&&km(place.lat,place.lon,umgG[0],umgG[1])<1.5?umgG:[+place.lat,+place.lon];
+function umgGps(la,lo,g){
+ const neu=la!=null;if(neu&&(!(g<=150)||km(...umgWo(),la,lo)<.25))return;
+ umgG=neu?[la,lo]:null;try{neu?localStorage.setItem("wetter-umg-gps",JSON.stringify(umgG)):localStorage.removeItem("wetter-umg-gps")}catch(e){}
+ if(neu)umgOrt(true);
+}
+function umgOrt(weich){if(umgSt!==2)return;const c=navigator.connection;UMG.ort(...umgWo(),{sparen:!!(c&&c.saveData),weich})}
+/* Platz im Kopf auf oder zu, ohne dass beim Lesen weiter unten etwas springt */
+function umgPlatz(an){
+ if(root.classList.contains("umgp")===an)return;
+ const h=$("top").offsetHeight,y=scrollY;root.classList.toggle("umgp",an);
+ try{an?localStorage.setItem("wetter-umg-da","1"):localStorage.removeItem("wetter-umg-da")}catch(e){}
+ const d=$("top").offsetHeight-h;if(d&&y>40&&!wallOn)window.scrollTo({top:y+d,behavior:"instant"});if(wallOn&&!an)umgWand();
+}
+function umgDa(an){
+ clearTimeout(umgT2);
+ if(an){umgPlatz(true);root.classList.add("umgda");umgT2=setTimeout(()=>{root.classList.add("umgnur");$("scene").innerHTML="";scSig=""},1100)}
+ else{const nur=root.classList.contains("umgnur");root.classList.remove("umgda","umgnur");if(nur){scSig="";try{heroScene()}catch(e){}}}
+ umgWand();
+ if(an&&!umgLogT)umgLogT=setInterval(()=>{if(umgSt!==2)return;const m=UMG.mess();if(m.n>240){clearInterval(umgLogT);umgLog(m)}},5000);
+}
+function umgAus(grund){
+ umgSt=-1;umgDa(false);umgPlatz(false);
+ if(grund==="langsam")try{localStorage.setItem("wetter-umg-lahm",String(Date.now()))}catch(e){}
+ if(grund){console.warn("Lebendige Umgebung aus:",grund);umgLog({aus:grund})}umgLink();
+}
+/* wie flüssig läuft es am Handy? Einmal pro Öffnen an den eigenen Server, nur technische Werte (ms je Bild, Feinheit, Aufbauzeit), kein Ort */
+let umgLogT=0;
+function umgLog(o){if(BF_ON)try{fetch(location.origin+"/bf/log",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({w:"umg",b:BUILD,art:wallOn?"wand":"kopf",px:innerWidth+"x"+innerHeight+"@"+(devicePixelRatio||1)},o))}).catch(()=>{})}catch(e){}}
+function umgLink(){const l=$("umg-link");if(l)l.textContent="Lebendige Umgebung: "+(!umgAn()?"aus":umgLahm()?"aus (dieses Gerät war zu langsam)":umgSt===-1?"geht auf diesem Gerät nicht":"an")}
+function umgStart(){
+ if(umgSt||!umgAn()||umgLahm())return;umgSt=1;
+ const s=document.createElement("script");s.src="umgebung.js";
+ s.onerror=()=>{umgSt=0;setTimeout(umgStart,120000)};
+ s.onload=()=>{
+  try{
+   if(!window.UMG||UMG.v!==1||!UMG.kann()){umgSt=-1;umgPlatz(false);umgLink();umgLog({aus:"kann nicht"});return}
+   UMG.start({box:$("umg"),fen:$("umgf"),da:umgDa,aus:umgAus,fehlt:()=>{if(!UMG.da)umgPlatz(false)},
+    titel:()=>[place.name,$("temp").textContent+"°, "+$("desc").textContent],wfrei:umgFrei});
+   umgSt=2;umgWetter();umgOrt();umgWand();
+  }catch(e){console.error(e);umgAus("Start")}
+ };
+ document.head.append(s);
+}
+$("umgx").onclick=e=>{e.stopPropagation();if(umgSt===2)UMG.gross(true)};
+$("umg-link").onclick=e=>{e.preventDefault();
+ if(umgAn()&&umgSt!==-1){try{localStorage.setItem("wetter-umg","0")}catch(x){}if(umgSt===2)UMG.ab();umgSt=0;umgDa(false);umgPlatz(false)}
+ else{try{localStorage.setItem("wetter-umg","1");localStorage.removeItem("wetter-umg-lahm")}catch(x){}umgSt=0;umgStart();window.scrollTo({top:0,behavior:reduced?"auto":"smooth"})}
+ umgLink()};
+umgLink();
+$("umgr").onclick=e=>{e.stopPropagation();umgGross(!umgRg)};
+/* Wandanzeige: das Bild liegt hinter allem, die Karten sind Glas; rechts unten das Radar, mit dem Knopf darauf groß */
+function umgWand(){
+ /* war das Bild zuletzt da, gleich so aufteilen, auch wenn es noch lädt */
+ const an=wallOn&&(umgSt===2&&UMG.da||umgSt>=0&&umgAn()&&!umgLahm()&&root.classList.contains("umgp"));root.classList.toggle("umgwa",an);if(!an)umgGross(false);
+ if(umgSt===2)UMG.wand(an?$("umgw"):null);umgNacht();
+ if(an&&wallPlay()&&!timer&&frames.length>1&&!nightNow())toggle();
+ umgKarte();
+}
+/* Kartengröße anpassen und den Ort wieder in die Mitte */
+function umgKarte(){[60,400,1200].forEach(t=>setTimeout(()=>{try{if(map&&wallOn){map.invalidateSize({pan:false});map.setView([+place.lat,+place.lon],map.getZoom(),{animate:false})}}catch(e){}},t))}
+/* bei der schwarzen Nachtanzeige steht das Bild, bei der gedimmten bewegt es sich nur langsam */
+function umgNacht(){if(umgSt===2)UMG.nacht(nightNow()?1:wallOn&&root.classList.contains("night")?2:0)}
+/* freier Bereich der Wandanzeige, dort liegt der Ort: [links, oben, rechts, unten] in Pixeln */
+function umgFrei(){
+ const w=innerWidth,h=innerHeight,q=document.querySelector(".s-radar"),r=q&&q.getBoundingClientRect(),o=$("top").getBoundingClientRect();
+ if(w<h)return[0,Math.min(o.bottom,h*.5),w,Math.max(h*.55,r?r.top:h*.6)];
+ return umgRg?[0,h*.1,Math.max(w*.3,r?r.left:w*.45),h*.75]:[w*.36,h*.08,w*.9,h*.86];
+}
+function umgGross(an){
+ umgRg=an&&root.classList.contains("umgwa");root.classList.toggle("umgrg",umgRg);const b=$("umgr");if(b){b.setAttribute("aria-label",umgRg?"Regenradar kleiner":"Regenradar größer");b.setAttribute("aria-pressed",umgRg)}
+ /* frisch vergrößert: Knöpfe kurz zeigen, danach verschwinden sie wie sonst */
+ if(umgRg){const w=document.querySelector(".mapwrap");if(w)w.classList.remove("calm");calmArm()}
+ if(umgSt===2)UMG.neumessen();if(wallOn)umgKarte();
+}
 
 /* ============ Nachtanzeige an der Wand ============
    Von 22 bis 6 Uhr: schwarzer Bildschirm mit großer, gedämpfter Uhr, Temperatur und dem Wichtigsten für die Nacht.
@@ -9292,8 +9516,8 @@ function nightChange(n){
  if(n){
   if(timer){toggle();nightPlay=true}
   if(fTimer){fToggle();nightFPlay=true}
-  fFlowStop();nightRender();
- }else{
+  fFlowStop();nightRender();umgNacht();
+ }else{umgNacht();
   if(nightPlay){nightPlay=false;if(!timer&&lay==="rain")toggle()}
   if(nightFPlay){nightFPlay=false;if(!fTimer&&lay!=="rain")fToggle()}
   if(lay==="wind")fFlowStart();
@@ -9312,7 +9536,8 @@ $("wnight").textContent="Nachtanzeige: "+(nightOn?"an":"aus");
 /* ============ Wandanzeige (Tablet an der Wand) ============
    Alles auf einen Blick ohne Scrollen, große Uhr, nachts gedimmt, Bildschirm bleibt an (wenn das Gerät es kann). */
 let wakeLock=null,wallWake=0;
-function wallPlay(){try{return localStorage.getItem("wetter-wplay")==="1"}catch(e){return false}}
+/* Radar abspielen? Mit der lebendigen Umgebung läuft es von selbst, bis man es anhält; sonst erst, wenn man es einmal gestartet hat */
+function wallPlay(){try{const v=localStorage.getItem("wetter-wplay");return v==="1"||v!=="0"&&umgSt===2&&UMG.da}catch(e){return false}}
 async function wake(){
  if(!wallOn||document.hidden||wakeLock||!("wakeLock" in navigator))return;
  try{wakeLock=await navigator.wakeLock.request("screen");wakeLock.addEventListener("release",()=>{wakeLock=null})}catch(e){}
@@ -9322,7 +9547,7 @@ function clockTick(){
  const d=new Date();$("wclock").textContent=d.toLocaleTimeString("de-AT",{hour:"2-digit",minute:"2-digit"});
  const h=d.getHours(),n=(h>=22||h<6)&&Date.now()>wallWake,was=root.classList.contains("night");
  root.classList.toggle("night",n);
- if(n!==was)nightChange(n);else if(n)nightRender();
+ if(n!==was){nightChange(n);umgNacht()}else if(n)nightRender();
 }
 /* Wandanzeige: Warnungen mit Stufe, Dauer und Warndienst, dazu Glätte- oder Frosthinweis */
 const WTRI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 22.6 21H1.4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9.3v5.4" stroke="#13202E" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="17.7" r="1.3" fill="#13202E"/></svg>';
@@ -9368,6 +9593,7 @@ function setWall(on,user){
   if(wakeLock){try{wakeLock.release()}catch(e){}wakeLock=null}
   try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}catch(e){}
  }
+ umgWand();
  $("wsound").textContent="Ton bei Alarm: "+(alarmTon?"an":"aus");
  [80,500].forEach(t=>setTimeout(()=>{try{if(map)map.invalidateSize()}catch(e){}if(mcData)renderModels()},t));
 }

@@ -121,6 +121,21 @@ Gemessen mit nachgestellter Netz-Verzögerung am zweiten Start (Ort Utzenaich, R
 - **Weniger Arbeit beim Start:** Die Bewegung des Regens fürs flüssige Radar wird in kleinen Stücken (höchstens 6 ms) und erst nach 3 Sekunden Ruhe oder beim Abspielen berechnet. Stundenkacheln werden nur neu gebaut, wenn sich etwas geändert hat. Der Worker wird nicht mehr bei jedem Start gefragt, ob er die Anmeldung verlängern kann (höchstens alle 12 Stunden), der Schlüssel für Benachrichtigungen wird gemerkt.
 - **Wackelige Verbindung:** Schlägt ein Abruf sofort fehl (typisch direkt nach dem Zurückholen der App), wird er nach 0,7 und 2,5 Sekunden wiederholt. In den ersten 5 Sekunden nach dem Zurückholen wird ein Abruf, der nach 6 Sekunden noch keine Antwort hat, abgebrochen und neu gestellt. Zeitlimits gelten bis zum Ende der Antwort, nicht nur bis zu den ersten Bytes. Nach einem misslungenen Laden versucht es die App nach 8 und 20 Sekunden von selbst wieder.
 
+## Lebendige Umgebung (ab 26.12.2026, `umgebung.js`, `umgebung-daten.js`)
+
+Oben auf der Startseite und als Hintergrund der Wandanzeige: der echte Ort schräg von oben, gezeichnet, mit Licht, Sonne, Mond, Wolken, Regen, Schnee, Nebel und Gewitter wie gerade in echt. Verkehr und Ereignisse sind erfunden.
+
+- **Laden:** `index.html` holt `umgebung.js` erst, wenn die Vorhersage steht (`umgStart`, etwa 1,5 Sekunden danach). Bis das Bild fertig ist, ohne Netz an einem neuen Ort und auf Geräten ohne WebGL 2 bleibt der bisherige gezeichnete Himmel. War das Bild beim letzten Mal da, ist der Platz im Kopf gleich frei (`umgp`), damit nichts verrutscht.
+- **Daten:** `umgebung-daten.js` rechnet im Hintergrund (Web Worker) direkt am Gerät, für jeden Punkt der Erde: Karte aus OpenStreetMap über OpenFreeMap (Vektorkacheln Stufe 14 bis 1,3 km rundum, 12 bis 5 km, 10 bis 42 km), Höhen von Mapterhorn (Ersatz: Mapzen bei Amazon) bis 150 km, Klima der letzten 12 Monate von Open-Meteo (Jahreszeit, Bäume, Schneegrenze). Einmalig 3 bis 6 MB je neuem Ort, höchstens 4 Abfragen gleichzeitig je Anbieter (Vorgabe von OpenFreeMap), nie Orte auf Vorrat. Der eigene Server ist nicht beteiligt.
+- **Speicher:** das Ergebnis (100 bis 500 KB) der 8 zuletzt gesehenen Orte in IndexedDB (`wetter-umgebung`), ältere werden gelöscht, nach 150 Tagen wird ein Ort neu geholt. Innerhalb von 250 m gilt derselbe Ort (GPS schwankt).
+- **Wetter:** `umgDaten` gibt genau das weiter, was oben steht (Symbol, Temperatur, Wind, Bewölkung, Menge, Schneehöhe); Sonne und Mond rechnet `gestirn` aus Ort und Uhrzeit.
+- **Akku:** höchstens 30 Bilder je Sekunde (beim Anfassen und im großen Bild 60, bei gedimmter Wandanzeige 8), Pause beim Weiterscrollen, im Hintergrund und bei der schwarzen Nachtanzeige. Unter etwa 22 Bildern je Sekunde wird das Bild gröber, dann ohne Schatten; bleibt es unter 10, schaltet es sich für 14 Tage ab (`wetter-umg-lahm`). Einmal pro Öffnen meldet die App dem eigenen Server, wie flüssig es läuft (Protokoll `APPBILD`, ohne Ort).
+- **Standort:** fürs Wetter wechselt der Ort erst ab 1,5 km, das Bild folgt dem genauen Standort schon ab 250 m (`umgGps`, `wetter-umg-gps`; nur Ortungen auf 150 m genau). Bis das neue Bild fertig ist, bleibt das alte.
+- **Verkehr:** läuft auch über Stunden stabil (Wandanzeige): Dauerstau löst sich nach 38 Sekunden selbst auf, hängende Ereignisse enden nach 5 Minuten (`loese`). Geprüft mit Zeitraffer über je 40 bis 60 Minuten an 5 Orten: Speicher und Rechenzeit bleiben gleich.
+- **Wandanzeige:** Bild über den ganzen Schirm, links Uhr und Wetter, unten Stunden und Tage, rechts unten das Regenradar (antippen: groß). Es läuft von selbst, bis man es anhält. Ohne das Bild gilt die bisherige Aufteilung.
+- **Ausschalten:** ganz unten in der App „Lebendige Umgebung“ (`wetter-umg` = 0).
+- **Nachweise:** „© OpenStreetMap“ steht im Bild, alle Quellen im großen Bild und unter „Quellen“.
+
 ## Adresse: Cloudflare statt GitHub Pages (seit 12.11.2026)
 
 Die App liegt jetzt unter **https://wetter.elias-ziegler.workers.dev/** (Cloudflare-Worker `wetter`, nur Dateien, kein eigener Code; Einstellungen in `wrangler.jsonc`, was nicht mit hinaus soll in `.assetsignore`). Der Worker `wetter-proxy` lässt diese Adresse immer zu (`APP_ORIGINS`), dazu weiter `ALLOWED_ORIGIN`.
